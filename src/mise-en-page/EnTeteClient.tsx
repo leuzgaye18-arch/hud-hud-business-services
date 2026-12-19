@@ -10,6 +10,7 @@ import panier from '../assets/icones/panier.svg'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
 import logoCouleur from '../assets/logo/horizontal-couleur.svg'
 import { Bouton } from '../components/Bouton'
+import { useMagasin } from '../donnees/magasin'
 import { BasculeTheme } from '../theme/BasculeTheme'
 import { ImageTheme } from '../theme/ImageTheme'
 import { contact } from './contact'
@@ -26,6 +27,7 @@ const liens = [
 export function EnTeteClient() {
   const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
+  const nombrePanier = useMagasin().panier.reduce((s, l) => s + l.qte, 0)
 
   // Le devis fait partie des services : le lien reste actif pendant le parcours.
   const actif = (vers: string, isActive: boolean) =>
@@ -65,8 +67,17 @@ export function EnTeteClient() {
 
         <div className={styles.controles}>
           <BasculeTheme />
-          <Link to="/client/panier" className={styles.panier} aria-label="Panier">
+          <Link
+            to="/client/panier"
+            className={styles.panier}
+            aria-label={nombrePanier > 0 ? `Panier (${nombrePanier} article${nombrePanier > 1 ? 's' : ''})` : 'Panier'}
+          >
             <ImageTheme clair={panier} sombre={panierSombre} />
+            {nombrePanier > 0 && (
+              <span className={styles.compteurPanier} aria-hidden="true">
+                {nombrePanier > 99 ? '99+' : nombrePanier}
+              </span>
+            )}
           </Link>
           <button
             type="button"

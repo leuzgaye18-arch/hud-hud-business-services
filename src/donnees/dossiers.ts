@@ -1,0 +1,98 @@
+import cameras from '../assets/suivi/cameras.webp'
+
+export type Dossier = {
+  code: string
+  statut: 'attente' | 'cours' | 'termine'
+  badge: string
+  lieu: string
+  objet: string
+  devis: string
+  confirme?: string
+  /** Dernière étape validée, de 1 à 4. */
+  etape: 1 | 2 | 3 | 4
+  resume: string
+  journal: { date: string; etape: number; texte: string; photo?: string }[]
+  rapport?: [string, string][]
+  avis?: string
+}
+
+const recue = {
+  statut: 'attente' as const,
+  objet: 'Réparation informatique · Ordinateur portable',
+  devis: '22 000 – 30 000 FCFA',
+  etape: 1 as const,
+  resume: 'Plateau · Estimation 22 000 FCFA – 30 000 FCFA',
+  journal: [
+    {
+      date: 'À réception de la demande',
+      etape: 1,
+      texte: 'Demande reçue par Hud Hud. Analyse et prise de contact à venir.',
+    },
+  ],
+}
+
+/** Dossiers de démonstration de la maquette « Suivi et avis ». */
+export const dossiers: Dossier[] = [
+  { ...recue, code: 'HH-2026-0042', badge: 'Demande reçue', lieu: 'Plateau · Créneau à confirmer' },
+  { ...recue, code: 'HH-2026-0041', badge: 'En attente d’affectation', lieu: 'Plateau · Créneau à confirmer' },
+  {
+    code: 'HH-2026-0040',
+    statut: 'cours',
+    badge: 'En cours',
+    lieu: 'Almadies - Ngor · Créneau : Demain · 10h – 12h',
+    objet: 'Caméras de surveillance · Caméra IP / NVR',
+    devis: '37 000 FCFA – 50 000 FCFA',
+    confirme: '45 000 FCFA',
+    etape: 3,
+    resume: 'Almadies - Ngor · Montant confirmé 45 000 FCFA',
+    journal: [
+      { date: '01/12/2026 09:30:00', etape: 1, texte: 'Demande d’installation vidéosurveillance reçue par Hud Hud.' },
+      {
+        date: '01/12/2026 11:00:00',
+        etape: 2,
+        texte: 'Repérage technique sur site validé : passage des gaines et vérification NVR effectués.',
+      },
+      {
+        date: '02/12/2026 09:40:00',
+        etape: 3,
+        texte: 'Pose des caméras et paramétrage du flux sécurisé en cours.',
+        photo: cameras,
+      },
+    ],
+  },
+  {
+    code: 'HH-2026-0036',
+    statut: 'termine',
+    badge: 'Terminée',
+    lieu: 'Plateau · Créneau : Après-midi · 15h – 17h',
+    objet: 'Réparation de téléphones · Téléphone',
+    devis: '11 000 FCFA – 16 000 FCFA',
+    confirme: '28 000 FCFA',
+    etape: 4,
+    resume: 'Plateau · Estimation 11 000 FCFA – 16 000 FCFA',
+    journal: [
+      { date: '26/11/2026 10:00:00', etape: 1, texte: 'Dossier créé et pris en charge par Hud Hud.' },
+      {
+        date: '26/11/2026 14:20:00',
+        etape: 2,
+        texte: 'Diagnostic confirmé : dalle tactile endommagée, carte mère intacte.',
+      },
+      {
+        date: '27/11/2026 11:30:00',
+        etape: 3,
+        texte: 'Remplacement de l’écran complet par une pièce d’origine et tests capteurs.',
+      },
+      { date: '27/11/2026 16:45:00', etape: 4, texte: 'Intervention terminée et validée. Garantie 3 mois activée.' },
+    ],
+    rapport: [
+      ['Diagnostic', 'Châssis légèrement redressé, dalle OLED fissurée, batterie à 91% de capacité.'],
+      [
+        'Opérations effectuées',
+        'Remplacement bloc écran complet, pose joint d’étanchéité neuf, réglage reconnaissance faciale et luminosité.',
+      ],
+      ['Pièces utilisées', 'Bloc écran OLED certifié + kit adhésif châssis'],
+      ['Recommandations', 'Poser un verre trempé et éviter l’exposition directe à l’humidité.'],
+    ],
+    avis: '« Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel. »',
+  },
+]

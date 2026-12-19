@@ -1,0 +1,131 @@
+.connexion {
+  display: grid;
+  gap: 20px;
+}
+
+.formulaire {
+  display: grid;
+  gap: 14px;
+}
+
+.profil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.identite img {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--action-orange);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.identite h2 {
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.identite p {
+  color: var(--texte-secondaire);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.stats {
+  display: grid;
+  gap: 14px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.stat strong {
+  display: block;
+  color: var(--texte-titre);
+  font: 700 24px/30px var(--police-chiffres);
+}
+
+.stat span {
+  color: var(--texte-secondaire);
+  font: 400 13px/18px var(--police-corps);
+}
+
+.liste {
+  display: grid;
+  gap: 12px;
+}
+
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+}
+
+.ligne > div:first-child {
+  flex: 1;
+  min-width: 200px;
+}
+
+.ligne h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.ligne p {
+  margin-top: 2px;
+  color: var(--texte-secondaire);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.actionsLigne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.raccourcis {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 720px) {
+  .connexion {
+    grid-template-columns: 1.2fr 0.8fr;
+    align-items: start;
+  }
+
+  .stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .raccourcis {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

@@ -1,0 +1,36 @@
+.pile {
+  position: fixed;
+  top: 80px;
+  right: 16px;
+  z-index: 60;
+  display: grid;
+  gap: 12px;
+  width: min(300px, calc(100vw - 32px));
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  box-shadow: 0 12px 32px rgb(11 22 42 / 0.16);
+  font: var(--texte-legende);
+}
+
+.toast > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.toast strong {
+  color: var(--texte-titre);
+  font: 700 13px/18px var(--police-corps);
+}
+
+.toast button {
+  padding: 4px;
+  margin: -4px;
+}

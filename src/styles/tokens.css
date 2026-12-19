@@ -37,6 +37,16 @@
   --texte-succes: light-dark(#047857, #34d399);
   --bordure-erreur: #dc2626;
   --texte-erreur: light-dark(#b91c1c, #fca5a5);
+  --fond-erreur: light-dark(#fef2f2, #3b1219);
+  --bordure-erreur-douce: light-dark(#fca5a5, #7f1d1d);
+  --fond-orange-clair: light-dark(#fff7f0, #2a1b12);
+  --fond-gris: light-dark(#f1f5f9, #111f36);
+  --fond-attente: light-dark(#fffbeb, #2a2010);
+  --bordure-attente: light-dark(#fde68a, #5c4a12);
+  --texte-attente: light-dark(#b45309, #fbbf24);
+  --fond-info: light-dark(#eff6ff, #0f2744);
+  --bordure-info: light-dark(#bfdbfe, #1e3a5f);
+  --texte-info: light-dark(#1d4ed8, #60a5fa);
 
   /* Palette fixe, identique dans les deux thèmes */
   --marine-2: #13315c;

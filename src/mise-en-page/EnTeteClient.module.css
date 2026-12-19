@@ -43,7 +43,24 @@
 }
 
 .panier {
+  position: relative;
   border: 1px solid var(--bordure-defaut);
+}
+
+.compteurPanier {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--action-orange);
+  color: var(--texte-sur-action);
+  font: 700 11px/1 var(--police-chiffres);
 }
 
 .boutonMenu {

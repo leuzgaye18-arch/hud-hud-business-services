@@ -1,0 +1,371 @@
+.recherche {
+  padding: 20px;
+}
+
+.recherche form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.champ {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+}
+
+.champ:focus-within {
+  border-color: var(--action-orange);
+}
+
+.champ input {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--texte-titre);
+  font: 400 14px/20px var(--police-chiffres);
+  text-transform: uppercase;
+}
+
+.invalide {
+  border: 2px solid var(--bordure-erreur);
+}
+
+.erreur {
+  color: var(--texte-erreur);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.recents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font: var(--texte-fort);
+}
+
+.recents button {
+  padding: 4px 10px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 10px;
+  background: light-dark(#ffffff, #0a1628);
+  color: light-dark(#334155, #94a3b8);
+  font: 400 12px/16px var(--police-chiffres);
+}
+
+.recents button:hover {
+  border-color: var(--action-orange);
+}
+
+.recents [aria-pressed='true'] {
+  border-color: var(--action-orange);
+  background: var(--fond-orange-clair);
+  color: var(--texte-orange);
+  font-weight: 700;
+}
+
+.resume {
+  gap: 24px;
+  padding: 24px;
+}
+
+.informations {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font: var(--texte-fort);
+}
+
+.code h2 {
+  color: var(--texte-orange);
+  font: 700 22px/28px var(--police-chiffres);
+}
+
+.objet {
+  color: var(--texte-titre);
+  font: 700 16px/22px var(--police-corps);
+}
+
+.resume dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.resume dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
+
+.resume dd {
+  margin: 0;
+  color: var(--texte-titre);
+  font: var(--texte-montant);
+}
+
+.resume .confirme {
+  color: var(--texte-succes);
+}
+
+/* Toujours clair : un code QR sur fond sombre se lit mal. */
+.qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: #ffffff;
+  color: #0b2545;
+  font: 700 12px/16px var(--police-chiffres);
+}
+
+.progression {
+  gap: 24px;
+  padding: 24px;
+}
+
+.barre {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bordure-defaut);
+}
+
+.barre span {
+  display: block;
+  width: 25%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--action-orange);
+}
+
+.etapes {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etapes li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-page);
+  font: var(--texte-legende);
+}
+
+.etapes h3,
+.journal h3 {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.etapes .validee {
+  border-color: var(--bordure-succes);
+  background: var(--fond-succes);
+}
+
+.etapes .enCours {
+  border-color: var(--action-orange);
+  background: var(--fond-orange-clair);
+}
+
+.etat {
+  display: flex;
+  justify-content: space-between;
+}
+
+.etat span {
+  font: 700 12px/16px var(--police-chiffres);
+}
+
+.etat b {
+  font: var(--texte-bouton-petit);
+}
+
+.validee .etat b {
+  color: var(--texte-succes);
+}
+
+.enCours .etat b {
+  color: var(--texte-orange);
+}
+
+.journal {
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.journal ul {
+  display: grid;
+  gap: 12px;
+}
+
+.journal li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  color: var(--texte-titre);
+}
+
+.journal img {
+  flex-shrink: 0;
+  width: 80px;
+  height: 56px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.meta {
+  margin-bottom: 4px;
+  color: var(--texte-secondaire);
+  font: var(--texte-fort);
+}
+
+.meta span {
+  font: 400 12px/16px var(--police-chiffres);
+}
+
+.fin {
+  display: grid;
+  gap: 24px;
+}
+
+.rapport {
+  padding: 24px;
+}
+
+.titreRapport {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titreRapport h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-titre);
+  font: 700 16px/22px var(--police-corps);
+}
+
+.titreRapport svg {
+  flex-shrink: 0;
+}
+
+.rapport dl {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.rapport dt {
+  margin-bottom: 2px;
+  font: var(--texte-fort);
+}
+
+.rapport dd {
+  margin: 0;
+  color: var(--texte-titre);
+}
+
+.avis {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: 2px solid var(--bordure-succes);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-succes);
+  color: var(--texte-courant);
+}
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--texte-titre);
+  font: var(--texte-bouton-petit);
+}
+
+.choix {
+  display: inline-flex;
+}
+
+.choix button {
+  padding: 6px 2px;
+}
+
+.pleine {
+  fill: var(--action-orange);
+  color: var(--action-orange);
+}
+
+.vide {
+  color: var(--texte-secondaire);
+}
+
+@media (min-width: 680px) {
+  .recherche form {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .etapes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .rapport dl {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .resume {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1104px) {
+  .qr {
+    border-width: 1px;
+  }
+
+  .etapes {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .fin {
+    grid-template-columns: 540px 1fr;
+    align-items: start;
+  }
+}

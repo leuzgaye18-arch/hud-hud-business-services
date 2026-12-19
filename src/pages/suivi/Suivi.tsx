@@ -1,0 +1,226 @@
+import { FileText, Printer, Search, Star } from 'lucide-react'
+import { QRCodeSVG } from 'qrcode.react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
+import { Badge, Carte, EnTetePage, Etoiles, Page } from '../../components/ui'
+import { dossiers, type Dossier } from '../../donnees/dossiers'
+import { noter, useMagasin } from '../../donnees/magasin'
+import styles from './Suivi.module.css'
+
+const etapes = [
+  ['Demande reçue', 'Votre dossier est enregistré et vérifié par la coordination Hud Hud.', 'Votre demande est enregistrée. Notre coordination va l’analyser.'],
+  ['Diagnostic', 'Un technicien certifié analyse la panne et confirme les opérations nécessaires.', 'Le diagnostic sera confirmé par la coordination.'],
+  ['Réparation ou maintenance', 'L’intervention technique et les tests qualité sont en cours d’exécution.', 'L’intervention démarrera après validation du devis.'],
+  ['Intervention terminée', 'Contrôle final validé par Hud Hud. Rapport et facture disponibles.', 'Le rapport et la facture seront disponibles après intervention.'],
+]
+
+/** Figma : section « 03 · Suivi et avis » et l'erreur « dossier introuvable » (1325:194809). */
+export function Suivi() {
+  const { code = '' } = useParams()
+  const naviguer = useNavigate()
+  const demande = code.toUpperCase()
+  const dossier = dossiers.find((d) => d.code === demande)
+
+  function chercher(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const saisi = String(new FormData(e.currentTarget).get('code')).trim().toUpperCase()
+    if (saisi) naviguer(`/client/suivi/${encodeURIComponent(saisi)}`)
+  }
+
+  return (
+    <Page>
+      <EnTetePage titre="Suivi d’intervention en 4 étapes">
+        Consultez l’avancement validé par notre coordination sans avoir à appeler le technicien.
+      </EnTetePage>
+
+      <Carte className={styles.recherche}>
+        <form onSubmit={chercher} key={demande}>
+          <div className={`${styles.champ} ${demande && !dossier ? styles.invalide : ''}`}>
+            <Search size={16} aria-hidden="true" />
+            <input
+              name="code"
+              aria-label="Code de suivi"
+              placeholder="HH-2026-0000"
+              defaultValue={demande}
+              aria-invalid={demande !== '' && !dossier}
+              aria-describedby="suivi-erreur"
+            />
+          </div>
+          <Bouton taille="large" type="submit">
+            Consulter le dossier
+          </Bouton>
+        </form>
+        {demande && !dossier && (
+          <p id="suivi-erreur" role="alert" className={styles.erreur}>
+            Aucun dossier avec ce numéro. Vérifiez le code sur votre reçu (format HH-2026-0000).
+          </p>
+        )}
+        <div className={styles.recents}>
+          <span>Dossiers récents :</span>
+          {dossiers.map((d) => (
+            <button
+              key={d.code}
+              type="button"
+              aria-pressed={d.code === demande}
+              onClick={() => naviguer(`/client/suivi/${d.code}`)}
+            >
+              {d.code}
+            </button>
+          ))}
+        </div>
+      </Carte>
+
+      {dossier && <Detail dossier={dossier} />}
+    </Page>
+  )
+}
+
+const tonDe = { attente: 'succes', cours: 'orange', termine: 'succes' } as const
+
+function Detail({ dossier }: { dossier: Dossier }) {
+  const nouveau = dossier.etape === 1
+  return (
+    <>
+      <Carte className={styles.resume}>
+        <div className={styles.informations}>
+          <div className={styles.code}>
+            <h2>{dossier.code}</h2>
+            <Badge ton={tonDe[dossier.statut]}>{dossier.badge}</Badge>
+            <p>{dossier.lieu}</p>
+          </div>
+          <p className={styles.objet}>{dossier.objet}</p>
+          <dl>
+            <div>
+              <dt>Devis estimatif :</dt>
+              <dd>{dossier.devis}</dd>
+            </div>
+            <div>
+              <dt>Montant confirmé :</dt>
+              <dd className={styles.confirme}>{dossier.confirme ?? 'En attente de validation'}</dd>
+            </div>
+          </dl>
+        </div>
+        <div className={styles.qr}>
+          <QRCodeSVG
+            value={`${location.origin}/client/suivi/${dossier.code}`}
+            size={108}
+            fgColor="#0b2545"
+            title={`Code QR du dossier ${dossier.code}`}
+          />
+          <p>{dossier.code}</p>
+        </div>
+      </Carte>
+
+      <Carte className={styles.progression} titre={nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}>
+        {nouveau && (
+          <div className={styles.barre}>
+            <span />
+          </div>
+        )}
+        <ol className={styles.etapes}>
+          {etapes.map(([titre, texte, avant], i) => {
+            const n = i + 1
+            const enCours = dossier.statut === 'cours' && n === dossier.etape
+            const validee = !enCours && n <= dossier.etape
+            return (
+              <li key={titre} className={enCours ? styles.enCours : validee ? styles.validee : ''}>
+                <p className={styles.etat}>
+                  <span>Étape {n}/4</span>
+                  <b>{enCours ? 'En cours' : validee ? 'Validée' : 'À venir'}</b>
+                </p>
+                <h3>{titre}</h3>
+                <p>{nouveau ? avant : texte}</p>
+              </li>
+            )
+          })}
+        </ol>
+        <div className={styles.journal}>
+          <h3>Journal des étapes communiquées</h3>
+          <ul>
+            {dossier.journal.map(({ date, etape, texte, photo }) => (
+              <li key={date}>
+                <div>
+                  <p className={styles.meta}>
+                    <span>{date}</span> · Étape {etape}
+                  </p>
+                  <p>{texte}</p>
+                </div>
+                {photo && <img src={photo} alt="Photo prise pendant l’intervention" />}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </Carte>
+
+      {dossier.rapport && (
+        <div className={styles.fin}>
+          <Carte className={styles.rapport}>
+            <div className={styles.titreRapport}>
+              <h2>
+                <FileText size={20} aria-hidden="true" />
+                Rapport d’intervention validé
+              </h2>
+              <Bouton variante="contour" taille="large" onClick={() => print()}>
+                <Printer size={16} aria-hidden="true" />
+                Imprimer le reçu
+              </Bouton>
+            </div>
+            <dl>
+              {dossier.rapport.map(([nom, texte]) => (
+                <div key={nom}>
+                  <dt>{nom}</dt>
+                  <dd>{texte}</dd>
+                </div>
+              ))}
+            </dl>
+          </Carte>
+          <Evaluation dossier={dossier} />
+        </div>
+      )}
+    </>
+  )
+}
+
+function Evaluation({ dossier }: { dossier: Dossier }) {
+  const note = useMagasin().avis[dossier.code]
+  const [survol, setSurvol] = useState(0)
+
+  if (note)
+    return (
+      <Carte titre="Merci pour votre retour">
+        <div className={styles.avis} role="status">
+          <p className={styles.note}>
+            <Etoiles note={note} /> {note}/5
+          </p>
+          <p>Votre note de {note}/5 a bien été enregistrée.</p>
+        </div>
+      </Carte>
+    )
+
+  return (
+    <Carte titre="Votre évaluation qualité">
+      <div className={styles.avis}>
+        <p className={styles.note}>
+          <span className={styles.choix} onMouseLeave={() => setSurvol(0)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-label={`Donner la note ${n} sur 5`}
+                onMouseEnter={() => setSurvol(n)}
+                onFocus={() => setSurvol(n)}
+                onBlur={() => setSurvol(0)}
+                onClick={() => noter(dossier.code, n)}
+              >
+                <Star size={16} className={n <= (survol || 5) ? styles.pleine : styles.vide} />
+              </button>
+            ))}
+          </span>
+          {survol || 5}/5
+        </p>
+        <p>{dossier.avis}</p>
+      </div>
+    </Carte>
+  )
+}

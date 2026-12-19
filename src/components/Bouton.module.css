@@ -45,3 +45,39 @@
 .marine:active {
   background: var(--fond-marine-appuye);
 }
+
+.large {
+  min-height: 44px;
+  padding: 0 18px;
+  font: var(--texte-bouton);
+}
+
+.contour {
+  border: 1px solid var(--bordure-forte);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+}
+
+.contour:hover {
+  border-color: var(--action-orange);
+}
+
+.succes {
+  background: var(--action-succes);
+  color: var(--texte-sur-succes);
+}
+
+.succes:hover {
+  filter: brightness(0.94);
+}
+
+.bouton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (min-width: 1104px) {
+  .large {
+    min-height: 40px;
+  }
+}
