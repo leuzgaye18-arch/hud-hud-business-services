@@ -1,0 +1,4 @@
+/* Le bandeau pleine largeur (100vw) dépasse de la largeur de la barre de défilement. */
+.contenu {
+  overflow-x: clip;
+}
