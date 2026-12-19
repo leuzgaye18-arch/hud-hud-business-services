@@ -39,6 +39,18 @@ const Confidentialite = lazy(() =>
 const Garantie = lazy(() => import('./pages/informations/Garantie').then((m) => ({ default: m.Garantie })))
 const Reclamations = lazy(() => import('./pages/informations/Reclamations').then((m) => ({ default: m.Reclamations })))
 const Aide = lazy(() => import('./pages/informations/Aide').then((m) => ({ default: m.Aide })))
+const MiseEnPagePrestataire = lazy(() =>
+  import('./pages/prestataire/MiseEnPagePrestataire').then((m) => ({ default: m.MiseEnPagePrestataire })),
+)
+const AccueilPrestataire = lazy(() =>
+  import('./pages/prestataire/AccueilPrestataire').then((m) => ({ default: m.AccueilPrestataire })),
+)
+const Missions = lazy(() => import('./pages/prestataire/Missions').then((m) => ({ default: m.Missions })))
+const Disponibilites = lazy(() =>
+  import('./pages/prestataire/Disponibilites').then((m) => ({ default: m.Disponibilites })),
+)
+const Messagerie = lazy(() => import('./pages/prestataire/Messagerie').then((m) => ({ default: m.Messagerie })))
+const Candidature = lazy(() => import('./pages/prestataire/Candidature').then((m) => ({ default: m.Candidature })))
 
 const charger = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>
 
@@ -85,6 +97,18 @@ const routeur = createBrowserRouter([
           { path: 'garantie', element: charger(<Garantie />) },
           { path: 'reclamations', element: charger(<Reclamations />) },
           { path: 'aide', element: charger(<Aide />) },
+          { path: '*', element: <PageIntrouvable /> },
+        ],
+      },
+      {
+        path: '/prestataire',
+        element: charger(<MiseEnPagePrestataire />),
+        children: [
+          { index: true, element: charger(<AccueilPrestataire />) },
+          { path: 'missions', element: charger(<Missions />) },
+          { path: 'disponibilites', element: charger(<Disponibilites />) },
+          { path: 'messagerie', element: charger(<Messagerie />) },
+          { path: 'candidature', element: charger(<Candidature />) },
           { path: '*', element: <PageIntrouvable /> },
         ],
       },
