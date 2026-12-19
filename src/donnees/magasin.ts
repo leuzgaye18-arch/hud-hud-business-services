@@ -162,14 +162,18 @@ export const changerStatutCommande = (numero: string, statut: Statut) =>
 export const articlesDuPanier = (panier: Etat['panier']) =>
   panier.filter((l) => trouverProduit(l.id)).map((l) => article(l.id, l.qte))
 
-export function passerCommande(moyen: Moyen, reference?: string): Commande {
+export function passerCommande(
+  moyen: Moyen,
+  reference?: string,
+  identifiants?: { numero: string; facture: string; recu: string },
+): Commande {
   const suite = Math.max(...etat.commandes.map((c) => Number(c.numero.slice(-4)))) + 1
   const maintenant = new Date()
   const suffixe = `${maintenant.getFullYear()}-${String(suite).padStart(4, '0')}`
   const commande: Commande = {
-    numero: `HH-CMD-${suffixe}`,
-    facture: `FAC-${suffixe}`,
-    recu: `RC-${suffixe}`,
+    numero: identifiants?.numero ?? `HH-CMD-${suffixe}`,
+    facture: identifiants?.facture ?? `FAC-${suffixe}`,
+    recu: identifiants?.recu ?? `RC-${suffixe}`,
     date: maintenant.toISOString(),
     articles: articlesDuPanier(etat.panier),
     livraison: etat.livraison,

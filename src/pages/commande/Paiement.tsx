@@ -20,6 +20,7 @@ import {
   type Moyen,
 } from '../../donnees/magasin'
 import { lireNumero } from '../devis/telephone'
+import { creerCommandeServeur, ErreurEnvoi, serveurActif } from '../../serveur'
 import styles from './commande.module.css'
 import { Recapitulatif } from './Recapitulatif'
 
@@ -51,6 +52,8 @@ export function Paiement() {
   const [erreurConditions, setErreurConditions] = useState<string | undefined>()
   const [phase, setPhase] = useState<Phase>('choix')
   const [reference, setReference] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreurServeur, setErreurServeur] = useState<string | undefined>()
 
   const retrait = livraison.mode === 'retrait'
 
@@ -81,13 +84,39 @@ export function Paiement() {
       return
     }
 
-    finaliser(moyen)
+    void finaliser(moyen)
   }
 
-  function finaliser(modePaiement: Moyen, ref?: string) {
-    const cmd = passerCommande(modePaiement, ref)
-    notifier('Commande enregistrée', cmd.numero)
-    naviguer(`/client/commande/confirmation/${cmd.numero}`, { replace: true })
+  async function finaliser(modePaiement: Moyen, ref?: string) {
+    if (envoi) return
+    setErreurServeur(undefined)
+
+    if (!serveurActif) {
+      const cmd = passerCommande(modePaiement, ref)
+      notifier('Commande enregistrée', cmd.numero)
+      naviguer(`/client/commande/confirmation/${cmd.numero}`, { replace: true })
+      return
+    }
+
+    setEnvoi(true)
+    try {
+      const res = await creerCommandeServeur(livraison, modePaiement, panier)
+      const cmd = passerCommande(modePaiement, ref, {
+        numero: res.numero,
+        facture: res.facture,
+        recu: res.recu,
+      })
+      notifier('Commande enregistrée', cmd.numero)
+      naviguer(`/client/commande/confirmation/${cmd.numero}`, { replace: true })
+    } catch (err) {
+      setErreurServeur(
+        err instanceof ErreurEnvoi
+          ? err.message
+          : 'Enregistrement impossible pour le moment. Vérifiez votre connexion et réessayez.',
+      )
+    } finally {
+      setEnvoi(false)
+    }
   }
 
   return (
@@ -228,13 +257,19 @@ export function Paiement() {
                   )}
                 </Carte>
 
+                {erreurServeur && <Encart ton="erreur" role="alert">{erreurServeur}</Encart>}
+
                 <div className={styles.suite}>
                   <Link to="/client/commande/livraison" className={styles.retour}>
                     <ArrowLeft size={16} aria-hidden="true" />
                     Retour à la livraison
                   </Link>
-                  <Bouton type="submit" taille="large">
-                    {moyen === 'remise' ? 'Confirmer la commande' : `Payer ${fcfa(total)}`}
+                  <Bouton type="submit" taille="large" disabled={envoi}>
+                    {envoi
+                      ? 'Enregistrement…'
+                      : moyen === 'remise'
+                        ? 'Confirmer la commande'
+                        : `Payer ${fcfa(total)}`}
                     <ArrowRight size={16} aria-hidden="true" />
                   </Bouton>
                 </div>
@@ -316,9 +351,10 @@ export function Paiement() {
                 <p>
                   Référence : <b>{reference}</b> · Montant : <b>{fcfa(total)}</b>
                 </p>
+                {erreurServeur && <Encart ton="erreur" role="alert">{erreurServeur}</Encart>}
                 <div className={styles.boutons}>
-                  <Bouton taille="large" onClick={() => finaliser(moyen, reference)}>
-                    Voir la confirmation de commande
+                  <Bouton taille="large" disabled={envoi} onClick={() => void finaliser(moyen, reference)}>
+                    {envoi ? 'Enregistrement…' : 'Voir la confirmation de commande'}
                     <ArrowRight size={16} aria-hidden="true" />
                   </Bouton>
                 </div>

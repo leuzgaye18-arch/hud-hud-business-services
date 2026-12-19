@@ -11,6 +11,7 @@ import {
 import { contact } from '../../mise-en-page/contact'
 import { zones } from '../../mise-en-page/zones'
 import { lireNumero } from '../devis/telephone'
+import { deposerCandidatureServeur, ErreurEnvoi, serveurActif } from '../../serveur'
 import styles from './prestataire.module.css'
 
 /** Formulaire de candidature pour rejoindre le réseau de techniciens Hud Hud. */
@@ -25,12 +26,14 @@ export function Candidature() {
   const [presentation, setPresentation] = useState('')
   const [erreur, setErreur] = useState<string | undefined>()
   const [envoye, setEnvoye] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
 
   const basculer = (liste: string[], val: string, setter: (next: string[]) => void) =>
     setter(liste.includes(val) ? liste.filter((x) => x !== val) : [...liste, val])
 
-  function soumettre(e: FormEvent) {
+  async function soumettre(e: FormEvent) {
     e.preventDefault()
+    if (envoi) return
     if (nom.trim().length < 2) {
       setErreur('Saisissez votre nom complet.')
       return
@@ -45,16 +48,37 @@ export function Candidature() {
       return
     }
     setErreur(undefined)
-    deposerCandidature({
+    const dossier = {
       nom: nom.trim(),
       telephone: tel.numero,
       specialites,
       zones: zonesChoisies,
       experience,
       presentation: presentation.trim(),
-    })
+    }
+
+    if (serveurActif) {
+      setEnvoi(true)
+      try {
+        await deposerCandidatureServeur(dossier)
+      } catch (err) {
+        setErreur(
+          err instanceof ErreurEnvoi
+            ? err.message
+            : 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.',
+        )
+        setEnvoi(false)
+        return
+      }
+      setEnvoi(false)
+    }
+
+    deposerCandidature(dossier)
     setEnvoye(true)
-    notifier('Candidature enregistrée', `${nom.trim()} (démonstration locale)`)
+    notifier(
+      'Candidature enregistrée',
+      serveurActif ? `${nom.trim()} (transmise à Hud Hud)` : `${nom.trim()} (démonstration locale)`,
+    )
   }
 
   return (
@@ -166,9 +190,9 @@ export function Candidature() {
             {erreur && <Encart ton="erreur" role="alert">{erreur}</Encart>}
 
             <div className={styles.actions}>
-              <Bouton type="submit" variante="primaire" taille="large">
+              <Bouton type="submit" variante="primaire" taille="large" disabled={envoi}>
                 <Send size={16} aria-hidden="true" />
-                Déposer ma candidature
+                {envoi ? 'Envoi en cours…' : 'Déposer ma candidature'}
               </Bouton>
             </div>
           </form>
