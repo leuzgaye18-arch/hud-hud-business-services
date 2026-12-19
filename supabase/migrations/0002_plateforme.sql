@@ -3,6 +3,81 @@
 -- À exécuter une seule fois après 0001_demandes.sql dans Supabase (SQL Editor).
 -- Même principe de sécurité : aucune table lue/écrite directement par anon ; tout passe par RPC.
 
+-- ---------- 0. Codes de suivi impossibles à deviner ----------
+
+-- consulter_dossier() est publique : sans cette partie aléatoire, il suffirait d'essayer
+-- 0001, 0002… pour lire les dossiers des autres. 32 caractères, sans I, O, 0 ni 1.
+create function public.suffixe_aleatoire() returns text
+language sql volatile
+set search_path = ''
+as $$
+  select string_agg(
+    substr('23456789ABCDEFGHJKLMNPQRSTUVWXYZ', (get_byte(t.octets, i) & 31) + 1, 1), '' order by i)
+  from (select decode(replace(gen_random_uuid()::text, '-', ''), 'hex') as octets) t,
+    generate_series(0, 5) i;
+$$;
+
+revoke all on function public.suffixe_aleatoire from public, anon, authenticated;
+
+update public.demandes set code = code || '-' || public.suffixe_aleatoire()
+where code ~ '^HH-\d{4}-\d+$';
+
+-- Identique à 0001_demandes.sql, sauf la fin du code.
+create or replace function public.creer_demande(
+  p_appareil text,
+  p_zone text,
+  p_telephone text,
+  p_detail text,
+  p_photo text
+) returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_annee integer := extract(year from now() at time zone 'Africa/Dakar');
+  v_telephone text := regexp_replace(p_telephone, '[^0-9+]', '', 'g');
+  v_appareil public.appareils;
+  v_numero integer;
+  v_code text;
+begin
+  select * into v_appareil from public.appareils where id = p_appareil;
+  if not found then
+    raise exception 'appareil_inconnu';
+  end if;
+
+  if not exists (
+    select 1 from storage.objects where bucket_id = 'photos-demandes' and name = p_photo
+  ) then
+    raise exception 'photo_absente';
+  end if;
+
+  -- Deux envois simultanés du même numéro passent l'un après l'autre, sinon la limite se contourne.
+  perform pg_advisory_xact_lock(hashtext(v_telephone));
+  if (
+    select count(*) from public.demandes
+    where telephone = v_telephone and creee_le > now() - interval '1 day'
+  ) >= 5 then
+    raise exception 'trop_de_demandes';
+  end if;
+
+  insert into public.compteurs_demandes as c values (v_annee, 1)
+  on conflict (annee) do update set dernier = c.dernier + 1
+  returning dernier into v_numero;
+
+  v_code := 'HH-' || v_annee || '-' || lpad(v_numero::text, greatest(4, length(v_numero::text)), '0')
+    || '-' || public.suffixe_aleatoire();
+
+  insert into public.demandes
+    (code, appareil_id, zone, telephone, detail, photo, estimation_min, estimation_max)
+  values
+    (v_code, v_appareil.id, trim(p_zone), v_telephone, trim(coalesce(p_detail, '')), p_photo,
+     v_appareil.estimation_min, v_appareil.estimation_max);
+
+  return v_code;
+end;
+$$;
+
 -- ---------- 1. Suivi & avis ----------
 
 alter table public.demandes

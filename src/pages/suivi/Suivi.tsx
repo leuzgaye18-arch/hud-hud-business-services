@@ -77,7 +77,7 @@ export function Suivi() {
             <input
               name="code"
               aria-label="Code de suivi"
-              placeholder="HH-2026-0000"
+              placeholder="HH-2026-0000-ABCDEF"
               defaultValue={demande}
               aria-invalid={introuvable}
               aria-describedby="suivi-erreur"
@@ -92,7 +92,7 @@ export function Suivi() {
         )}
         {introuvable && (
           <p id="suivi-erreur" role="alert" className={styles.erreur}>
-            Aucun dossier avec ce numéro. Vérifiez le code sur votre reçu (format HH-2026-0000).
+            Aucun dossier avec ce numéro. Vérifiez le code sur votre reçu (format HH-2026-0000-ABCDEF).
           </p>
         )}
         <div className={styles.recents}>
