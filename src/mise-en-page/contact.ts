@@ -1,0 +1,8 @@
+export const contact = {
+  adresse: 'Pikine-Icotaf Texaco, Dakar, Sénégal',
+  telephone: '+221 33 809 45 44',
+  telephoneLien: 'tel:+221338094544',
+  whatsapp: '+221 77 889 84 42',
+  whatsappLien: 'https://wa.me/221778898442',
+  courriel: 'contact@hudhud-services.sn',
+}

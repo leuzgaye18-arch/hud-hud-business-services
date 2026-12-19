@@ -1,0 +1,42 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="icon/robot-ia">
+<path id="Vector" d="M16.9 17.3C15.2722 18.3941 13.2991 18.8521 11.3558 18.587C9.41243 18.3218 7.63419 17.352 6.35897 15.8618C5.08375 14.3716 4.40041 12.4648 4.43879 10.5039C4.47718 8.54288 5.23461 6.66433 6.56717 5.22516C7.89974 3.78599 9.71456 2.88651 11.6668 2.69761C13.619 2.50872 15.5727 3.04359 17.1564 4.20058C18.7402 5.35757 19.8437 7.05606 20.2573 8.97331C20.671 10.8906 20.3659 12.8929 19.4 14.6L20.3 18.9L16.9 17.3Z" stroke-width="1.6" stroke-linejoin="round" stroke="url(#paint0_linear_0_17)"/>
+<path id="Vector_2" d="M2.7 9C3.30751 9 3.8 9.49249 3.8 10.1V12.3C3.8 12.9075 3.30751 13.4 2.7 13.4C2.09249 13.4 1.6 12.9075 1.6 12.3V10.1C1.6 9.49249 2.09249 9 2.7 9Z" stroke-width="1.4" stroke="url(#paint1_linear_0_17)"/>
+<path id="Vector_3" d="M21.3 9V9C21.9075 9 22.4 9.49249 22.4 10.1V12.3C22.4 12.9075 21.9075 13.4 21.3 13.4V13.4C20.6925 13.4 20.2 12.9075 20.2 12.3V10.1C20.2 9.49249 20.6925 9 21.3 9Z" stroke-width="1.4" stroke="url(#paint2_linear_0_17)"/>
+<path id="Vector_4" d="M9.4 7.2H14.6C16.1464 7.2 17.4 8.4536 17.4 10V12C17.4 13.5464 16.1464 14.8 14.6 14.8H9.4C7.8536 14.8 6.6 13.5464 6.6 12V10C6.6 8.4536 7.8536 7.2 9.4 7.2Z" stroke-width="1.6" stroke="url(#paint3_linear_0_17)"/>
+<path id="Vector_5" d="M9.9 12.15C10.5351 12.15 11.05 11.6351 11.05 11C11.05 10.3649 10.5351 9.85 9.9 9.85C9.26487 9.85 8.75 10.3649 8.75 11C8.75 11.6351 9.26487 12.15 9.9 12.15Z" fill="url(#paint4_linear_0_17)"/>
+<path id="Vector_6" d="M14.1 12.15C14.7351 12.15 15.25 11.6351 15.25 11C15.25 10.3649 14.7351 9.85 14.1 9.85C13.4649 9.85 12.95 10.3649 12.95 11C12.95 11.6351 13.4649 12.15 14.1 12.15Z" fill="url(#paint5_linear_0_17)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_17" x1="4.43726" y1="10.7802" x2="20.4373" y2="10.7802" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_17" x1="1.6" y1="11.2" x2="3.8" y2="11.2" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_17" x1="20.2" y1="11.2" x2="22.4" y2="11.2" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+<linearGradient id="paint3_linear_0_17" x1="6.6" y1="11" x2="17.4" y2="11" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+<linearGradient id="paint4_linear_0_17" x1="8.75" y1="11" x2="11.05" y2="11" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+<linearGradient id="paint5_linear_0_17" x1="12.95" y1="11" x2="15.25" y2="11" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8F2FF"/>
+<stop offset="0.55" stop-color="#C7E0FA"/>
+<stop offset="1" stop-color="#C2B3FF"/>
+</linearGradient>
+</defs>
+</svg>

@@ -1,0 +1,49 @@
+.boutons {
+  position: fixed;
+  z-index: 5;
+  right: 16px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.boutons a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  box-shadow: 0 6px 16px #00000033;
+}
+
+.boutons a:hover {
+  box-shadow: 0 6px 16px #0a264559;
+}
+
+.assistance {
+  border: 1.5px solid #ffffff8c;
+  background: var(--fond-marine);
+}
+
+.whatsapp {
+  background: #25d366;
+}
+
+.boutons img {
+  width: 28px;
+  height: 28px;
+}
+
+@media (min-width: 1104px) {
+  .boutons {
+    right: 24px;
+    bottom: 20px;
+  }
+
+  .boutons img {
+    width: 24px;
+    height: 24px;
+  }
+}

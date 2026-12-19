@@ -1,0 +1,153 @@
+import depannageMobile from '../../assets/banniere/depannage-mobile.png'
+import depannage from '../../assets/banniere/depannage.png'
+import materielMobile from '../../assets/banniere/materiel-mobile.png'
+import materiel from '../../assets/banniere/materiel.png'
+import reseauBanniereMobile from '../../assets/banniere/reseau-mobile.png'
+import reseauBanniere from '../../assets/banniere/reseau.png'
+import cameras from '../../assets/photos/cameras.png'
+import domotique from '../../assets/photos/domotique.png'
+import maintenanceTpe from '../../assets/photos/maintenance-tpe.png'
+import maintenance from '../../assets/photos/maintenance.png'
+import reparationInformatique from '../../assets/photos/reparation-informatique.png'
+import reparationTelephones from '../../assets/photos/reparation-telephones.png'
+import reseau from '../../assets/photos/reseau.png'
+import type { Service } from './CarteService'
+
+export const diapos = [
+  {
+    surtitre: 'DÉPANNAGE & MAINTENANCE',
+    titre: ['Réparé à ', 'prix connu', 'suivi en direct.'],
+    texte:
+      'Diagnostic transparent en FCFA avant intervention, puis 4 étapes validées par Hud Hud et suivies par code QR.',
+    points: ['Diagnostic offert dès 25 000 FCFA', 'Garantie 3 à 12 mois'],
+    photo: depannage,
+    photoMobile: depannageMobile,
+    progression: { libelle: 'Diagnostic en cours', valeur: '80 %', part: 80 },
+    validation: { titre: 'Garantie active', texte: 'Rapport technique remis' },
+  },
+  {
+    surtitre: 'MATÉRIEL & ÉQUIPEMENTS',
+    titre: ['Du matériel ', 'fiable', 'prêt à travailler.'],
+    texte:
+      'Ordinateurs, téléphones, tablettes et accessoires, neufs ou reconditionnés, vérifiés par nos techniciens.',
+    points: ['Reconditionné Qualité A', 'Retrait ou livraison à Dakar'],
+    photo: materiel,
+    photoMobile: materielMobile,
+    progression: { libelle: 'Contrôle qualité', valeur: '100 %', part: 100 },
+    validation: { titre: 'En stock à Dakar', texte: 'Prêt au retrait' },
+  },
+  {
+    surtitre: 'RÉSEAU & ABONNEMENTS ENTREPRISES',
+    titre: ['Votre réseau ', 'suivi', 'toute l’année.'],
+    texte:
+      'Câblage, baies de brassage et maintenance planifiée, avec un interlocuteur unique pour les TPE et PME de Dakar.',
+    points: ['Intervention prioritaire', '11 zones couvertes'],
+    photo: reseauBanniere,
+    photoMobile: reseauBanniereMobile,
+    progression: { libelle: 'Maintenance planifiée', valeur: 'J-3', part: 65 },
+    validation: { titre: 'Support prioritaire', texte: 'Interlocuteur dédié' },
+  },
+]
+
+export const engagements = [
+  {
+    chiffre: '100%',
+    titre: 'Prix estimé avant intervention',
+    texte: 'Fourchette claire en FCFA sans frais cachés.',
+  },
+  {
+    chiffre: '4 étapes',
+    titre: 'Suivi validé par code QR',
+    texte: 'Progression vérifiée sans appeler le technicien.',
+  },
+  {
+    chiffre: '3 à 12 mois',
+    titre: 'Garantie écrite Hud Hud',
+    texte: 'Pièces certifiées et rapport technique final remis.',
+  },
+  {
+    chiffre: '11 zones',
+    titre: 'Dakar, Pikine, Guédiawaye, Rufisque',
+    texte: 'Intervention sur site ou dépôt atelier sécurisé.',
+  },
+]
+
+export const services: Service[] = [
+  {
+    photo: reparationInformatique,
+    meta: '01. 24h – 48h · Garantie 3 mois pièces & main-d’œuvre',
+    titre: 'Réparation informatique',
+    texte:
+      'Diagnostic complet, remplacement écran, batterie, SSD, carte mère et désoxydation d’ordinateurs portables et de bureau.',
+    prix: '15 000 FCFA',
+  },
+  {
+    photo: reparationTelephones,
+    meta: '02. 2h – 24h · Garantie 3 mois',
+    titre: 'Réparation de téléphones',
+    texte:
+      'Remplacement d’écran certifié, connecteur de charge, batterie et récupération de données mobiles.',
+    prix: '10 000 FCFA',
+  },
+  {
+    photo: reseau,
+    meta: '03. 1 – 2 jours · Garantie 6 mois',
+    titre: 'Installation et configuration réseau',
+    texte:
+      'Câblage RJ45 structuré, Wi-Fi professionnel multi-étages, routeurs, VPN et brassage baie.',
+    prix: '25 000 FCFA',
+  },
+  {
+    photo: maintenance,
+    meta: '04. Sous 24h · Garantie 1 mois',
+    titre: 'Maintenance informatique',
+    texte:
+      'Nettoyage interne, optimisation système, sauvegarde sécurisée et protection antivirus PME.',
+    prix: '12 000 FCFA',
+  },
+  {
+    photo: cameras,
+    meta: '05. 1 jour · Garantie 12 mois matériel & pose',
+    titre: 'Caméras de surveillance',
+    texte:
+      'Pose de caméras IP HD vision nocturne, enregistreur NVR et accès sécurisé sur téléphone.',
+    prix: '35 000 FCFA',
+  },
+  {
+    photo: domotique,
+    meta: '06. 1 – 3 jours · Garantie 12 mois',
+    titre: 'Domotique et sécurité numérique',
+    texte:
+      'Contrôle d’accès biométrique, alarmes connectées, onduleurs et sécurisation des accès réseau.',
+    prix: '30 000 FCFA',
+  },
+  {
+    photo: maintenanceTpe,
+    meta: '07. Sous 4h · Garantie Contrat continu',
+    titre: 'Maintenance préventive TPE',
+    texte:
+      'Visites planifiées mensuelles, contrôle matériel et assistance prioritaire pour commerces et PME.',
+    prix: '45 000 FCFA',
+  },
+]
+
+export const temoignages = [
+  {
+    citation:
+      'Avant Hud Hud, impossible de savoir combien coûterait une carte mère ou quand l’ordinateur serait prêt. Là, j’ai suivi chaque étape par code QR jusqu’à la facture finale.',
+    auteur: 'Awa Mbaye',
+    role: 'Gérante, Cabinet Teranga Conseil (Plateau)',
+  },
+  {
+    citation:
+      'Installation de nos 4 caméras IP réalisée en une journée avec câblage propre et maintenance mensuelle. Aucun arrêt de caisse depuis 6 mois.',
+    auteur: 'Dr. Ousmane Faye',
+    role: 'Pharmacie Océan (Almadies)',
+  },
+  {
+    citation:
+      'J’ai apprécié de pouvoir écouter les indications en wolof pour mon père avant la venue du technicien aux Parcelles. Service sérieux et ponctuel.',
+    auteur: 'Mariama Sow',
+    role: 'Particulier (Parcelles Assainies)',
+  },
+]

@@ -1,0 +1,42 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  padding: 32px 16px 64px;
+}
+
+.entete h1 {
+  color: var(--texte-titre);
+  font: var(--texte-h2);
+}
+
+.entete p {
+  margin-top: 6px;
+  font: var(--texte-corps-large);
+}
+
+.colonnes {
+  display: grid;
+  gap: 32px;
+}
+
+@media (min-width: 1104px) {
+  .page {
+    max-width: 1056px;
+    margin: 0 auto;
+    padding: 32px 0 64px;
+  }
+
+  .entete {
+    max-width: 672px;
+  }
+
+  .entete h1 {
+    font: 700 30px/38px var(--police-titre);
+  }
+
+  .colonnes {
+    grid-template-columns: 1fr 384px;
+    align-items: start;
+  }
+}

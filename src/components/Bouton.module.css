@@ -1,0 +1,47 @@
+.bouton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--rayon-champ);
+  text-align: center;
+}
+
+.moyen {
+  min-height: 40px;
+  padding: 0 18px;
+  font: var(--texte-bouton);
+}
+
+.petit {
+  min-height: 36px;
+  padding: 0 20px;
+  font: var(--texte-bouton-petit);
+}
+
+.primaire {
+  background: var(--action-orange);
+  color: var(--texte-sur-action);
+}
+
+.primaire:hover {
+  background: var(--action-orange-survol);
+}
+
+.primaire:active {
+  background: var(--action-orange-appuye);
+}
+
+.marine {
+  background: var(--fond-marine);
+  color: var(--texte-sur-marine);
+}
+
+.marine:hover {
+  background: var(--fond-marine-survol);
+}
+
+.marine:active {
+  background: var(--fond-marine-appuye);
+}

@@ -1,0 +1,156 @@
+.entete {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+}
+
+.barre {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--hauteur-entete);
+  padding: 0 17px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.logo img {
+  width: 103.7px;
+  height: 40px;
+}
+
+.navigation,
+.devis {
+  display: none;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panier,
+.boutonMenu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--rayon-champ);
+}
+
+.panier {
+  border: 1px solid var(--bordure-defaut);
+}
+
+.boutonMenu {
+  background: var(--fond-marine);
+}
+
+.voile {
+  position: fixed;
+  inset: 0;
+  background: #0a1a3359;
+}
+
+.panneau {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  max-height: calc(100dvh - var(--hauteur-entete));
+  padding: 20px 16px 24px;
+  overflow-y: auto;
+  background: var(--fond-carte);
+}
+
+.lienMobile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 4px;
+  color: var(--texte-titre);
+  font: 600 20px/25px var(--police-titre);
+}
+
+.lienMobile + .lienMobile {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.lienMobile:global(.active) {
+  color: var(--texte-orange);
+}
+
+.action,
+.whatsapp {
+  width: 100%;
+  min-height: 44px;
+}
+
+.action {
+  margin-top: 76px;
+}
+
+.whatsapp {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 20px;
+  border-radius: var(--rayon-champ);
+  background: var(--action-succes);
+  color: var(--texte-sur-succes);
+  font: var(--texte-bouton);
+}
+
+@media (min-width: 1104px) {
+  .barre {
+    padding: 0 max(24px, calc((100% - 1056px) / 2));
+  }
+
+  .logo img {
+    width: 114px;
+    height: 44px;
+  }
+
+  .navigation {
+    display: flex;
+    gap: 24px;
+    padding-left: 142px;
+  }
+
+  .lien {
+    color: var(--texte-secondaire);
+    font: 500 14px/20px var(--police-corps);
+  }
+
+  .lien:last-child {
+    font-weight: 600;
+  }
+
+  .lien:global(.active) {
+    color: var(--texte-orange);
+  }
+
+  .lien:hover {
+    color: var(--texte-orange);
+    text-decoration: underline;
+  }
+
+  .controles {
+    justify-content: flex-end;
+    width: 164px;
+  }
+
+  .panier,
+  .boutonMenu {
+    display: none;
+  }
+
+  .devis {
+    display: inline-flex;
+  }
+}

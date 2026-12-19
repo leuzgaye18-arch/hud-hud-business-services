@@ -1,0 +1,18 @@
+.bascule {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 29px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+}
+
+/* Zone tactile de 44 px sans changer la taille visible. */
+.bascule::after {
+  position: absolute;
+  inset: -8px -4px;
+  content: '';
+}

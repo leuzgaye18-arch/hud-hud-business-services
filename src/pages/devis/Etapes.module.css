@@ -1,0 +1,86 @@
+.etapes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--texte-fort);
+}
+
+.etapes li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+}
+
+.etapes .courante {
+  border-color: var(--action-orange);
+  background: var(--fond-carte);
+}
+
+.etapes .faite {
+  border-color: var(--bordure-succes);
+  background: var(--fond-succes);
+}
+
+.pastille {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: var(--bordure-defaut);
+  color: var(--texte-titre);
+  font: var(--texte-bouton-petit);
+}
+
+.courante .pastille {
+  border-color: #e8661a;
+  background: var(--action-orange);
+  color: var(--texte-sur-action);
+}
+
+.faite .pastille {
+  border: 0;
+  background: #059669;
+}
+
+.textes {
+  display: flex;
+  flex-direction: column;
+}
+
+.courante .titre,
+.faite .titre {
+  color: var(--texte-titre);
+}
+
+.terminees {
+  gap: 16px;
+}
+
+.terminees li {
+  padding: 14px 16px;
+  border-radius: 14px;
+}
+
+.terminees .textes {
+  gap: 1px;
+}
+
+.terminees .pastille img {
+  width: 14px;
+  height: 14px;
+}
+
+@media (min-width: 680px) {
+  .etapes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

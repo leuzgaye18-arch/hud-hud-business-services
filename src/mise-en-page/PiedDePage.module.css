@@ -1,0 +1,232 @@
+.pied {
+  padding: 32px 16px 24px;
+  background: var(--fond-pied);
+  color: var(--ardoise-300);
+  font: 400 14px/18px var(--police-corps);
+}
+
+.pied a:hover {
+  text-decoration: underline;
+}
+
+.colonnes {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.marque {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--ligne);
+}
+
+.logo {
+  width: 163px;
+  height: 63px;
+}
+
+.slogan {
+  color: var(--peche);
+  font: 600 14px/18px var(--police-corps);
+}
+
+.presentation {
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.titre {
+  color: var(--peche);
+  font: 700 12px/16px var(--police-titre);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.colonne ul,
+.contact ul {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.contact li {
+  line-height: 20px;
+}
+
+.contact li img {
+  display: none;
+}
+
+.reseaux {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.reseaux span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #ffffff2e;
+  border-radius: 18px;
+  background: #ffffff1a;
+}
+
+.zones {
+  margin-top: 24px;
+  padding: 24px 0;
+  border-block: 1px solid var(--ligne);
+}
+
+.zones ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.zones li {
+  padding: 6px 12px;
+  border-radius: var(--rayon-champ);
+  background: var(--marine-2);
+  font: var(--texte-legende);
+}
+
+.legal {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-top: 24px;
+}
+
+.legal ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 17px;
+}
+
+.legal p {
+  color: var(--ardoise-400);
+  font: var(--texte-legende);
+}
+
+@media (min-width: 1104px) {
+  .pied {
+    padding: 56px max(24px, calc((100% - 1056px) / 2)) 24px;
+  }
+
+  .colonnes {
+    flex-direction: row;
+    gap: 0;
+    padding-bottom: 38px;
+  }
+
+  .marque {
+    gap: 16px;
+    width: 232px;
+    padding: 0;
+    border: 0;
+  }
+
+  .logo {
+    width: 186px;
+    height: 72px;
+  }
+
+  .slogan {
+    font: 500 16px/21px var(--police-corps);
+  }
+
+  .titre {
+    color: var(--texte-sur-marine);
+  }
+
+  .colonne {
+    width: 190px;
+  }
+
+  .colonne:nth-child(3) {
+    width: 215px;
+  }
+
+  .colonne:nth-child(4) {
+    width: 140px;
+  }
+
+  .contact {
+    flex: 1;
+  }
+
+  .colonne ul {
+    gap: 14px;
+    margin-top: 13px;
+  }
+
+  .contact ul {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .contact li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .contact li img {
+    display: block;
+  }
+
+  .reseaux {
+    margin-top: 16px;
+  }
+
+  .zones {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    margin: 0;
+    padding: 31px 0;
+  }
+
+  .zones .titre {
+    flex-shrink: 0;
+    color: var(--peche);
+  }
+
+  .zones ul {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 0;
+    justify-content: space-between;
+    margin: 0;
+  }
+
+  .zones li {
+    padding: 5px 8px;
+    border: 1px solid var(--ligne);
+    white-space: nowrap;
+  }
+
+  .legal {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 20px;
+  }
+
+  .legal ul {
+    flex-direction: row;
+    gap: 16px;
+    font-size: 11px;
+    line-height: 14px;
+  }
+}

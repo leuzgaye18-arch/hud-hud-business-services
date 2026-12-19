@@ -1,0 +1,71 @@
+.lecteur {
+  position: fixed;
+  z-index: 6;
+  bottom: 32px;
+  left: 16px;
+  display: flex;
+  gap: 12px;
+  width: 290px;
+  padding: 16px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  box-shadow: 0 6px 16px #0000001a;
+  font: var(--texte-legende);
+}
+
+.pastille {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: light-dark(#eff6ff, #0f2744);
+}
+
+.texte {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.titre {
+  color: var(--texte-titre);
+  font: 700 13px/18px var(--police-corps);
+}
+
+.progression {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bordure-defaut);
+}
+
+.progression span {
+  display: block;
+  height: 100%;
+  background: var(--action-orange);
+}
+
+.fermer {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -15px -15px 0 -12px;
+}
+
+@media (min-width: 1104px) {
+  .lecteur {
+    bottom: 24px;
+    left: calc(50% - 170px);
+    width: 340px;
+    border-width: 1px;
+    border-radius: 14px;
+  }
+}

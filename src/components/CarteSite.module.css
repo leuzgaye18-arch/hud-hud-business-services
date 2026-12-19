@@ -1,0 +1,35 @@
+.carte {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-12);
+  height: 100%;
+  padding: 28px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.domaine {
+  color: var(--texte-orange);
+  font: var(--texte-etiquette);
+}
+
+.nom {
+  color: var(--texte-titre);
+  font: var(--texte-h2);
+}
+
+.sousTitre {
+  color: var(--texte-titre);
+  font: var(--texte-sous-titre);
+}
+
+.description {
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+}
+
+/* Garde les boutons alignés si une description est plus longue. */
+.action {
+  margin-top: auto;
+}

@@ -1,0 +1,268 @@
+/* Commun aux champs 2 (photo) et 3 (numéro). */
+.champ {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 0;
+  padding: 24px 20px;
+  border: 2px solid var(--action-orange);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.photo {
+  border-color: var(--bordure-orange);
+}
+
+.numero {
+  color: var(--texte-orange);
+  font: var(--texte-bouton-petit);
+}
+
+.retour {
+  padding: 8px 12px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: var(--rayon-champ);
+  color: var(--texte-orange);
+  font: var(--texte-bouton-petit);
+}
+
+.retour:hover {
+  border-color: var(--action-orange);
+}
+
+.champ h2 {
+  color: var(--texte-titre);
+  font: 700 22px/28px var(--police-titre);
+}
+
+.depots {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+}
+
+.depot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 24px;
+  border: 2px dashed var(--bordure-forte);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-page);
+  font: 400 13px/19px var(--police-corps);
+  text-align: center;
+}
+
+.prendre {
+  border-color: #f7a573;
+  background: var(--fond-orange-doux);
+}
+
+.depot:hover,
+.depot:active {
+  border-color: var(--action-orange);
+}
+
+.depot strong,
+.fichier strong {
+  color: var(--texte-titre);
+  font: 700 16px/22px var(--police-corps);
+}
+
+.icone {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--fond-marine);
+}
+
+.prendre .icone {
+  background: var(--action-orange);
+}
+
+.fichier {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  padding: 16px;
+  border: 2px solid var(--bordure-succes);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-succes);
+}
+
+.fichier > img {
+  flex-shrink: 0;
+  width: 112px;
+  height: 112px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  object-fit: cover;
+}
+
+.fichier p {
+  margin-top: 8px;
+  color: var(--texte-succes);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.actionsFichier {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: 8px;
+}
+
+.secondaire {
+  padding: 9px 16px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: 700 13px/18px var(--police-corps);
+}
+
+.secondaire:hover {
+  border-color: var(--action-orange);
+}
+
+.envoi {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.saisie {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.saisie label {
+  color: var(--texte-titre);
+  font: 700 13px/18px var(--police-corps);
+}
+
+.saisie input,
+.saisie textarea {
+  width: 100%;
+  border: 2px solid var(--action-orange);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-corps);
+}
+
+.saisie input {
+  height: 46px;
+  padding: 0 14px;
+}
+
+.saisie textarea {
+  height: 88px;
+  padding: 12px;
+  border: 1px solid var(--bordure-forte);
+  resize: vertical;
+}
+
+.saisie ::placeholder {
+  color: var(--texte-discret);
+  opacity: 1;
+}
+
+.saisie input[aria-invalid='true'] {
+  border-color: var(--bordure-erreur);
+}
+
+.champ .erreur {
+  color: var(--texte-erreur);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.envoyer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: var(--rayon-champ);
+  background: var(--action-orange);
+  color: var(--texte-sur-action);
+  font: var(--texte-bouton);
+}
+
+.envoyer:hover {
+  background: var(--action-orange-survol);
+}
+
+.envoyer:active {
+  background: var(--action-orange-appuye);
+}
+
+.champ hr {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  font: 400 13px/19px var(--police-corps);
+}
+
+.detail button {
+  align-self: flex-start;
+  text-align: left;
+}
+
+.detail button:hover {
+  color: var(--texte-orange);
+}
+
+@media (min-width: 680px) {
+  .depots {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .fichier {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+@media (min-width: 1104px) {
+  .champ {
+    padding: 28px 32px;
+  }
+
+  .champ h2 {
+    font: var(--texte-h2);
+  }
+
+  .envoi {
+    flex-direction: row;
+    align-items: flex-end;
+  }
+
+  .envoyer {
+    min-height: 43px;
+  }
+
+  .saisie textarea {
+    height: 44px;
+  }
+}

@@ -1,0 +1,80 @@
+/*
+ * Variables reprises du fichier Figma Hud-Hud-BS : light-dark(clair, sombre).
+ * Le thème suit le système ; <html data-theme="clair|sombre"> le force.
+ */
+:root {
+  color-scheme: light dark;
+
+  --fond-page: light-dark(#f8fafc, #0a1628);
+  --fond-carte: light-dark(#ffffff, #111f36);
+  --fond-marine: light-dark(#0b2545, #13315c);
+  /* Survol et appui sombres : mêmes proportions (90 %, 80 %) que les valeurs claires de Figma. */
+  --fond-marine-survol: light-dark(#0a213e, #112c53);
+  --fond-marine-appuye: light-dark(#091e37, #0f274a);
+
+  --texte-titre: light-dark(#0b2545, #f1f5f9);
+  --texte-secondaire: light-dark(#475569, #94a3b8);
+  --texte-orange: light-dark(#c2410c, #f4792a);
+  --texte-sur-marine: #ffffff;
+
+  --bordure-defaut: light-dark(#e2e8f0, #1e3a63);
+
+  --fond-pied: light-dark(#0b2545, #06101f);
+  --texte-courant: light-dark(#334155, #cbd5e1);
+  --texte-discret: light-dark(#64748b, #94a3b8);
+  --texte-sur-action: #0b2545;
+  --action-orange: #f4792a;
+  --action-orange-survol: #dc6d26;
+  --action-orange-appuye: #c36122;
+  --action-succes: light-dark(#047857, #059669);
+  --texte-sur-succes: light-dark(#ffffff, #0b2545);
+
+  --bordure-forte: light-dark(#cbd5e1, #334155);
+  --bordure-orange: light-dark(#fed7aa, #5a3a22);
+  --fond-orange-doux: light-dark(#ffede0, #3b2314);
+  --fond-succes: light-dark(#ecfdf5, #0b2b22);
+  --bordure-succes: light-dark(#a7f3d0, #065f46);
+  --texte-succes: light-dark(#047857, #34d399);
+  --bordure-erreur: #dc2626;
+  --texte-erreur: light-dark(#b91c1c, #fca5a5);
+
+  /* Palette fixe, identique dans les deux thèmes */
+  --marine-2: #13315c;
+  --ligne: #1e3a63;
+  --peche: #fbd1a6;
+  --ardoise-300: #cbd5e1;
+  --ardoise-400: #94a3b8;
+
+  --espace-12: 12px;
+  --espace-24: 24px;
+  --rayon-champ: 10px;
+  --rayon-puce: 15px;
+  --rayon-carte: 30px;
+  --hauteur-entete: 64px;
+
+  --police-titre: 'Plus Jakarta Sans Variable', sans-serif;
+  --police-corps: 'DM Sans Variable', sans-serif;
+  --police-chiffres: 'JetBrains Mono Variable', monospace;
+
+  /* Styles de texte */
+  --texte-h1: 700 34px/42px var(--police-titre);
+  --texte-h2: 700 24px/32px var(--police-titre);
+  --texte-sous-titre: 600 14px/18px var(--police-titre);
+  --texte-etiquette: 600 12px/15px var(--police-titre);
+  --texte-corps-large: 400 16px/24px var(--police-corps);
+  --texte-corps: 400 14px/20px var(--police-corps);
+  --texte-h3: 700 18px/26px var(--police-titre);
+  --texte-fort: 600 14px/20px var(--police-corps);
+  --texte-legende: 400 12px/16px var(--police-corps);
+  --texte-bouton-petit: 600 12px/16px var(--police-corps);
+  --texte-montant: 700 14px/20px var(--police-chiffres);
+  --texte-bouton: 600 14px/20px var(--police-corps);
+}
+
+:root[data-theme='clair'] {
+  color-scheme: light;
+}
+
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+}

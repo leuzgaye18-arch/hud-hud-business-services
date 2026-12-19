@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Hud Hud Business Services</title>
+    <script>
+      // Avant le premier affichage, pour éviter un flash du mauvais thème.
+      ;(function () {
+        var choix
+        try {
+          choix = localStorage.getItem('hudhud-theme')
+        } catch (e) {}
+        if (choix !== 'clair' && choix !== 'sombre')
+          choix = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'
+        document.documentElement.dataset.theme = choix
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
