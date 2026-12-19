@@ -1,76 +1,95 @@
-import { Send } from 'lucide-react'
+import { Send, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
-import { Carte, Champ, EnTetePage, Page } from '../../components/ui'
-import { envoyerMessage, usePrestataire } from '../../donnees/prestataire'
-import styles from './prestataire.module.css'
+import { PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
+import { useNotifier } from '../../components/Notifications'
+import { Carte, Champ } from '../../components/ui'
+import { envoyerMessage } from '../../donnees/console'
+import { EnTeteProfil, MOI, useMoi } from './moi'
 
-const modelesRapides = [
-  'Je suis en route vers le client.',
-  'Diagnostic terminé, en attente de validation.',
-  'Intervention terminée avec succès.',
+const charte = [
+  'Aucune messagerie directe avec le client final.',
+  'Aucun accès au numéro personnel du client sans autorisation du Super Administrateur.',
+  'Aucune modification unilatérale des tarifs communiqués.',
+  'Aucun engagement financier non validé par la coordination.',
 ]
 
-/** Messagerie interne avec la coordination Hud Hud (locale en démo). */
+/** Figma : « Prestataire Messagerie » (1325:171452). */
 export function Messagerie() {
-  const { messages } = usePrestataire()
-  const [texte, setTexte] = useState('')
+  const { messages } = useMoi()
+  const notifier = useNotifier()
+  const [params] = useSearchParams()
+  const [erreur, setErreur] = useState('')
 
-  function envoyer(e: FormEvent) {
+  function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!texte.trim()) return
-    envoyerMessage(texte)
-    setTexte('')
+    const formulaire = e.currentTarget
+    const champs = new FormData(formulaire)
+    const texte = String(champs.get('texte')).trim()
+    if (!texte) return setErreur('Écrivez votre message.')
+    envoyerMessage({ prestataire: MOI, de: 'prestataire', code: String(champs.get('code')).trim().toUpperCase() || undefined, texte })
+    ;(formulaire.elements.namedItem('texte') as HTMLInputElement).value = ''
+    notifier('Message envoyé', 'Votre message a bien été transmis.')
   }
 
   return (
-    <Page serre>
-      <EnTetePage
-        fil={[
-          { libelle: 'Prestataire', vers: '/prestataire' },
-          { libelle: 'Messagerie' },
-        ]}
-        titre="Messagerie coordination"
-      >
-        Échangez directement avec la coordination Hud Hud au sujet de vos missions en cours.
-      </EnTetePage>
-
-      <Carte titre="Fil : Coordination Hud Hud">
-        <div className={styles.fil} role="log" aria-live="polite">
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`${styles.bulle} ${m.auteur === 'prestataire' ? styles.bulleMoi : ''}`}
-            >
-              <strong>{m.nom}</strong>
-              <p>{m.texte}</p>
-              <small>{m.date}</small>
-            </div>
+    <PageConsole>
+      <EnTeteProfil page="Messagerie" />
+      <div className={styles.principal}>
+        <Carte>
+          <div>
+            <h2 className={styles.h3}>Messagerie interne · Coordination Administration</h2>
+            <p className={styles.moyen}>Canal officiel exclusif entre votre profil et la coordination Hud Hud.</p>
+          </div>
+          <div className={styles.fil} aria-live="polite">
+            {messages
+              .filter((m) => m.prestataire === MOI)
+              .map((m, i) => (
+                <div key={i} className={`${styles.bulle} ${m.de === 'prestataire' ? styles.moi : ''}`}>
+                  <small>
+                    {m.de === 'prestataire' ? 'Vous' : 'Coordination Hud Hud'}
+                    {m.code && ` · ${m.code}`}
+                  </small>
+                  {m.texte}
+                </div>
+              ))}
+          </div>
+          <form className={styles.envoi} data-code onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
+            <Champ
+              label="Code mission (facultatif)"
+              masquerLabel
+              name="code"
+              defaultValue={params.get('dossier') ?? ''}
+              placeholder="Code HH-2026-0040"
+            />
+            <Champ
+              label="Votre message"
+              masquerLabel
+              name="texte"
+              autoComplete="off"
+              erreur={erreur}
+              placeholder="Écrire au Super Administrateur Hud Hud..."
+            />
+            <Bouton type="submit" taille="large">
+              <Send size={16} aria-hidden="true" />
+              Envoyer
+            </Bouton>
+          </form>
+        </Carte>
+        <Carte className={styles.colonne}>
+          <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+            <ShieldCheck size={16} aria-hidden="true" />
+            Charte de communication
+          </h2>
+          {charte.map((regle) => (
+            <p key={regle} className={styles.petit}>
+              {regle}
+            </p>
           ))}
-        </div>
-
-        <div className={styles.puces}>
-          {modelesRapides.map((m) => (
-            <button key={m} type="button" className={styles.puce} onClick={() => setTexte(m)}>
-              {m}
-            </button>
-          ))}
-        </div>
-
-        <form className={styles.envoi} onSubmit={envoyer}>
-          <Champ
-            label="Votre message"
-            masquerLabel
-            placeholder="Écrire un message à la coordination…"
-            value={texte}
-            onChange={(e) => setTexte(e.target.value)}
-          />
-          <Bouton type="submit" variante="primaire" taille="large">
-            <Send size={16} aria-hidden="true" />
-            Envoyer
-          </Bouton>
-        </form>
-      </Carte>
-    </Page>
+        </Carte>
+      </div>
+    </PageConsole>
   )
 }

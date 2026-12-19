@@ -1,203 +1,152 @@
-import { ArrowLeft, ArrowRight, MapPin, ShoppingCart, Store, Wrench } from 'lucide-react'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
-import { Carte, Champ, EnTetePage, EtapesCommande, EtatVide, Liste, Page, PastilleIcone, Zone } from '../../components/ui'
-import { articlesDuPanier, creneaux, libelles, modifierLivraison, useMagasin, type Mode } from '../../donnees/magasin'
-import { contact } from '../../mise-en-page/contact'
+import { Carte, Champ, EnTetePage, EtapesCommande, Liste, Page, Zone } from '../../components/ui'
+import { articlesDuPanier, creneaux, modifierLivraison, useMagasin, type Mode } from '../../donnees/magasin'
 import { zones } from '../../mise-en-page/zones'
 import { lireNumero } from '../devis/telephone'
 import styles from './commande.module.css'
 import { Recapitulatif } from './Recapitulatif'
 
-const modes: { id: Mode; detail: string; icone: typeof MapPin }[] = [
-  { id: 'domicile', detail: 'Sous 24 h à 48 h à Dakar et sa région.', icone: MapPin },
-  { id: 'retrait', detail: `Retrait gratuit à la boutique (${contact.adresse}).`, icone: Store },
-  { id: 'installation', detail: 'Un technicien livre et configure le matériel sur site.', icone: Wrench },
+const modes: { mode: Mode; nom: string; texte: string; prix: string }[] = [
+  { mode: 'domicile', nom: 'Livraison à domicile', texte: 'Dakar et banlieue · délai indicatif 24 h à 48 h', prix: '2 500 FCFA' },
+  { mode: 'retrait', nom: 'Retrait en boutique', texte: 'Pikine-Icotaf Texaco · prêt sous 24 h', prix: 'Gratuit' },
+  {
+    mode: 'installation',
+    nom: 'Livraison avec installation',
+    texte: 'Un technicien Hud Hud installe et configure sur place',
+    prix: 'Tarif confirmé avant intervention',
+  },
 ]
 
-type Erreurs = Partial<Record<'nom' | 'telephone' | 'adresse', string>>
-
-/** Étape 2/4 du tunnel de commande : Livraison. */
+/** Figma : « Client Livraison ou retrait » (1325:170042), retrait (1558:99502), installation (1558:99528), erreurs (1325:194641). */
 export function Livraison() {
-  const { panier, livraison } = useMagasin()
+  const { panier, livraison: l } = useMagasin()
   const naviguer = useNavigate()
-  const [erreurs, setErreurs] = useState<Erreurs>({})
-  const articles = articlesDuPanier(panier)
-  const retrait = livraison.mode === 'retrait'
+  const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string }>({})
+  if (!panier.length) return <Navigate to="/client/panier" replace />
+
+  const retrait = l.mode === 'retrait'
 
   function continuer(e: FormEvent) {
     e.preventDefault()
-    const next: Erreurs = {}
-    if (livraison.nom.trim().length < 2) next.nom = 'Saisissez votre nom complet.'
-    const tel = lireNumero(livraison.telephone)
-    if ('erreur' in tel) next.telephone = tel.erreur
-    if (!retrait && livraison.adresse.trim().length < 4)
-      next.adresse = 'Précisez votre adresse ou un point de repère.'
-
-    if (Object.keys(next).length > 0) {
-      setErreurs(next)
+    const numero = lireNumero(l.telephone)
+    const suivantes = {
+      nom: l.nom.trim() ? undefined : `Indiquez votre nom pour ${retrait ? 'le retrait' : 'la livraison'}.`,
+      telephone: 'erreur' in numero ? numero.erreur : undefined,
+    }
+    setErreurs(suivantes)
+    if (suivantes.nom || 'erreur' in numero) {
+      document.getElementById(suivantes.nom ? 'nom' : 'telephone')?.focus()
       return
     }
-    if ('numero' in tel) modifierLivraison({ telephone: tel.numero })
+    modifierLivraison({ nom: l.nom.trim(), telephone: numero.numero })
     naviguer('/client/commande/paiement')
   }
 
   return (
-    <Page>
+    <Page serre>
       <EnTetePage
-        fil={[
-          { libelle: 'Matériel', vers: '/client/materiel' },
-          { libelle: 'Panier', vers: '/client/panier' },
-          { libelle: 'Livraison' },
-        ]}
-        titre="Mode de réception"
+        fil={[{ libelle: 'Matériel', vers: '/client/materiel' }, { libelle: 'Panier', vers: '/client/panier' }, { libelle: 'Livraison' }]}
+        titre="Livraison ou retrait"
       >
-        Choisissez la livraison, le retrait en boutique ou l’installation sur site.
+        Choisissez comment recevoir votre matériel à Dakar et dans sa région.
       </EnTetePage>
-
       <EtapesCommande courante={2} />
 
-      {articles.length === 0 ? (
-        <Carte>
-          <EtatVide
-            icone={ShoppingCart}
-            titre="Votre panier est vide"
-            action={
-              <Bouton variante="primaire" taille="large" to="/client/materiel">
-                Parcourir le matériel
-              </Bouton>
-            }
-          >
-            Ajoutez au moins un article avant de renseigner la livraison.
-          </EtatVide>
-        </Carte>
-      ) : (
-        <form className={styles.colonnes} onSubmit={continuer} noValidate>
-          <div className={styles.principal}>
-            <Carte titre="1. Choisir le mode de réception">
-              <div className={styles.options}>
-                {modes.map(({ id, detail, icone: Icone }) => (
-                  <label key={id} className={styles.option}>
-                    <input
-                      type="radio"
-                      name="mode"
-                      value={id}
-                      checked={livraison.mode === id}
-                      onChange={() => {
-                        modifierLivraison({ mode: id })
-                        setErreurs((err) => ({ ...err, adresse: undefined }))
-                      }}
-                    />
-                    <PastilleIcone icone={Icone} ton="orange" />
-                    <span>
-                      <b>{libelles[id].nom}</b>
-                      {detail}
-                    </span>
-                    <strong>{libelles[id].frais}</strong>
-                  </label>
-                ))}
-              </div>
-            </Carte>
+      <form className={styles.colonnes} onSubmit={continuer} noValidate>
+        <div className={styles.principal}>
+          <Carte titre="Mode de réception" grandTitre>
+            <div role="radiogroup" aria-label="Mode de réception" className={styles.options}>
+              {modes.map(({ mode, nom, texte, prix }) => (
+                <label key={mode} className={styles.option}>
+                  <input type="radio" name="mode" checked={l.mode === mode} onChange={() => modifierLivraison({ mode })} />
+                  <span>
+                    <b>{nom}</b>
+                    {texte}
+                  </span>
+                  <strong>{prix}</strong>
+                </label>
+              ))}
+            </div>
+          </Carte>
 
-            <Carte titre="2. Vos coordonnées">
-              <div className={styles.grille}>
-                <Champ
-                  label="Nom complet"
-                  placeholder="Ex. Awa Mbaye"
-                  autoComplete="name"
-                  value={livraison.nom}
-                  erreur={erreurs.nom}
-                  onChange={(e) => {
-                    modifierLivraison({ nom: e.target.value })
-                    setErreurs((err) => ({ ...err, nom: undefined }))
-                  }}
-                />
-                <Champ
-                  label="Téléphone (WhatsApp)"
-                  placeholder="+221 77 410 33 90"
-                  type="tel"
-                  autoComplete="tel"
-                  value={livraison.telephone}
-                  erreur={erreurs.telephone}
-                  onChange={(e) => {
-                    modifierLivraison({ telephone: e.target.value })
-                    setErreurs((err) => ({ ...err, telephone: undefined }))
-                  }}
-                />
-              </div>
-
+          <Carte titre="Vos coordonnées" grandTitre>
+            <div className={styles.grille}>
+              <Champ
+                id="nom"
+                label="Nom complet"
+                placeholder="Prénom et nom"
+                autoComplete="name"
+                required
+                value={l.nom}
+                erreur={erreurs.nom}
+                onChange={(e) => {
+                  modifierLivraison({ nom: e.target.value })
+                  setErreurs({ ...erreurs, nom: undefined })
+                }}
+              />
+              <Champ
+                id="telephone"
+                label="Téléphone (WhatsApp)"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+221 77 410 33 90"
+                required
+                value={l.telephone}
+                erreur={erreurs.telephone}
+                onChange={(e) => {
+                  modifierLivraison({ telephone: e.target.value })
+                  setErreurs({ ...erreurs, telephone: undefined })
+                }}
+              />
               {!retrait && (
                 <>
-                  <div className={styles.grille}>
-                    <Liste
-                      label="Zone de livraison"
-                      value={livraison.zone}
-                      onChange={(e) => modifierLivraison({ zone: e.target.value })}
-                    >
-                      {zones.map((z) => (
-                        <option key={z} value={z}>
-                          {z}
-                        </option>
-                      ))}
-                    </Liste>
-                    <Champ
-                      label="Adresse / point de repère"
-                      placeholder="Ex. Rue 12 × Avenue Bourguiba"
-                      autoComplete="street-address"
-                      value={livraison.adresse}
-                      erreur={erreurs.adresse}
-                      onChange={(e) => {
-                        modifierLivraison({ adresse: e.target.value })
-                        setErreurs((err) => ({ ...err, adresse: undefined }))
-                      }}
-                    />
-                  </div>
-                  <Zone
-                    label="Instructions complémentaires (optionnel)"
-                    placeholder="Étage, horaire préféré, contact sur place…"
-                    value={livraison.note}
-                    onChange={(e) => modifierLivraison({ note: e.target.value })}
+                  <Liste label="Zone de livraison" value={l.zone} onChange={(e) => modifierLivraison({ zone: e.target.value })}>
+                    {zones.map((z) => (
+                      <option key={z}>{z}</option>
+                    ))}
+                  </Liste>
+                  <Champ
+                    label="Adresse ou point de repère"
+                    placeholder="Ex. : près de la pharmacie, villa n°…"
+                    autoComplete="street-address"
+                    value={l.adresse}
+                    onChange={(e) => modifierLivraison({ adresse: e.target.value })}
                   />
                 </>
               )}
-            </Carte>
-
-            <Carte titre={retrait ? '3. Créneau de retrait souhaité' : '3. Créneau de livraison souhaité'}>
-              <fieldset className={styles.creneaux}>
-                <legend className="visuellement-cache">Choisir un créneau horaire</legend>
-                {creneaux.map((c) => (
-                  <label key={c} className={styles.option}>
-                    <input
-                      type="radio"
-                      name="creneau"
-                      value={c}
-                      checked={livraison.creneau === c}
-                      onChange={() => modifierLivraison({ creneau: c })}
-                    />
-                    <span>
-                      <b>{c}</b>
-                    </span>
-                  </label>
-                ))}
-              </fieldset>
-            </Carte>
-
-            <div className={styles.suite}>
-              <Link to="/client/panier" className={styles.retour}>
-                <ArrowLeft size={16} aria-hidden="true" />
-                Retour au panier
-              </Link>
-              <Bouton type="submit" taille="large">
-                Passer au paiement
-                <ArrowRight size={16} aria-hidden="true" />
-              </Bouton>
             </div>
-          </div>
+            <fieldset className={styles.creneaux}>
+              <legend>Créneau souhaité</legend>
+              {creneaux.map((c) => (
+                <label key={c} className={styles.option}>
+                  <input type="radio" name="creneau" checked={l.creneau === c} onChange={() => modifierLivraison({ creneau: c })} />
+                  <b>{c}</b>
+                </label>
+              ))}
+            </fieldset>
+            <Zone
+              label={retrait ? 'Note pour la boutique (facultatif)' : 'Note pour le livreur (facultatif)'}
+              value={l.note}
+              onChange={(e) => modifierLivraison({ note: e.target.value })}
+            />
+          </Carte>
 
-          <Recapitulatif articles={articles} mode={livraison.mode} />
-        </form>
-      )}
+          <div className={styles.suite}>
+            <Bouton variante="contour" taille="large" to="/client/panier">
+              <ArrowLeft size={16} aria-hidden="true" />
+              Retour au panier
+            </Bouton>
+            <Bouton type="submit" taille="large">
+              Continuer vers le paiement
+              <ArrowRight size={16} aria-hidden="true" />
+            </Bouton>
+          </div>
+        </div>
+        <Recapitulatif articles={articlesDuPanier(panier)} mode={l.mode} />
+      </form>
     </Page>
   )
 }

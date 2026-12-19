@@ -1,0 +1,254 @@
+import { Check } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
+import { BadgeDossier, PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
+import { useNotifier } from '../../components/Notifications'
+import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
+import { heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
+import { etapeDe, MOI, useMoi } from './moi'
+import { Photos } from './photos'
+
+const minutes = (h: string) => {
+  const [heures = 0, min = 0] = h.split(' h ').map(Number)
+  return heures * 60 + min
+}
+
+function dureeEntre(arrivee: string, depart: string) {
+  const m = (minutes(depart) - minutes(arrivee) + 1440) % 1440
+  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`
+}
+
+/** La mission de l'adresse, ou la redirection vers l'écran qui correspond à son état. */
+function useMission(attendu: 'cours' | 'terminee'): { d: DossierConsole } | { ailleurs: React.ReactElement } {
+  const { code = '' } = useParams()
+  const d = useMoi().missions.find((m) => m.code === code)
+  if (!d) return { ailleurs: <Navigate to="/prestataire/missions/liste" replace /> }
+  const etape = etapeDe(d)
+  if (attendu === 'cours' && etape === 4) return { ailleurs: <Navigate to={`/prestataire/missions/${code}/terminee`} replace /> }
+  if (etape < 3 || (attendu === 'terminee' && etape === 3))
+    return { ailleurs: <Navigate to={`/prestataire/missions?dossier=${code}`} replace /> }
+  return { d }
+}
+
+const fil = (code: string, ...suite: { libelle: string }[]) => [
+  { libelle: 'Missions', vers: '/prestataire/missions' },
+  suite.length ? { libelle: code, vers: `/prestataire/missions/${code}` } : { libelle: code },
+  ...suite,
+]
+
+/** Figma : « Prestataire Mission en cours » (1325:173046). */
+export function MissionEnCours() {
+  const mission = useMission('cours')
+  const notifier = useNotifier()
+  if ('ailleurs' in mission) return mission.ailleurs
+  const { d } = mission
+
+  return (
+    <PageConsole>
+      <EnTetePage fil={fil(d.code)} titre={`Mission ${d.code}`}>
+        <p>
+          {d.appareil}, {d.adresse} · {d.zone} · {d.creneau}
+        </p>
+        <BadgeDossier statut={d.statut} />
+      </EnTetePage>
+      <div className={styles.principal}>
+        <div className={styles.colonne}>
+          <Carte titre="Tâches de l’intervention">
+            {d.taches.map(([nom, faite], i) => (
+              <Case
+                key={nom}
+                checked={faite}
+                onChange={() => majDossier(d.code, { taches: d.taches.map((t, j) => (j === i ? [t[0], !t[1]] : t)) })}
+              >
+                {nom}
+              </Case>
+            ))}
+          </Carte>
+          <Carte titre="Photos de l’intervention">
+            <Photos code={d.code} />
+          </Carte>
+        </div>
+        <div className={styles.colonne}>
+          <Carte titre="Client">
+            <Lignes
+              lignes={[
+                { nom: 'Téléphone', valeur: d.telephoneAutorise ? d.telephone : 'Sur autorisation' },
+                { nom: 'Adresse', valeur: `${d.adresse}, ${d.zone}` },
+                { nom: 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
+              ]}
+            />
+          </Carte>
+          <Carte>
+            <div className={styles.actions}>
+              <Bouton to={`/prestataire/missions/${d.code}/rapport`} taille="large">
+                Terminer et rédiger le rapport
+              </Bouton>
+              <Bouton
+                variante="contour"
+                taille="large"
+                disabled={!d.telephoneAutorise}
+                onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun appel n’est lancé.`, 'info')}
+              >
+                Appeler le client
+              </Bouton>
+              <Bouton to={`/prestataire/messagerie?dossier=${d.code}`} variante="contour" taille="large">
+                Signaler un problème
+              </Bouton>
+            </div>
+          </Carte>
+        </div>
+      </div>
+    </PageConsole>
+  )
+}
+
+/** Figma : « Prestataire Rapport d’intervention » (1325:173118). */
+export function Rapport() {
+  const mission = useMission('cours')
+  const { moi } = useMoi()
+  const naviguer = useNavigate()
+  const notifier = useNotifier()
+  const [erreur, setErreur] = useState('')
+  const [depart] = useState(heure)
+  if ('ailleurs' in mission) return mission.ailleurs
+  const { d } = mission
+  const duree = d.rapport?.duree || (d.arrivee ? dureeEntre(d.arrivee, depart) : '')
+
+  function soumettre(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const champs = new FormData(e.currentTarget)
+    const texte = (nom: string) => String(champs.get(nom) ?? '').trim()
+    const rapport = {
+      travaux: texte('travaux'),
+      materiel: texte('materiel'),
+      duree: texte('duree'),
+      observations: texte('observations'),
+      valide: champs.has('valide'),
+    }
+    const brouillon = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'brouillon'
+    if (brouillon) {
+      majDossier(d.code, { rapport })
+      notifier('Brouillon enregistré', 'Vous pourrez le compléter plus tard.')
+      return
+    }
+    if (!rapport.travaux || !rapport.duree) {
+      setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
+      return
+    }
+    majDossier(
+      d.code,
+      { rapport, depart, rapportEnvoye: true, statut: 'terminee' },
+      'Rapport d’intervention envoyé. Mission terminée.',
+      moi.nom,
+    )
+    majPrestataire(MOI, { terminees: moi.terminees + 1, dispo: 'disponible' })
+    naviguer(`/prestataire/missions/${d.code}/terminee`, { replace: true })
+  }
+
+  return (
+    <PageConsole>
+      <EnTetePage fil={fil(d.code, { libelle: 'Rapport' })} titre="Rapport d’intervention">
+        Résumez ce qui a été fait. Le rapport est transmis à Hud Hud et au client.
+      </EnTetePage>
+      <form className={styles.principal} onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
+        <div className={styles.colonne}>
+          <Carte titre="Compte rendu">
+            <Zone
+              label="Travaux réalisés"
+              name="travaux"
+              defaultValue={d.rapport?.travaux}
+              placeholder="Remplacement de la pâte thermique et nettoyage du ventilateur."
+            />
+            <Champ
+              label="Matériel utilisé"
+              name="materiel"
+              defaultValue={d.rapport?.materiel}
+              placeholder="1 × Pâte thermique haute conductivité"
+            />
+            <Champ label="Durée de l’intervention" name="duree" defaultValue={duree} placeholder="2 h 15" />
+            <Champ
+              label="Observations pour le client"
+              name="observations"
+              defaultValue={d.rapport?.observations}
+              placeholder="Ajoutez une remarque (facultatif)"
+            />
+            <Case name="valide" defaultChecked={d.rapport?.valide}>
+              Le client a validé l’intervention sur place
+            </Case>
+          </Carte>
+          <Carte titre="Photos jointes">
+            <Photos code={d.code} />
+          </Carte>
+        </div>
+        <div className={styles.colonne}>
+          <Carte titre="Récapitulatif">
+            <Lignes
+              lignes={[
+                { nom: 'Dossier', valeur: d.code, code: true },
+                { nom: 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
+                { nom: 'Départ', valeur: depart },
+                { nom: 'Tâches', valeur: `${d.taches.filter((t) => t[1]).length} sur ${d.taches.length} faites` },
+              ]}
+            />
+          </Carte>
+          <Carte>
+            {erreur && (
+              <Encart ton="erreur" rond={false} role="alert">
+                {erreur}
+              </Encart>
+            )}
+            <div className={styles.actions}>
+              <Bouton type="submit" taille="large">
+                Envoyer le rapport
+              </Bouton>
+              <Bouton type="submit" name="action" value="brouillon" variante="contour" taille="large">
+                Enregistrer le brouillon
+              </Bouton>
+              <Bouton to={`/prestataire/missions/${d.code}`} variante="contour" taille="large">
+                Retour à la mission
+              </Bouton>
+            </div>
+          </Carte>
+        </div>
+      </form>
+    </PageConsole>
+  )
+}
+
+/** Figma : « Prestataire Mission terminée » (1325:173189). */
+export function MissionTerminee() {
+  const mission = useMission('terminee')
+  const { moi } = useMoi()
+  if ('ailleurs' in mission) return mission.ailleurs
+  const { d } = mission
+  return (
+    <PageConsole>
+      <EnTetePage fil={fil(d.code)} titre="Mission terminée">
+        <p>Merci {moi.nom.split(' ')[0]}, le rapport a bien été envoyé.</p>
+        <BadgeDossier statut={d.statut} />
+      </EnTetePage>
+      <Carte>
+        <span className={styles.coche} aria-hidden="true">
+          <Check size={32} strokeWidth={3} />
+        </span>
+        <h2 className={styles.h3}>Rapport envoyé</h2>
+        <Lignes
+          lignes={[
+            { nom: 'Dossier', valeur: d.code, code: true },
+            { nom: 'Durée', valeur: d.rapport?.duree ?? 'Non renseignée' },
+            { nom: 'Rapport', valeur: 'Envoyé à Hud Hud et au client' },
+          ]}
+        />
+        <Encart ton="succes">Le client sera invité à noter votre intervention.</Encart>
+        <div className={styles.groupe}>
+          <Bouton to="/prestataire/missions/liste">Retour aux missions</Bouton>
+          <Bouton to="/prestataire/historique" variante="contour">
+            Voir l’historique
+          </Bouton>
+        </div>
+      </Carte>
+    </PageConsole>
+  )
+}

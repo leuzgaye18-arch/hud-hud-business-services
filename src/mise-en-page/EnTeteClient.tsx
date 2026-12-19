@@ -101,7 +101,7 @@ export function EnTeteClient() {
           <div className={styles.voile} onClick={() => setOuvert(false)} />
           <div className={styles.panneau} id="menu-mobile">
             <nav aria-label="Menu mobile">
-              {[...liens, { libelle: 'Devenir prestataire', vers: '/prestataire' }].map((l) => (
+              {[...liens, { libelle: 'Devenir prestataire', vers: '/prestataire/devenir' }].map((l) => (
                 <NavLink
                   key={l.vers}
                   to={l.vers}

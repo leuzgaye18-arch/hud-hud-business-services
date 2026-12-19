@@ -1,0 +1,296 @@
+.cadre {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.cadre > div {
+  flex: 1;
+}
+
+.barre {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--hauteur-entete);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.logo img {
+  width: 104px;
+  height: auto;
+}
+
+.demo {
+  flex: 1;
+  color: var(--texte-attente);
+  font: 600 11px/14px var(--police-corps);
+  text-align: center;
+}
+
+.boutonMenu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--fond-marine);
+  color: #ffffff;
+}
+
+.contenu {
+  min-width: 0;
+}
+
+/* ---------- Menu ---------- */
+
+.menu {
+  position: fixed;
+  inset: var(--hauteur-entete) 0 0;
+  z-index: 19;
+  display: none;
+  flex-direction: column;
+  gap: 24px;
+  overflow-y: auto;
+  padding: 20px;
+  background: var(--fond-carte);
+}
+
+.ouvert {
+  display: flex;
+}
+
+.surtitre {
+  color: var(--texte-orange);
+  font: 600 12px/16px var(--police-corps);
+}
+
+.titre {
+  margin-top: 2px;
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.menu nav {
+  display: grid;
+  gap: 6px;
+}
+
+.menu nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+}
+
+.menu nav a:hover {
+  background: var(--fond-gris);
+}
+
+.icone {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  background: light-dark(#f1f5f9, #1a2b47);
+  color: var(--texte-orange);
+}
+
+.nom {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  font: var(--texte-fort);
+}
+
+.nom b {
+  color: var(--texte-titre);
+  font: 600 12px/16px var(--police-corps);
+}
+
+.compteur {
+  padding: 1px 7px;
+  border-radius: 50px;
+  background: #f1f5f9;
+  color: #0b2545;
+  font: 700 12px/16px var(--police-chiffres);
+}
+
+.menu nav [aria-current='page'] {
+  background: light-dark(#13315c, #1e3a63);
+}
+
+.menu [aria-current='page'] .nom {
+  color: var(--peche);
+}
+
+.menu [aria-current='page'] .nom b {
+  color: #ffffff;
+}
+
+.profil {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordure-defaut);
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.profil p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profil img {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profil b {
+  display: block;
+  font: 700 13px/18px var(--police-corps);
+}
+
+/* Administration : fond marine dans les deux thèmes. */
+.marine {
+  background: var(--fond-pied);
+  color: var(--ardoise-300);
+}
+
+.marine .surtitre {
+  color: var(--peche);
+}
+
+.marine :is(.titre, .profil b) {
+  color: #ffffff;
+}
+
+.marine nav {
+  gap: 4px;
+}
+
+.marine .icone {
+  width: 16px;
+  height: 16px;
+  background: none;
+  color: var(--ardoise-300);
+}
+
+.marine .nom b {
+  color: var(--ardoise-300);
+}
+
+.marine nav a:hover {
+  background: var(--marine-2);
+}
+
+.marine nav [aria-current='page'] {
+  background: var(--action-orange);
+}
+
+.marine [aria-current='page'] :is(.nom b, .icone) {
+  color: var(--texte-sur-action);
+}
+
+.marine .profil {
+  border-color: var(--ligne);
+  color: var(--ardoise-300);
+}
+
+.marine .profil button {
+  border: 1px solid #ffffff;
+  background: transparent;
+}
+
+/* ---------- Pied ---------- */
+
+.pied {
+  display: grid;
+  gap: 4px;
+  margin: 0 16px;
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--bordure-defaut);
+  font: var(--texte-legende);
+}
+
+.pied b {
+  font: var(--texte-fort);
+}
+
+@media (min-width: 1104px) {
+  .barre {
+    height: 56px;
+    padding: 0 20px;
+    background: var(--fond-gris);
+  }
+
+  .logo img {
+    width: 88px;
+  }
+
+  .demo {
+    text-align: right;
+  }
+
+  .boutonMenu {
+    display: none;
+  }
+
+  .corps {
+    display: grid;
+    grid-template-columns: 288px minmax(0, 1fr);
+  }
+
+  .corps:has(.marine) {
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
+
+  .menu {
+    position: sticky;
+    top: 56px;
+    display: flex;
+    height: calc(100dvh - 56px);
+    border-right: 1px solid var(--bordure-defaut);
+  }
+
+  .marine {
+    border: 0;
+  }
+
+  .corps .contenu {
+    width: 100%;
+    max-width: 1152px;
+  }
+
+  .pied {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    padding: 14px 32px;
+    background: var(--fond-carte);
+  }
+}
+
+@media print {
+  .barre,
+  .menu,
+  .pied {
+    display: none;
+  }
+}

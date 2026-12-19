@@ -15,7 +15,7 @@
       property="og:description"
       content="Devis transparent en FCFA, suivi par code QR en 4 étapes, boutique garantie et maintenance TPE à Dakar."
     />
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Hud Hud Business Services — La tech, en toute confiance</title>
     <script>
       // Avant le premier affichage, pour éviter un flash du mauvais thème.
@@ -29,9 +29,103 @@
         document.documentElement.dataset.theme = choix
       })()
     </script>
+    <style>
+      /* Écran de chargement : ici pour s'afficher avant le reste ; repris par components/Chargement.tsx. */
+      .chargement {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background: #f8fafc;
+        color: #475569;
+        font: 500 14px/20px 'DM Sans Variable', system-ui, sans-serif;
+        /* Rien ne clignote quand la page arrive vite. */
+        animation: chargement-entree 0.2s 0.35s both;
+      }
+      .chargement-logo {
+        width: 300px;
+        height: 242px;
+        background: url(/logo-vertical.svg) center / contain no-repeat;
+      }
+      .chargement svg {
+        margin: 50px 0 45px;
+        animation: chargement-outil 1.2s ease-in-out infinite alternate;
+      }
+      .chargement-piste {
+        width: 240px;
+        height: 4px;
+        margin-bottom: 15px;
+        overflow: hidden;
+        border-radius: 2px;
+        background: #e2e8f0;
+      }
+      .chargement-piste::before {
+        content: '';
+        display: block;
+        height: 100%;
+        border-radius: 2px;
+        background: #f4792a;
+        transform-origin: left;
+        animation: chargement-barre 2.4s ease-out both;
+      }
+      .chargement p {
+        margin: 0;
+      }
+      .chargement small {
+        position: absolute;
+        bottom: 24px;
+        font-weight: 400;
+        font-size: 13px;
+      }
+      [data-theme='sombre'] .chargement {
+        background: #0a1628;
+        color: #94a3b8;
+      }
+      [data-theme='sombre'] .chargement-logo {
+        background-image: url(/logo-vertical-blanc.svg);
+      }
+      [data-theme='sombre'] .chargement-piste {
+        background: #1e3a63;
+      }
+      @keyframes chargement-entree {
+        from {
+          opacity: 0;
+          visibility: hidden;
+        }
+      }
+      @keyframes chargement-outil {
+        to {
+          transform: rotate(-90deg);
+        }
+      }
+      @keyframes chargement-barre {
+        from {
+          transform: scaleX(0.15);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .chargement svg,
+        .chargement-piste::before {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="chargement" role="status">
+        <div class="chargement-logo"></div>
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f4792a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </svg>
+        <div class="chargement-piste"></div>
+        <p>Chargement en cours…</p>
+        <small>La tech, en toute confiance.</small>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

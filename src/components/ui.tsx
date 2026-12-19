@@ -127,8 +127,8 @@ export type Jalon = { titre: string; texte?: string; date?: string; etat: 'fait'
 export function Chronologie({ jalons }: { jalons: Jalon[] }) {
   return (
     <ol className={styles.chronologie}>
-      {jalons.map(({ titre, texte, date, etat }) => (
-        <li key={titre} className={styles[etat]}>
+      {jalons.map(({ titre, texte, date, etat }, i) => (
+        <li key={i} className={etat === 'attente' ? undefined : styles[etat]}>
           <p className={styles.jalon}>
             {titre}
             <span className="visuellement-cache">
@@ -155,15 +155,14 @@ function Cadre({
   large,
   masquerLabel,
   suffixe,
-  zone,
   children,
-}: Commun & { id: string; suffixe?: ReactNode; zone?: boolean; children: ReactNode }) {
+}: Commun & { id: string; suffixe?: ReactNode; children: ReactNode }) {
   return (
     <div className={`${styles.champ} ${large ? styles.champLarge : ''}`}>
       <label htmlFor={id} className={masquerLabel ? 'visuellement-cache' : undefined}>
         {label}
       </label>
-      <div className={`${styles.saisie} ${zone ? styles.zone : ''} ${erreur ? styles.invalide : ''}`}>
+      <div className={`${styles.saisie} ${erreur ? styles.invalide : ''}`}>
         {Icone && <Icone size={16} aria-hidden="true" />}
         {children}
         {suffixe}
@@ -225,7 +224,7 @@ export function Zone({ label, erreur, icone, large, masquerLabel, ...props }: Co
   const auto = useId()
   const id = props.id ?? auto
   return (
-    <Cadre zone {...{ id, label, erreur, icone, large, masquerLabel }}>
+    <Cadre {...{ id, label, erreur, icone, large, masquerLabel }}>
       <textarea rows={2} {...props} {...aide(id, erreur)} />
     </Cadre>
   )

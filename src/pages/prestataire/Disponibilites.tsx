@@ -1,124 +1,147 @@
-import { PauseCircle, PlayCircle } from 'lucide-react'
+import { CalendarClock, CalendarOff, CircleCheck, CircleX, Clock, MapPin, RefreshCw, Wrench, type LucideIcon } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { Bouton } from '../../components/Bouton'
+import { PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Badge, Carte, EnTetePage, Page } from '../../components/ui'
-import {
-  basculerCreneau,
-  basculerPause,
-  basculerZone,
-  jours,
-  usePrestataire,
-  type CreneauJour,
-} from '../../donnees/prestataire'
-import { zones } from '../../mise-en-page/zones'
-import styles from './prestataire.module.css'
+import { Carte, Case, Encart, PastilleIcone } from '../../components/ui'
+import { disponibilites, ecrire, majPrestataire, zonesPrestataire, type Disponibilite } from '../../donnees/console'
+import { EnTeteProfil, MOI, useMoi } from './moi'
 
-const moments: { cle: keyof CreneauJour; libelle: string }[] = [
-  { cle: 'matin', libelle: 'Matin (9 h – 12 h)' },
-  { cle: 'apresMidi', libelle: 'Après-midi (14 h – 17 h)' },
-  { cle: 'soiree', libelle: 'Soirée (17 h – 19 h)' },
-]
+const icones: Record<Disponibilite, LucideIcon> = {
+  disponible: CircleCheck,
+  occupe: Clock,
+  intervention: Wrench,
+  indisponible: CircleX,
+  conge: CalendarOff,
+}
 
-/** Réglage des créneaux et zones d'intervention du prestataire. */
+const Etape = ({ n, icone, children }: { n: number; icone: LucideIcon; children: ReactNode }) => (
+  <div className={styles.avecIcone}>
+    <PastilleIcone icone={icone} taille={32} />
+    <div>
+      <p className={`${styles.etiquette} ${styles.orange}`}>Étape {n} sur 3</p>
+      <h2 className={styles.h3}>{children}</h2>
+    </div>
+  </div>
+)
+
+/** Figma : « Prestataire Disponibilités » (1325:171378). */
 export function Disponibilites() {
-  const { planning, zonesActives, enPause } = usePrestataire()
+  const { moi, horaires: enregistres } = useMoi()
   const notifier = useNotifier()
+  const [horaires, setHoraires] = useState(enregistres)
+  const [zones, setZones] = useState(moi.zones)
+  const [erreur, setErreur] = useState('')
+
+  const changer = (i: number, changement: Partial<(typeof horaires)[number]>) => {
+    setErreur('')
+    setHoraires(horaires.map((h, j) => (i === j ? { ...h, ...changement } : h)))
+  }
+
+  function enregistrer() {
+    const faux = horaires.find((h) => {
+      const [debut, fin] = h.heures.split(' - ')
+      return h.actif && !(debut && fin && debut < fin)
+    })
+    if (faux) return setErreur(`Vérifiez les horaires du ${faux.jour}. : l’heure de fin doit suivre l’heure de début.`)
+    if (!zones.length) return setErreur('Choisissez au moins une zone.')
+    ecrire({ horaires })
+    majPrestataire(MOI, { zones })
+    notifier('Disponibilités synchronisées', 'L’administration voit vos horaires et vos zones à jour.')
+  }
 
   return (
-    <Page>
-      <EnTetePage
-        fil={[
-          { libelle: 'Prestataire', vers: '/prestataire' },
-          { libelle: 'Disponibilités' },
-        ]}
-        titre="Mes disponibilités"
-        actions={
-          <Bouton
-            variante={enPause ? 'succes' : 'contour'}
-            taille="large"
-            onClick={() => {
-              basculerPause()
-              notifier(
-                enPause ? 'Profil réactivé' : 'Profil mis en pause',
-                enPause
-                  ? 'Vous pouvez de nouveau recevoir des missions.'
-                  : 'Aucune nouvelle mission ne vous sera proposée.',
-                'info',
-              )
-            }}
-          >
-            {enPause ? <PlayCircle size={16} aria-hidden="true" /> : <PauseCircle size={16} aria-hidden="true" />}
-            {enPause ? 'Reprendre les missions' : 'Mettre en pause'}
-          </Bouton>
-        }
-      >
-        Indiquez vos créneaux habituels et les quartiers de Dakar dans lesquels vous intervenez.
-      </EnTetePage>
-
-      <Carte
-        titre={
-          <>
-            Statut actuel :{' '}
-            <Badge ton={enPause ? 'attente' : 'succes'}>
-              {enPause ? 'Indisponible (pause)' : 'Actif pour nouvelles missions'}
-            </Badge>
-          </>
-        }
-      >
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Jour</th>
-                {moments.map((m) => (
-                  <th key={m.cle}>{m.libelle}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {jours.map((jour) => (
-                <tr key={jour}>
-                  <td>{jour}</td>
-                  {moments.map((m) => {
-                    const actif = planning[jour]?.[m.cle] ?? false
-                    return (
-                      <td key={m.cle}>
-                        <button
-                          type="button"
-                          className={`${styles.cellule} ${actif ? styles.celluleActive : ''}`}
-                          aria-pressed={actif}
-                          onClick={() => basculerCreneau(jour, m.cle)}
-                        >
-                          {actif ? 'Dispo' : 'Off'}
-                        </button>
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Carte>
-
-      <Carte titre={`Zones d’intervention actives (${zonesActives.length}/${zones.length})`}>
-        <div className={styles.puces}>
-          {zones.map((z) => {
-            const actif = zonesActives.includes(z)
+    <PageConsole>
+      <EnTeteProfil page="Disponibilités" />
+      <Carte>
+        <Etape n={1} icone={CircleCheck}>
+          Statut de disponibilité en temps réel
+        </Etape>
+        <div className={styles.puces} role="group" aria-label="Statut de disponibilité">
+          {(Object.keys(disponibilites) as Disponibilite[]).map((dispo) => {
+            const Icone = icones[dispo]
             return (
               <button
-                key={z}
+                key={dispo}
                 type="button"
-                className={`${styles.puce} ${actif ? styles.puceActive : ''}`}
-                aria-pressed={actif}
-                onClick={() => basculerZone(z)}
+                data-vert={dispo === 'disponible' || undefined}
+                aria-pressed={moi.dispo === dispo}
+                disabled={moi.statut !== 'valide'}
+                onClick={() => majPrestataire(MOI, { dispo })}
               >
-                {z}
+                <Icone size={14} aria-hidden="true" />
+                {disponibilites[dispo].nom}
               </button>
             )
           })}
         </div>
       </Carte>
-    </Page>
+      <div className={styles.principal}>
+        <Carte>
+          <Etape n={2} icone={CalendarClock}>
+            Emploi du temps hebdomadaire d’intervention
+          </Etape>
+          {horaires.map(({ jour, actif, heures }, i) => {
+            const [debut, fin] = heures.split(' - ')
+            return (
+              <div key={jour} className={styles.jour}>
+                <Case checked={actif} onChange={() => changer(i, { actif: !actif })}>
+                  <b>{jour}</b>
+                </Case>
+                <div>
+                  <input
+                    type="time"
+                    aria-label={`${jour}, début`}
+                    value={debut}
+                    disabled={!actif}
+                    onChange={(e) => changer(i, { heures: `${e.target.value} - ${fin}` })}
+                  />
+                  -
+                  <input
+                    type="time"
+                    aria-label={`${jour}, fin`}
+                    value={fin}
+                    disabled={!actif}
+                    onChange={(e) => changer(i, { heures: `${debut} - ${e.target.value}` })}
+                  />
+                </div>
+              </div>
+            )
+          })}
+        </Carte>
+        <Carte>
+          <Etape n={3} icone={MapPin}>
+            Zones géographiques couvertes
+          </Etape>
+          <ChoixZones zones={zones} onChange={setZones} />
+        </Carte>
+      </div>
+      {erreur && (
+        <Encart ton="erreur" rond={false} role="alert">
+          {erreur}
+        </Encart>
+      )}
+      <div className={styles.groupe}>
+        <Bouton taille="large" onClick={enregistrer}>
+          <RefreshCw size={16} aria-hidden="true" />
+          Synchroniser mes disponibilités
+        </Bouton>
+      </div>
+    </PageConsole>
   )
 }
+
+export const basculer = (liste: string[], valeur: string) =>
+  liste.includes(valeur) ? liste.filter((x) => x !== valeur) : [...liste, valeur]
+
+export const ChoixZones = ({ zones, onChange }: { zones: string[]; onChange: (zones: string[]) => void }) => (
+  <div className={styles.puces} role="group" aria-label="Zones couvertes">
+    {zonesPrestataire.map((z) => (
+      <button key={z} type="button" aria-pressed={zones.includes(z)} onClick={() => onChange(basculer(zones, z))}>
+        <MapPin size={12} aria-hidden="true" />
+        {z}
+      </button>
+    ))}
+  </div>
+)

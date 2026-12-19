@@ -1,76 +1,55 @@
-import { ArrowRight, Menu, X } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
-import logoBlanc from '../../assets/logo/horizontal-blanc.svg'
-import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
-import { BasculeTheme } from '../../theme/BasculeTheme'
-import { ImageTheme } from '../../theme/ImageTheme'
-import styles from './prestataire.module.css'
+import { Briefcase, Calendar, History, LayoutDashboard, MessageSquare, UserPlus } from 'lucide-react'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Console } from '../../components/Console'
+import { ecrire, estActive } from '../../donnees/console'
+import { contact } from '../../mise-en-page/contact'
+import { useMoi } from './moi'
 
-const liens = [
-  { libelle: 'Tableau de bord', vers: '/prestataire', exact: true },
-  { libelle: 'Missions', vers: '/prestataire/missions' },
-  { libelle: 'Disponibilités', vers: '/prestataire/disponibilites' },
-  { libelle: 'Messagerie', vers: '/prestataire/messagerie' },
-  { libelle: 'Candidature', vers: '/prestataire/candidature' },
-]
+const publiques = ['/prestataire/connexion', '/prestataire/devenir', '/prestataire/candidature']
 
+/** Figma : cadre « Prestataire ». La connexion et la candidature s'ouvrent sans compte. */
 export function MiseEnPagePrestataire() {
-  const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
+  const { prestataireConnecte, moi, missions } = useMoi()
+  const publique = publiques.some((p) => pathname.startsWith(p))
+  if (!prestataireConnecte && !publique)
+    return <Navigate to="/prestataire/connexion" state={{ vers: pathname }} replace />
 
-  useEffect(() => setOuvert(false), [pathname])
-
+  const avecMenu = prestataireConnecte && !pathname.startsWith('/prestataire/connexion')
   return (
-    <>
-      <header className={styles.entete}>
-        <div className={styles.barre}>
-          <Link to="/prestataire" className={styles.marque}>
-            <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />
-            <span className={styles.badgeEspace}>Prestataire</span>
-          </Link>
-
-          <nav className={styles.navigation} aria-label="Navigation prestataire">
-            {liens.map(({ libelle, vers, exact }) => (
-              <NavLink key={vers} to={vers} end={exact} className={styles.lien}>
-                {libelle}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className={styles.controles}>
-            <BasculeTheme />
-            <button
-              type="button"
-              className={styles.boutonMenu}
-              aria-label={ouvert ? 'Fermer le menu' : 'Ouvrir le menu'}
-              aria-expanded={ouvert}
-              onClick={() => setOuvert(!ouvert)}
-            >
-              {ouvert ? <X size={20} /> : <Menu size={20} />}
-            </button>
-          </div>
-        </div>
-
-        {ouvert && (
-          <nav className={styles.panneauMobile} aria-label="Menu mobile prestataire">
-            {liens.map(({ libelle, vers, exact }) => (
-              <NavLink key={vers} to={vers} end={exact} className={styles.lienMobile}>
-                {libelle}
-                <ArrowRight size={16} aria-hidden="true" />
-              </NavLink>
-            ))}
-            <Link to="/" className={styles.lienMobile}>
-              Changer d’espace
-              <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </nav>
-        )}
-      </header>
-
-      <main className={styles.contenu}>
-        <Outlet />
-      </main>
-    </>
+    <Console
+      accueil={prestataireConnecte ? '/prestataire' : '/client'}
+      pied={['Hud Hud Prestataires · Espace de travail terrain', `Support prestataires : ${contact.whatsapp}`]}
+      menu={
+        avecMenu
+          ? {
+              surtitre: 'Espace Prestataire',
+              titre: 'Hud Hud Prestataires',
+              liens: [
+                { vers: '/prestataire', exact: true, icone: LayoutDashboard, nom: '1. Tableau de bord', texte: 'Vue d’ensemble & étapes' },
+                {
+                  vers: '/prestataire/missions',
+                  icone: Briefcase,
+                  nom: '2. Mes missions',
+                  texte: 'Accepter & exécuter',
+                  compteur: missions.filter(estActive).length,
+                },
+                { vers: '/prestataire/disponibilites', icone: Calendar, nom: '3. Disponibilités', texte: 'Statut, horaires & zones' },
+                { vers: '/prestataire/messagerie', icone: MessageSquare, nom: '4. Messagerie Coordination', texte: 'Contacter l’administration' },
+                { vers: '/prestataire/historique', icone: History, nom: '5. Historique', texte: 'Missions clôturées & notes' },
+                { vers: '/prestataire/candidature', icone: UserPlus, nom: 'Nouvelle candidature', texte: 'Déposer un profil (5 étapes)' },
+              ],
+              profil: {
+                photo: moi.photo,
+                nom: moi.nom,
+                texte: moi.statut === 'suspendu' ? 'Prestataire suspendu' : 'Prestataire validé',
+              },
+              onQuitter: () => ecrire({ prestataireConnecte: false }),
+            }
+          : undefined
+      }
+    >
+      <Outlet />
+    </Console>
   )
 }

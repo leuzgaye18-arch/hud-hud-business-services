@@ -1,206 +1,123 @@
-import { Check, ClipboardList, MapPin, Phone, User } from 'lucide-react'
+import { CircleCheck, Sparkles } from 'lucide-react'
 import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { BadgeDispo, BadgeDossier, PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import {
-  Badge,
-  Carte,
-  Champ,
-  EnTetePage,
-  EtatVide,
-  Filtres,
-  Liste,
-  Modale,
-  Page,
-} from '../../components/ui'
-import {
-  affecterDemande,
-  changerStatutDemande,
-  statutsDemande,
-  techniciens,
-  trouverTechnicien,
-  useAdmin,
-  type DemandeAdmin,
-  type StatutDemande,
-} from '../../donnees/admin'
-import { dateHeure, fcfa } from '../../donnees/format'
-import styles from './admin.module.css'
+import { Carte, Champ, EtatVide, Liste } from '../../components/ui'
+import { affecter, pertinence, statutsDossier, useConsole, type DossierConsole } from '../../donnees/console'
+import { EnTeteAdmin } from './commun'
 
-type Filtre = 'toutes' | StatutDemande
+const ouvert = (d: DossierConsole) => d.statut !== 'terminee' && d.statut !== 'annulee'
+const montantMini = (d: DossierConsole) => d.tarif ?? Number(d.estimation.split('FCFA')[0].replace(/\D/g, ''))
 
-const filtres: { valeur: Filtre; libelle: string }[] = [
-  { valeur: 'toutes', libelle: 'Toutes' },
-  { valeur: 'nouvelle', libelle: 'Nouvelles' },
-  { valeur: 'affectee', libelle: 'Affectées' },
-  { valeur: 'cours', libelle: 'En cours' },
-  { valeur: 'terminee', libelle: 'Terminées' },
-]
-
-/** Affectation des demandes clients aux techniciens et suivi d'avancement. */
+/** Figma : « Admin Affectation missions » (1325:171768). */
 export function Affectations() {
-  const { demandes } = useAdmin()
-  const notifier = useNotifier()
-  const [filtre, setFiltre] = useState<Filtre>('toutes')
-  const [aCloturer, setACloturer] = useState<DemandeAdmin | null>(null)
-  const [montant, setMontant] = useState('')
-
-  const visibles = filtre === 'toutes' ? demandes : demandes.filter((d) => d.statut === filtre)
-
-  function confirmerMontant() {
-    if (!aCloturer) return
-    const n = Number(montant.replace(/\D/g, ''))
-    changerStatutDemande(aCloturer.code, 'terminee', n > 0 ? n : aCloturer.montantConfirme)
-    notifier('Dossier clôturé', aCloturer.code)
-    setACloturer(null)
-    setMontant('')
-  }
+  const { dossiers } = useConsole()
+  const [params, setParams] = useSearchParams()
+  const ouverts = dossiers.filter(ouvert)
+  const d = ouverts.find((x) => x.code === params.get('dossier')) ?? ouverts.find((x) => !x.prestataire) ?? ouverts[0]
 
   return (
-    <Page>
-      <EnTetePage
-        fil={[
-          { libelle: 'Admin', vers: '/admin' },
-          { libelle: 'Affectations' },
-        ]}
-        titre="Affectations & dossiers"
-      >
-        Assignez chaque demande à un technicien disponible et mettez à jour son statut. Chaque action est inscrite au journal.
-      </EnTetePage>
-
-      <Filtres label="Filtrer les dossiers" options={filtres} valeur={filtre} onChange={setFiltre} />
-
-      {visibles.length === 0 ? (
-        <Carte>
-          <EtatVide icone={ClipboardList} titre="Aucun dossier pour ce filtre">
-            Sélectionnez un autre statut pour consulter les demandes enregistrées.
-          </EtatVide>
-        </Carte>
+    <PageConsole>
+      <EnTeteAdmin>Affectation missions</EnTeteAdmin>
+      {d ? (
+        <Module key={d.code} d={d} ouverts={ouverts} choisir={(code) => setParams({ dossier: code }, { replace: true })} />
       ) : (
-        <div className={styles.liste}>
-          {visibles.map((d) => {
-            const st = statutsDemande[d.statut]
-            const tech = trouverTechnicien(d.technicienId)
-            return (
-              <Carte key={d.code}>
-                <div className={styles.ligneHaut}>
-                  <div className={styles.titreLigne}>
-                    <h2>{d.code}</h2>
-                    <Badge ton={st.ton}>{st.nom}</Badge>
-                  </div>
-                  <strong className={styles.montant}>
-                    {d.montantConfirme ? fcfa(d.montantConfirme) : d.estimation}
-                  </strong>
-                </div>
+        <EtatVide icone={CircleCheck} titre="Tout est affecté">
+          Aucun dossier ouvert pour le moment.
+        </EtatVide>
+      )}
+    </PageConsole>
+  )
+}
 
-                <p>
-                  <strong>{d.service}</strong>
-                </p>
+function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierConsole[]; choisir: (code: string) => void }) {
+  const { prestataires, dossiers } = useConsole()
+  const notifier = useNotifier()
+  const naviguer = useNavigate()
+  const [instructions, setInstructions] = useState(d.instructions ?? '')
+  const [tarif, setTarif] = useState(String(montantMini(d) || ''))
+  const classes = prestataires
+    .filter((p) => p.statut === 'valide')
+    .map((p) => ({ p, ...pertinence(d, p, dossiers) }))
+    .sort((a, b) => b.score - a.score)
 
-                <div className={styles.meta}>
-                  <span>
-                    <User size={14} aria-hidden="true" />
-                    {d.client}
-                  </span>
-                  <span>
-                    <Phone size={14} aria-hidden="true" />
-                    {d.telephone}
-                  </span>
-                  <span>
-                    <MapPin size={14} aria-hidden="true" />
-                    {d.zone}
-                  </span>
-                  <span>{dateHeure(d.date)}</span>
-                </div>
-
-                <div className={styles.controlesLigne}>
-                  <Liste
-                    label="Technicien assigné"
-                    value={d.technicienId ?? ''}
-                    onChange={(e) => {
-                      const id = e.target.value
-                      if (!id) return
-                      affecterDemande(d.code, id)
-                      notifier('Technicien affecté', `${d.code} → ${trouverTechnicien(id)?.nom ?? ''}`)
-                    }}
-                  >
-                    <option value="">— Choisir un technicien —</option>
-                    {techniciens.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nom} ({t.specialite})
-                      </option>
-                    ))}
-                  </Liste>
-
-                  <Liste
-                    label="Statut du dossier"
-                    value={d.statut}
-                    onChange={(e) => {
-                      const next = e.target.value as StatutDemande
-                      changerStatutDemande(d.code, next)
-                      notifier('Statut mis à jour', `${d.code} → ${statutsDemande[next].nom}`)
-                    }}
-                  >
-                    {(Object.keys(statutsDemande) as StatutDemande[]).map((cle) => (
-                      <option key={cle} value={cle}>
-                        {statutsDemande[cle].nom}
-                      </option>
-                    ))}
-                  </Liste>
-
-                  {d.statut !== 'terminee' && (
-                    <Bouton
-                      variante="succes"
-                      taille="large"
-                      onClick={() => {
-                        setACloturer(d)
-                        setMontant(d.montantConfirme ? String(d.montantConfirme) : '')
-                      }}
-                    >
-                      <Check size={16} aria-hidden="true" />
-                      Clôturer
-                    </Bouton>
-                  )}
-                </div>
-
-                {tech && (
-                  <p className={styles.meta}>
-                    <span>Assigné à : <strong>{tech.nom}</strong> ({tech.zone})</span>
-                  </p>
-                )}
-              </Carte>
-            )
-          })}
+  return (
+    <>
+      <Carte>
+        <h2 className={`${styles.h3} ${styles.avecIcone}`}>
+          <Sparkles size={20} aria-hidden="true" />
+          Module intelligent d’affectation des missions
+        </h2>
+        <Liste label="Sélectionner le dossier à affecter / réaffecter" value={d.code} onChange={(e) => choisir(e.target.value)}>
+          {ouverts.map((x) => (
+            <option key={x.code} value={x.code}>
+              {x.code} · {x.service} ({x.zone}) · {statutsDossier[x.statut].nom}
+            </option>
+          ))}
+        </Liste>
+        <div className={styles.champs}>
+          <Champ
+            label="Instructions pour le prestataire"
+            placeholder="Ex : Vérifier garantie avant remplacement pièce..."
+            value={instructions}
+            onChange={(e) => setInstructions(e.target.value)}
+          />
+          <Champ label="Tarif confirmé (FCFA)" inputMode="numeric" value={tarif} onChange={(e) => setTarif(e.target.value)} />
         </div>
-      )}
-
-      {aCloturer && (
-        <Modale
-          icone={Check}
-          titre={`Clôturer ${aCloturer.code}`}
-          onFermer={() => setACloturer(null)}
-          actions={
-            <>
-              <Bouton variante="contour" taille="large" onClick={() => setACloturer(null)}>
-                Annuler
+      </Carte>
+      <Carte>
+        <div className={styles.entre}>
+          <p className={styles.groupe}>
+            <span className={styles.code}>{d.code}</span>
+            <BadgeDossier statut={d.statut} />
+            <span className={styles.fort}>
+              {d.service} · {d.appareil} · {d.zone}
+            </span>
+          </p>
+          <b className={styles.etiquette}>Estimé : {d.estimation}</b>
+        </div>
+      </Carte>
+      <h2 className={styles.fort}>Comparatif des prestataires validés (classés par pertinence)</h2>
+      <ul className={styles.comparatif}>
+        {classes.map(({ p, score, raisons, charge }) => {
+          const deja = d.prestataire === p.id
+          return (
+            <li key={p.id}>
+              <div>
+                <div className={styles.entre}>
+                  <h3 className={styles.h3}>{p.nom}</h3>
+                  <span className={styles.code}>{score}%</span>
+                </div>
+                <p className={styles.moyen}>
+                  {p.specialite} · {p.zone}
+                </p>
+                <p className={styles.groupe}>
+                  <BadgeDispo dispo={p.dispo} />
+                  <span className={styles.petit}>
+                    Charge : {charge} active(s) · {p.note ? `Note ${p.note}/5` : 'Pas encore de note'}
+                  </span>
+                </p>
+                <p className={styles.petit}>{raisons}</p>
+              </div>
+              <Bouton
+                variante="marine"
+                disabled={deja}
+                aria-label={deja ? undefined : `Affecter cette mission à ${p.nom}`}
+                onClick={() => {
+                  affecter(d, p, instructions.trim(), Number(tarif.replace(/\D/g, '')) || undefined)
+                  notifier('Mission affectée', `${d.code} a été transmise à ${p.nom}.`)
+                  naviguer(`/admin/dossiers?dossier=${d.code}`)
+                }}
+              >
+                {deja ? 'Déjà affectée' : 'Affecter cette mission'}
               </Bouton>
-              <Bouton variante="succes" taille="large" onClick={confirmerMontant}>
-                Valider et clôturer
-              </Bouton>
-            </>
-          }
-        >
-          <p>Indiquez le montant final confirmé en FCFA (optionnel si déjà défini).</p>
-          <div style={{ marginTop: 12 }}>
-            <Champ
-              label="Montant confirmé (FCFA)"
-              placeholder="Ex. 28000"
-              inputMode="numeric"
-              value={montant}
-              onChange={(e) => setMontant(e.target.value)}
-            />
-          </div>
-        </Modale>
-      )}
-    </Page>
+            </li>
+          )
+        })}
+      </ul>
+    </>
   )
 }

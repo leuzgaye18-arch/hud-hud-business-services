@@ -1,113 +1,112 @@
-import { Mail, MessageCircle, Phone, Search, ShieldCheck, Wrench } from 'lucide-react'
+import { ArrowRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
-import { Carte, EnTetePage, Page, PastilleIcone } from '../../components/ui'
-import { contact } from '../../mise-en-page/contact'
+import { useNotifier } from '../../components/Notifications'
+import { Carte, Champ, EnTetePage, Page, PastilleIcone, Zone } from '../../components/ui'
+import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import styles from './informations.module.css'
 
 const questions = [
   [
-    'Comment obtenir une estimation avant déplacement ?',
-    'Passez par le parcours Demander un devis : en 3 étapes rapides vous recevez une fourchette claire en FCFA et un code de suivi.',
+    'Comment passer une commande ?',
+    'Ajoutez vos produits au panier, choisissez la livraison ou le retrait, puis réglez en ligne ou à la remise. Vous pouvez aussi commander par WhatsApp.',
   ],
   [
-    'Comment suivre ma réparation ou installation ?',
-    'Rendez-vous dans la rubrique Suivi et saisissez votre code HH-2026-0000 (ou scannez le QR code de votre reçu).',
+    'Quels sont les délais de livraison ?',
+    'À Dakar et en banlieue, le délai indicatif est de 24 h à 48 h, pour 2 500 FCFA. Le retrait en boutique est gratuit, sous 24 h.',
   ],
   [
     'Quels moyens de paiement acceptez-vous ?',
-    'Orange Money, Wave et paiement à la remise (espèces ou mobile money). Le règlement par carte bancaire arrive prochainement.',
+    'Orange Money, Wave, ou le paiement à la livraison ou en boutique. La carte bancaire sera bientôt disponible.',
   ],
   [
-    'Quelle est la durée de garantie ?',
-    '3 mois sur les réparations, 6 mois sur le matériel reconditionné et les réseaux, 12 mois sur le matériel neuf et les installations caméras/domotique.',
+    'Quelle garantie sur le matériel ?',
+    'Le matériel reconditionné est garanti 6 mois par Hud Hud, le matériel neuf 12 mois par le constructeur. La garantie est remise par écrit avec la facture.',
+  ],
+  ['Comment suivre ma commande ?', 'Ouvrez Mon Espace, puis Mes commandes : chaque commande affiche son avancement et sa facture.'],
+  [
+    'Puis-je demander un devis ?',
+    'Oui. Choisissez votre appareil, ajoutez sa photo et laissez votre numéro : vous recevez une estimation et un code de suivi.',
   ],
 ]
 
-/** Centre d'aide et contact rapide. */
+const contacts: [typeof MapPin, string, ReactNode][] = [
+  [MapPin, 'Adresse', contact.adresse],
+  [Phone, 'Téléphone', <a href={contact.telephoneLien}>{contact.telephone}</a>],
+  [
+    MessageCircle,
+    'WhatsApp',
+    <a href={contact.whatsappLien} target="_blank" rel="noreferrer">
+      {contact.whatsapp}
+    </a>,
+  ],
+  [Mail, 'E-mail', <a href={`mailto:${contact.courriel}`}>{contact.courriel}</a>],
+  [Clock, 'Horaires', 'Lundi – samedi · 9 h – 22 h\nDimanche : fermé, demandes recueillies'],
+]
+
+/** Figma : « Client FAQ et contact » (1325:170320). */
 export function Aide() {
+  const notifier = useNotifier()
+  const [erreur, setErreur] = useState('')
+
+  function envoyer(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const champs = new FormData(e.currentTarget)
+    const lire = (c: string) => String(champs.get(c)).trim()
+    if (lire('message').length < 5) {
+      setErreur('Écrivez votre message en quelques mots.')
+      return
+    }
+    window.open(
+      lienWhatsapp([`Bonjour Hud Hud, ${lire('message')}`, [lire('nom'), lire('telephone')].filter(Boolean).join(' · ')].join('\n')),
+      '_blank',
+      'noreferrer',
+    )
+    notifier('Message préparé', 'Envoyez-le depuis WhatsApp pour le transmettre à Hud Hud.', 'info')
+  }
+
   return (
     <Page serre>
-      <EnTetePage
-        fil={[
-          { libelle: 'Accueil', vers: '/client' },
-          { libelle: 'Aide & contact' },
-        ]}
-        titre="Comment pouvons-nous vous aider ?"
-      >
-        Consultez les réponses rapides ou contactez directement notre coordination à Dakar.
+      <EnTetePage fil={[{ libelle: 'Aide' }, { libelle: 'FAQ et contact' }]} titre="FAQ et contact">
+        Les réponses aux questions fréquentes, et un moyen simple de nous joindre.
       </EnTetePage>
-
-      <div className={styles.canaux}>
-        <Carte>
-          <div className={styles.canal}>
-            <PastilleIcone icone={MessageCircle} ton="succes" taille={40} />
-            <div>
-              <h3>WhatsApp 7 j/7</h3>
-              <p>Réponse rapide pour les devis, créneaux et urgences.</p>
-              <a href={contact.whatsappLien} target="_blank" rel="noreferrer">
-                {contact.whatsapp}
-              </a>
-            </div>
-          </div>
-        </Carte>
-        <Carte>
-          <div className={styles.canal}>
-            <PastilleIcone icone={Phone} ton="orange" taille={40} />
-            <div>
-              <h3>Ligne directe</h3>
-              <p>Lundi au samedi, de 9 h à 19 h.</p>
-              <a href={contact.telephoneLien}>{contact.telephone}</a>
-            </div>
-          </div>
-        </Carte>
-        <Carte>
-          <div className={styles.canal}>
-            <PastilleIcone icone={Mail} ton="info" taille={40} />
-            <div>
-              <h3>Courriel</h3>
-              <p>Pour les demandes entreprises, factures et contrats.</p>
-              <a href={`mailto:${contact.courriel}`}>{contact.courriel}</a>
-            </div>
-          </div>
-        </Carte>
-        <Carte>
-          <div className={styles.canal}>
-            <PastilleIcone icone={ShieldCheck} ton="succes" taille={40} />
-            <div>
-              <h3>Garantie & réclamations</h3>
-              <p>Déclarez un souci ou vérifiez votre couverture.</p>
-              <Bouton variante="contour" taille="petit" to="/client/reclamations">
-                Ouvrir le formulaire
+      <div className={styles.aide}>
+        <div className={styles.pile}>
+          <Carte className={styles.faq}>
+            {questions.map(([question, reponse], i) => (
+              <details key={question} name="faq" open={i === 0}>
+                <summary>{question}</summary>
+                <p>{reponse}</p>
+              </details>
+            ))}
+          </Carte>
+          <Carte titre="Écrivez-nous" grandTitre>
+            <form className={styles.formulaire} onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
+              <Champ label="Nom complet" name="nom" autoComplete="name" placeholder="Awa Mbaye" />
+              <Champ label="Téléphone (WhatsApp)" name="telephone" type="tel" autoComplete="tel" placeholder="+221 77 410 33 90" />
+              <Zone large label="Message" name="message" placeholder="Comment pouvons-nous vous aider ?" erreur={erreur} />
+              <Bouton type="submit" taille="large">
+                Envoyer le message
+                <ArrowRight size={16} aria-hidden="true" />
               </Bouton>
-            </div>
-          </div>
-        </Carte>
-      </div>
-
-      <Carte titre="Questions fréquentes">
-        <div className={styles.faq}>
-          {questions.map(([q, r]) => (
-            <details key={q}>
-              <summary>{q}</summary>
-              <p>{r}</p>
-            </details>
-          ))}
+            </form>
+          </Carte>
         </div>
-      </Carte>
-
-      <div className={styles.actions}>
-        <Bouton variante="primaire" taille="large" to="/client/devis">
-          <Wrench size={16} aria-hidden="true" />
-          Demander un devis
-        </Bouton>
-        <Bouton variante="marine" taille="large" to="/client/suivi">
-          <Search size={16} aria-hidden="true" />
-          Suivre un dossier
-        </Bouton>
-        <BoutonExterne href={contact.whatsappLien}>
-          <MessageCircle size={16} aria-hidden="true" />
-          Écrire sur WhatsApp
-        </BoutonExterne>
+        <Carte titre="Nous contacter" grandTitre>
+          <dl className={styles.contacts}>
+            {contacts.map(([icone, nom, valeur]) => (
+              <div key={nom}>
+                <PastilleIcone icone={icone} />
+                <dt>{nom}</dt>
+                <dd>{valeur}</dd>
+              </div>
+            ))}
+          </dl>
+          <BoutonExterne href={contact.whatsappLien}>
+            <MessageCircle size={16} aria-hidden="true" />
+            Écrire sur WhatsApp
+          </BoutonExterne>
+        </Carte>
       </div>
     </Page>
   )

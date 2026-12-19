@@ -38,14 +38,14 @@ const colonnes = [
     liens: [
       ['Suivi de dossier', '/client/suivi'],
       ['Mon Espace', '/client/espace'],
-      ['Devenir prestataire', '/prestataire'],
+      ['Devenir prestataire', '/prestataire/devenir'],
     ],
   },
 ]
 
 const mentions = [
   ['Coordonnées et zones desservies', '/client/zones'],
-  ['Confidentialité et conditions', '/client/confidentialite'],
+  ['Confidentialité et conditions', '/client/conditions'],
   ['Garantie écrite', '/client/garantie'],
   ['Réclamations et assistance', '/client/reclamations'],
 ]

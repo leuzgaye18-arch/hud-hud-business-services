@@ -1,203 +1,403 @@
-import { CheckCircle2, MessageCircle, Send } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Bouton, BoutonExterne } from '../../components/Bouton'
-import { useNotifier } from '../../components/Notifications'
-import { Carte, Champ, Encart, EnTetePage, Liste, Page, Zone } from '../../components/ui'
 import {
-  deposerCandidature,
-  specialitesDispo,
-  usePrestataire,
-} from '../../donnees/prestataire'
-import { contact } from '../../mise-en-page/contact'
-import { zones } from '../../mise-en-page/zones'
-import { lireNumero } from '../devis/telephone'
+  Camera,
+  Check,
+  CircleCheck,
+  Clock,
+  Cpu,
+  Laptop,
+  Monitor,
+  Router,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  Upload,
+  User,
+  Video,
+  Wrench,
+} from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
+import { PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
+import { Badge, Carte, Champ, Encart, EnTetePage } from '../../components/ui'
+import { ajouterCandidat } from '../../donnees/console'
+import { lienWhatsapp } from '../../mise-en-page/contact'
 import { deposerCandidatureServeur, ErreurEnvoi, serveurActif } from '../../serveur'
-import styles from './prestataire.module.css'
+import { lireNumero } from '../devis/telephone'
+import { basculer, ChoixZones } from './Disponibilites'
 
-/** Formulaire de candidature pour rejoindre le réseau de techniciens Hud Hud. */
-export function Candidature() {
-  const { candidatures } = usePrestataire()
-  const notifier = useNotifier()
-  const [nom, setNom] = useState('')
-  const [telephone, setTelephone] = useState('')
-  const [specialites, setSpecialites] = useState<string[]>([specialitesDispo[0]])
-  const [zonesChoisies, setZonesChoisies] = useState<string[]>([zones[0]])
-  const [experience, setExperience] = useState('2 à 5 ans')
-  const [presentation, setPresentation] = useState('')
-  const [erreur, setErreur] = useState<string | undefined>()
-  const [envoye, setEnvoye] = useState(false)
+const metiers = [
+  [Wrench, 'Réparation informatique', 'PC, Mac, cartes mères, disques'],
+  [Smartphone, 'Réparation téléphones', 'Écrans, batteries, connecteurs'],
+  [Router, 'Installation réseau', 'Câblage RJ45, Wi-Fi, routeurs'],
+  [Cpu, 'Maintenance informatique', 'Optimisation, parc TPE, sauvegarde'],
+  [Video, 'Vidéosurveillance', 'Caméras IP, NVR, accès mobile'],
+  [ShieldCheck, 'Domotique & sécurité', 'Contrôle d’accès, alarme, onduleur'],
+] as const
+
+const materiels = [
+  [Laptop, 'Ordinateur portable'],
+  [Monitor, 'Ordinateur de bureau / Serveur'],
+  [Smartphone, 'Téléphone / Tablette'],
+  [Router, 'Routeur / Baie réseau'],
+  [Video, 'Caméra IP / NVR'],
+  [ShieldCheck, 'Onduleur / Sécurité'],
+] as const
+
+const etapes = [
+  ['Photo & Nom', 'Photo + identité', 'Votre photo et votre nom complet'],
+  ['Compétences', 'Votre métier', 'Votre domaine de compétence'],
+  ['Zones', 'Quartiers couverts', 'Zones géographiques couvertes'],
+  ['Appareils', 'Matériel réparé', 'Types d’appareils pris en charge'],
+  ['Numéro & Envoi', 'Contact Administration', 'Votre numéro de téléphone'],
+] as const
+
+type Dossier = { photo: string; nom: string; competences: string[]; zones: string[]; appareils: string[]; telephone: string }
+type Modifier = (changement: Partial<Dossier>) => void
+
+/** Message d'erreur de chaque champ, ou chaîne vide. */
+const controles: ((d: Dossier) => string)[] = [
+  (d) => (/\S{2,}\s+\S{2,}/.test(d.nom.trim()) ? '' : 'Indiquez votre nom et votre prénom pour continuer.'),
+  (d) => (d.competences.length ? '' : 'Choisissez au moins une compétence.'),
+  (d) => (d.zones.length ? '' : 'Choisissez au moins une zone.'),
+  (d) => (d.appareils.length ? '' : 'Choisissez au moins un type d’appareil.'),
+  (d) => {
+    const lu = lireNumero(d.telephone)
+    return 'erreur' in lu ? lu.erreur : ''
+  },
+]
+
+function useCandidature() {
+  const naviguer = useNavigate()
+  const [d, setD] = useState<Dossier>({ photo: '', nom: '', competences: [], zones: [], appareils: [], telephone: '' })
+  const [erreurs, setErreurs] = useState<string[]>([])
+  const [echec, setEchec] = useState('')
   const [envoi, setEnvoi] = useState(false)
 
-  const basculer = (liste: string[], val: string, setter: (next: string[]) => void) =>
-    setter(liste.includes(val) ? liste.filter((x) => x !== val) : [...liste, val])
-
-  async function soumettre(e: FormEvent) {
-    e.preventDefault()
-    if (envoi) return
-    if (nom.trim().length < 2) {
-      setErreur('Saisissez votre nom complet.')
-      return
-    }
-    const tel = lireNumero(telephone)
-    if ('erreur' in tel) {
-      setErreur(tel.erreur)
-      return
-    }
-    if (specialites.length === 0 || zonesChoisies.length === 0) {
-      setErreur('Sélectionnez au moins une spécialité et une zone d’intervention.')
-      return
-    }
-    setErreur(undefined)
-    const dossier = {
-      nom: nom.trim(),
-      telephone: tel.numero,
-      specialites,
-      zones: zonesChoisies,
-      experience,
-      presentation: presentation.trim(),
-    }
-
-    if (serveurActif) {
+  return {
+    d,
+    erreurs,
+    echec,
+    envoi,
+    modifier: ((changement) => {
+      setD({ ...d, ...changement })
+      setErreurs([])
+      setEchec('')
+    }) as Modifier,
+    /** Vérifie les champs demandés ; vrai quand tout est bon. */
+    verifier(...numeros: number[]) {
+      const liste = controles.map((c, i) => (numeros.includes(i) ? c(d) : ''))
+      setErreurs(liste)
+      return liste.every((e) => !e)
+    },
+    async envoyer() {
+      if (envoi) return
+      const lu = lireNumero(d.telephone)
+      if ('erreur' in lu) return
+      const nom = d.nom.trim()
       setEnvoi(true)
       try {
-        await deposerCandidatureServeur(dossier)
-      } catch (err) {
-        setErreur(
-          err instanceof ErreurEnvoi
-            ? err.message
-            : 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.',
+        if (serveurActif)
+          await deposerCandidatureServeur({
+            nom,
+            telephone: lu.numero,
+            experience: 'Non précisée',
+            specialites: d.competences,
+            zones: d.zones,
+            presentation: `Appareils : ${d.appareils.join(', ')}`,
+          })
+      } catch (e) {
+        setEchec(
+          e instanceof ErreurEnvoi ? e.message : 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.',
         )
         setEnvoi(false)
         return
       }
-      setEnvoi(false)
-    }
+      ajouterCandidat({ ...d, nom, telephone: lu.numero })
+      naviguer('/prestataire/candidature/envoyee', { replace: true, state: { nom, transmise: serveurActif } })
+    },
+  }
+}
 
-    deposerCandidature(dossier)
-    setEnvoye(true)
-    notifier(
-      'Candidature enregistrée',
-      serveurActif ? `${nom.trim()} (transmise à Hud Hud)` : `${nom.trim()} (démonstration locale)`,
+/* ---------- Champs ---------- */
+
+function PhotoEtNom({ d, modifier, erreur }: { d: Dossier; modifier: Modifier; erreur?: string }) {
+  const lire = (fichier?: File) => fichier?.type.startsWith('image/') && modifier({ photo: URL.createObjectURL(fichier) })
+  return (
+    <>
+      <div className={styles.groupe}>
+        {d.photo ? (
+          <img src={d.photo} alt="Votre photo" className={styles.avatar} />
+        ) : (
+          <span className={styles.avatar} aria-hidden="true">
+            <User size={28} />
+          </span>
+        )}
+        <label className={styles.fichier}>
+          <Camera size={16} aria-hidden="true" />
+          Prendre photo
+          <input type="file" accept="image/*" capture="user" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
+        </label>
+        <label className={styles.fichier}>
+          <Upload size={16} aria-hidden="true" />
+          Importer
+          <input type="file" accept="image/*" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
+        </label>
+      </div>
+      <p className={styles.petit}>Photo facultative. Elle reste sur cet appareil : l’administration vous la demandera ensuite.</p>
+      <Champ
+        label="Nom et prénom *"
+        autoComplete="name"
+        placeholder="Ex : Abdoulaye Diagne"
+        maxLength={80}
+        value={d.nom}
+        erreur={erreur}
+        onChange={(e) => modifier({ nom: e.target.value })}
+      />
+    </>
+  )
+}
+
+const Erreur = ({ children }: { children?: string }) =>
+  children ? (
+    <Encart ton="erreur" rond={false} role="alert">
+      {children}
+    </Encart>
+  ) : null
+
+function Corps({ n, d, modifier, erreur }: { n: number; d: Dossier; modifier: Modifier; erreur?: string }) {
+  if (n === 0) return <PhotoEtNom d={d} modifier={modifier} erreur={erreur} />
+  if (n === 1)
+    return (
+      <>
+        <div className={styles.choix} role="group" aria-label="Compétences">
+          {metiers.map(([Icone, nom, texte]) => (
+            <button
+              key={nom}
+              type="button"
+              aria-pressed={d.competences.includes(nom)}
+              onClick={() => modifier({ competences: basculer(d.competences, nom) })}
+            >
+              <Icone size={18} aria-hidden="true" />
+              <span>
+                {nom}
+                <small>{texte}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        <Erreur>{erreur}</Erreur>
+      </>
     )
+  if (n === 2)
+    return (
+      <>
+        <p className={`${styles.etiquette} ${styles.orange}`}>Tout Dakar & Banlieue</p>
+        <ChoixZones zones={d.zones} onChange={(zones) => modifier({ zones })} />
+        <Erreur>{erreur}</Erreur>
+      </>
+    )
+  if (n === 3)
+    return (
+      <>
+        <div className={styles.choix} role="group" aria-label="Types d’appareils">
+          {materiels.map(([Icone, nom]) => (
+            <button
+              key={nom}
+              type="button"
+              aria-pressed={d.appareils.includes(nom)}
+              onClick={() => modifier({ appareils: basculer(d.appareils, nom) })}
+            >
+              <Icone size={18} aria-hidden="true" />
+              {nom}
+            </button>
+          ))}
+        </div>
+        <Erreur>{erreur}</Erreur>
+      </>
+    )
+  return (
+    <Champ
+      label="Numéro de téléphone (WhatsApp / Appel) *"
+      type="tel"
+      autoComplete="tel"
+      placeholder="+221 77 123 45 67"
+      value={d.telephone}
+      erreur={erreur}
+      onChange={(e) => modifier({ telephone: e.target.value })}
+    />
+  )
+}
+
+const StatutInitial = () => (
+  <p className={`${styles.petit} ${styles.avecIcone}`}>
+    <CircleCheck size={16} aria-hidden="true" />
+    Statut initial automatique : En attente de validation
+  </p>
+)
+
+/* ---------- Écrans ---------- */
+
+/** Figma : « Prestataire Candidature étape 1/5 » à « 5/5 » (1325:170369 à 171066). */
+export function Candidature() {
+  const { d, erreurs, echec, envoi, modifier, verifier, envoyer } = useCandidature()
+  const [n, setN] = useState(0)
+  const derniere = n === 4
+
+  // Accolades nécessaires : scrollTo renvoie une promesse dans les navigateurs récents.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [n])
+
+  function suivant(e: FormEvent) {
+    e.preventDefault()
+    if (!verifier(n)) return
+    if (derniere) void envoyer()
+    else setN(n + 1)
   }
 
   return (
-    <Page serre>
-      <EnTetePage
-        fil={[
-          { libelle: 'Prestataire', vers: '/prestataire' },
-          { libelle: 'Devenir prestataire' },
-        ]}
-        titre="Rejoindre le réseau Hud Hud"
-      >
-        Vous êtes technicien informatique, réseau, vidéosurveillance ou téléphonie à Dakar ? Déposez votre candidature.
+    <PageConsole>
+      <EnTetePage titre="Nouvelle candidature prestataire">
+        5 étapes simples. Votre profil est ensuite transmis au Super Administrateur avec le statut En attente de validation.
       </EnTetePage>
-
-      {envoye ? (
-        <Carte>
-          <Encart ton="succes">
-            <CheckCircle2 size={16} aria-hidden="true" /> Merci <strong>{nom}</strong> ! Votre candidature est enregistrée localement ({candidatures.length} déposée(s)).
-          </Encart>
-          <div className={styles.actions}>
-            <BoutonExterne
-              href={`${contact.whatsappLien}?text=${encodeURIComponent(`Bonjour Hud Hud, je souhaite rejoindre votre réseau prestataires. Nom : ${nom}. Spécialités : ${specialites.join(', ')}. Zones : ${zonesChoisies.join(', ')}.`)}`}
-            >
-              <MessageCircle size={16} aria-hidden="true" />
-              Envoyer aussi sur WhatsApp
-            </BoutonExterne>
-            <Bouton variante="contour" taille="large" onClick={() => { setEnvoye(false); setNom(''); setTelephone(''); setPresentation('') }}>
-              Nouvelle candidature
+      <div>
+        <ol className={styles.progression}>
+          {etapes.map(([nom, texte], i) => (
+            <li key={nom} data-etat={i < n ? 'faite' : i === n ? 'active' : undefined} aria-current={i === n ? 'step' : undefined}>
+              <span>{i + 1}</span>
+              <span>
+                <b className={styles.etiquette}>{nom}</b>
+                <br />
+                {texte}
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className={styles.legendeEtape}>
+          Étape {n + 1} sur 5 · {etapes[n][0]}
+        </p>
+      </div>
+      <form className={styles.colonne} onSubmit={suivant} noValidate>
+        <Carte grandTitre titre={`Champ ${n + 1} sur 5 · ${etapes[n][2]}`}>
+          {derniere && (
+            <p>
+              Permet au Super Administrateur Hud Hud de vous appeler pour valider votre profil ou vous confier une mission.
+            </p>
+          )}
+          <Corps n={n} d={d} modifier={modifier} erreur={erreurs[n]} />
+          {derniere && <StatutInitial />}
+          <Erreur>{echec}</Erreur>
+        </Carte>
+        <div className={styles.actions}>
+          <Bouton type="submit" taille="large" disabled={envoi}>
+            {derniere ? (envoi ? 'Envoi en cours' : 'Soumettre ma candidature') : 'Continuer'}
+          </Bouton>
+          {n > 0 && (
+            <Bouton variante="contour" taille="large" onClick={() => setN(n - 1)}>
+              Étape précédente
             </Bouton>
-          </div>
-        </Carte>
-      ) : (
-        <Carte titre="Votre profil technicien">
-          <form className={styles.formulaire} onSubmit={soumettre} noValidate>
-            <div className={styles.grille}>
-              <Champ
-                label="Nom complet"
-                placeholder="Ex. Ibrahima Sarr"
-                value={nom}
-                onChange={(e) => { setNom(e.target.value); setErreur(undefined) }}
-              />
-              <Champ
-                label="Téléphone (WhatsApp)"
-                placeholder="+221 77 123 45 67"
-                type="tel"
-                value={telephone}
-                onChange={(e) => { setTelephone(e.target.value); setErreur(undefined) }}
-              />
-            </div>
+          )}
+        </div>
+      </form>
+    </PageConsole>
+  )
+}
 
-            <Liste label="Expérience" value={experience} onChange={(e) => setExperience(e.target.value)}>
-              <option value="Moins de 2 ans">Moins de 2 ans</option>
-              <option value="2 à 5 ans">2 à 5 ans</option>
-              <option value="Plus de 5 ans">Plus de 5 ans</option>
-            </Liste>
+/** Figma : « Prestataire Candidature » (1325:190962), tout le formulaire sur une page. */
+export function DevenirPrestataire() {
+  const { d, erreurs, echec, envoi, modifier, verifier, envoyer } = useCandidature()
 
-            <div>
-              <p style={{ marginBottom: 8, color: 'var(--texte-titre)', font: '600 13px/18px var(--police-corps)' }}>
-                Spécialités
-              </p>
-              <div className={styles.puces}>
-                {specialitesDispo.map((s) => {
-                  const actif = specialites.includes(s)
-                  return (
-                    <button
-                      key={s}
-                      type="button"
-                      className={`${styles.puce} ${actif ? styles.puceActive : ''}`}
-                      aria-pressed={actif}
-                      onClick={() => basculer(specialites, s, setSpecialites)}
-                    >
-                      {s}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+  function soumettre(e: FormEvent) {
+    e.preventDefault()
+    if (verifier(0, 1, 2, 3, 4)) void envoyer()
+    else requestAnimationFrame(() => document.querySelector('[role=alert]')?.scrollIntoView({ block: 'center' }))
+  }
 
-            <div>
-              <p style={{ marginBottom: 8, color: 'var(--texte-titre)', font: '600 13px/18px var(--police-corps)' }}>
-                Zones d’intervention
-              </p>
-              <div className={styles.puces}>
-                {zones.map((z) => {
-                  const actif = zonesChoisies.includes(z)
-                  return (
-                    <button
-                      key={z}
-                      type="button"
-                      className={`${styles.puce} ${actif ? styles.puceActive : ''}`}
-                      aria-pressed={actif}
-                      onClick={() => basculer(zonesChoisies, z, setZonesChoisies)}
-                    >
-                      {z}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+  return (
+    <PageConsole>
+      <EnTetePage titre="Devenir prestataire">
+        5 informations suffisent. Votre dossier est transmis au Super Administrateur avec le statut En attente de validation.
+      </EnTetePage>
+      <form className={styles.colonne} onSubmit={soumettre} noValidate>
+        {etapes.map(([nom, , titre], i) => (
+          <Carte key={nom} grandTitre titre={`Champ ${i + 1} sur 5 · ${titre}`}>
+            <Corps n={i} d={d} modifier={modifier} erreur={erreurs[i]} />
+          </Carte>
+        ))}
+        <StatutInitial />
+        <Erreur>{echec}</Erreur>
+        <div className={styles.groupe}>
+          <Bouton type="submit" taille="large" disabled={envoi}>
+            <Send size={16} aria-hidden="true" />
+            {envoi ? 'Envoi en cours' : 'Soumettre ma candidature'}
+          </Bouton>
+          <Bouton to="/prestataire/connexion" variante="contour" taille="large">
+            J’ai déjà un compte
+          </Bouton>
+        </div>
+      </form>
+    </PageConsole>
+  )
+}
 
-            <Zone
-              label="Présentation & matériel personnel (optionnel)"
-              placeholder="Outillage disponible, certifications, références…"
-              rows={3}
-              value={presentation}
-              onChange={(e) => setPresentation(e.target.value)}
-            />
-
-            {erreur && <Encart ton="erreur" role="alert">{erreur}</Encart>}
-
-            <div className={styles.actions}>
-              <Bouton type="submit" variante="primaire" taille="large" disabled={envoi}>
-                <Send size={16} aria-hidden="true" />
-                {envoi ? 'Envoi en cours…' : 'Déposer ma candidature'}
-              </Bouton>
-            </div>
-          </form>
-        </Carte>
-      )}
-    </Page>
+/** Figma : « Prestataire Candidature envoyée » (1325:171160). */
+export function CandidatureEnvoyee() {
+  const { state } = useLocation()
+  if (!state) return <Navigate to="/prestataire/candidature" replace />
+  return (
+    <div className={styles.centre}>
+      <section className={styles.envoyee}>
+        <span className={styles.coche} aria-hidden="true">
+          <CircleCheck size={32} />
+        </span>
+        <h1>Candidature envoyée</h1>
+        <Badge ton="attente">En attente de validation</Badge>
+        <p>
+          Merci pour votre candidature. L’administration Hud Hud vérifie votre profil, vos compétences et vos justificatifs.
+          Vous serez prévenu par téléphone dès qu’une décision est prise.
+        </p>
+        {!state.transmise && (
+          <Encart ton="attente" rond={false}>
+            Démonstration : cette candidature reste dans ce navigateur.
+          </Encart>
+        )}
+        <ol>
+          <li>
+            <Check size={20} className={styles.orange} aria-hidden="true" />
+            <span>
+              <b>Candidature reçue</b>
+              Votre dossier est bien enregistré.
+            </span>
+          </li>
+          <li>
+            <Clock size={20} className={styles.orange} aria-hidden="true" />
+            <span>
+              <b>Vérification du profil et des justificatifs</b>
+              Traitement par l’administration.
+            </span>
+          </li>
+          <li>
+            <User size={20} aria-hidden="true" />
+            <span>
+              <b>Décision et activation du compte</b>
+              Vous recevrez vos identifiants de connexion.
+            </span>
+          </li>
+        </ol>
+        <div className={styles.groupe}>
+          <Bouton to="/prestataire/connexion" variante="marine" taille="large">
+            Retour à la connexion
+          </Bouton>
+          <BoutonExterne
+            variante="contour"
+            href={lienWhatsapp(`Bonjour Hud Hud, je viens de déposer ma candidature de prestataire. Nom : ${state.nom}.`)}
+          >
+            Contacter l’administration
+          </BoutonExterne>
+        </div>
+      </section>
+    </div>
   )
 }

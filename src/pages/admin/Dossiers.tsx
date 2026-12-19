@@ -1,0 +1,357 @@
+import { CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
+import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
+import { useNotifier } from '../../components/Notifications'
+import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, type Jalon } from '../../components/ui'
+import { majDossier, statutsDossier, useConsole, type DossierConsole, type StatutDossier } from '../../donnees/console'
+import { fcfa } from '../../donnees/format'
+import { PageIntrouvable } from '../PageIntrouvable'
+import { EnTeteAdmin } from './commun'
+
+const cles = Object.keys(statutsDossier) as StatutDossier[]
+const sansPrestataire: StatutDossier[] = ['nouvelle', 'attente', 'annulee']
+const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+const useNomDe = () => {
+  const { prestataires } = useConsole()
+  return (id?: string) => prestataires.find((p) => p.id === id)
+}
+
+/** Figma : « Admin Supervision dossiers » (1325:171699) et ses dix filtres. */
+export function Dossiers() {
+  const { dossiers } = useConsole()
+  const prestataire = useNomDe()
+  const [params, setParams] = useSearchParams()
+  const [recherche, setRecherche] = useState('')
+  const [filtre, setFiltre] = useState<'toutes' | StatutDossier>('toutes')
+  const mots = sansAccent(recherche).split(/\s+/)
+  const visibles = dossiers.filter(
+    (d) =>
+      (filtre === 'toutes' || d.statut === filtre) &&
+      mots.every((m) => sansAccent(`${d.code} ${d.client} ${d.zone} ${d.service} ${d.appareil}`).includes(m)),
+  )
+  const choisi = visibles.find((d) => d.code === params.get('dossier')) ?? visibles[0]
+
+  return (
+    <PageConsole>
+      <EnTeteAdmin>Supervision dossiers</EnTeteAdmin>
+      <Carte>
+        <div className={styles.entre}>
+          <Champ
+            label="Rechercher un dossier"
+            masquerLabel
+            icone={Search}
+            type="search"
+            placeholder="Rechercher par code HH-2026, client, commune..."
+            value={recherche}
+            onChange={(e) => setRecherche(e.target.value)}
+          />
+          <p className={styles.petit} role="status">
+            {visibles.length} dossier{visibles.length > 1 && 's'} affiché{visibles.length > 1 && 's'}
+          </p>
+        </div>
+        <Filtres
+          label="Filtrer par statut"
+          options={[{ valeur: 'toutes' as const, libelle: 'Toutes' }, ...cles.map((c) => ({ valeur: c, libelle: statutsDossier[c].filtre }))]}
+          valeur={filtre}
+          onChange={setFiltre}
+        />
+      </Carte>
+      {!choisi ? (
+        <EtatVide icone={Inbox} titre="Aucun dossier">
+          Aucun dossier ne correspond à cette recherche.
+        </EtatVide>
+      ) : (
+        <div className={styles.partage}>
+          <div className={styles.liste}>
+            {visibles.map((d) => {
+              const p = prestataire(d.prestataire)
+              return (
+                <button
+                  key={d.code}
+                  type="button"
+                  className={styles.selection}
+                  aria-pressed={d === choisi}
+                  onClick={() => {
+                    setParams({ dossier: d.code }, { replace: true })
+                    versDetail()
+                  }}
+                >
+                  <span className={styles.entre}>
+                    <span className={styles.code}>{d.code}</span>
+                    <BadgeDossier statut={d.statut} />
+                  </span>
+                  <span className={styles.fort}>
+                    {d.client} · {d.service}
+                  </span>
+                  <span>
+                    {d.zone} · {p ? `Technicien : ${p.nom}` : 'Non affecté'}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <Fiche key={choisi.code} d={choisi} />
+        </div>
+      )}
+    </PageConsole>
+  )
+}
+
+function Fiche({ d }: { d: DossierConsole }) {
+  const notifier = useNotifier()
+  const p = useNomDe()(d.prestataire)
+  const [statut, setStatut] = useState(d.statut)
+  const [prix, setPrix] = useState(d.tarif ? String(d.tarif) : '')
+  const [erreur, setErreur] = useState('')
+  const enregistrer = (changement: Partial<DossierConsole>, texte: string) => {
+    majDossier(d.code, changement, texte)
+    notifier('Action enregistrée', texte)
+  }
+
+  function fixerPrix() {
+    const montant = Number(prix.replace(/\D/g, ''))
+    if (!montant) return setErreur('Saisissez un montant en FCFA.')
+    enregistrer({ tarif: montant }, `Tarif confirmé : ${fcfa(montant)}.`)
+  }
+
+  return (
+    <div id="detail" className={styles.detail}>
+      <Carte>
+        <div className={styles.entete}>
+          <div>
+            <p className={styles.groupe}>
+              <span className={styles.grandCode}>{d.code}</span>
+              <BadgeDossier statut={d.statut} />
+            </p>
+            <h2 className={styles.h3}>
+              {d.service} · {d.appareil}
+            </h2>
+            <p className={styles.petit}>
+              Client : {d.client} ({d.telephone}) · {d.zone} ({d.adresse})
+            </p>
+          </div>
+        </div>
+        <div className={styles.groupe}>
+          {d.statut !== 'terminee' && d.statut !== 'annulee' && (
+            <Bouton to={`/admin/affectations?dossier=${d.code}`}>
+              <UserCheck size={14} aria-hidden="true" />
+              {p ? 'Réaffecter la mission' : 'Affecter un prestataire'}
+            </Bouton>
+          )}
+          <Bouton to={`/admin/missions/${d.code}`} variante="contour">
+            Voir le détail
+          </Bouton>
+        </div>
+        <div className={styles.champs}>
+          <div className={styles.gris}>
+            <p>Description & Devis</p>
+            <p>{d.description}</p>
+            <p className={styles.orange}>{d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}</p>
+          </div>
+          <div className={styles.gris}>
+            <p>Prestataire & Disponibilité</p>
+            {p ? (
+              <>
+                <p>
+                  {p.nom} · {p.specialite}
+                </p>
+                <BadgeDispo dispo={p.dispo} />
+              </>
+            ) : (
+              <p>En attente de sélection par le Super Administrateur.</p>
+            )}
+          </div>
+        </div>
+        <div className={styles.cadre}>
+          <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+            <ShieldCheck size={16} aria-hidden="true" />
+            Contrôles Administration (Statut, Visibilité Client, Restitution)
+          </p>
+          <div className={styles.champs}>
+            <Liste label="Statut de l’intervention" value={statut} onChange={(e) => setStatut(e.target.value as StatutDossier)}>
+              {cles.map((c) => (
+                <option key={c} value={c} disabled={!p && !sansPrestataire.includes(c)}>
+                  {statutsDossier[c].nom}
+                </option>
+              ))}
+            </Liste>
+            <Champ
+              label="Tarif confirmé (FCFA)"
+              inputMode="numeric"
+              placeholder="Ex : 25000"
+              value={prix}
+              erreur={erreur}
+              onChange={(e) => {
+                setPrix(e.target.value)
+                setErreur('')
+              }}
+            />
+          </div>
+          <div className={styles.groupe}>
+            <Bouton
+              variante="marine"
+              disabled={statut === d.statut}
+              onClick={() =>
+                enregistrer(
+                  statut === 'attente' || statut === 'nouvelle' ? { statut, prestataire: undefined } : { statut },
+                  `Statut changé : ${statutsDossier[statut].nom}.`,
+                )
+              }
+            >
+              Appliquer le statut
+            </Bouton>
+            <Bouton variante="marine" onClick={fixerPrix}>
+              Fixer prix
+            </Bouton>
+          </div>
+          <div className={styles.groupe}>
+            <Bouton
+              variante="contour"
+              onClick={() =>
+                enregistrer(
+                  { publicationBloquee: !d.publicationBloquee },
+                  d.publicationBloquee ? 'Dossier de nouveau visible par le client.' : 'Publication bloquée pour le client.',
+                )
+              }
+            >
+              {d.publicationBloquee ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+              {d.publicationBloquee ? 'Rétablir la publication' : 'Bloquer publication client'}
+            </Bouton>
+            <Bouton
+              variante="contour"
+              onClick={() =>
+                enregistrer(
+                  { telephoneAutorise: !d.telephoneAutorise },
+                  d.telephoneAutorise ? 'Téléphone du client masqué au prestataire.' : 'Téléphone du client visible par le prestataire.',
+                )
+              }
+            >
+              <Phone size={14} aria-hidden="true" />
+              {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
+            </Bouton>
+            <Bouton
+              variante="succes"
+              disabled={d.statut !== 'terminee' || d.restitue}
+              onClick={() => enregistrer({ restitue: true }, 'Restitution finale au client validée.')}
+            >
+              <CircleCheck size={14} aria-hidden="true" />
+              {d.restitue ? 'Restitution validée' : 'Valider restitution finale au client'}
+            </Bouton>
+          </div>
+        </div>
+        <h3 className={styles.etiquette}>Historique complet du dossier ({d.historique.length})</h3>
+        {d.historique.map((h, i) => (
+          <div key={i} className={styles.cadre}>
+            <p className={styles.entre}>
+              <b className={styles.etiquette}>{h.acteur}</b>
+              <span className={styles.petit}>{h.date}</span>
+            </p>
+            <p className={styles.fort}>{h.texte}</p>
+          </div>
+        ))}
+      </Carte>
+    </div>
+  )
+}
+
+/** Figma : « Admin Détail mission » (1325:190679). */
+export function DetailMissionAdmin() {
+  const { code = '' } = useParams()
+  const { dossiers } = useConsole()
+  const naviguer = useNavigate()
+  const notifier = useNotifier()
+  const trouver = useNomDe()
+  const d = dossiers.find((x) => x.code === code)
+  if (!d) return <PageIntrouvable />
+
+  const p = trouver(d.prestataire)
+  const finie = d.statut === 'terminee' || d.statut === 'annulee'
+  const jalons: Jalon[] = [
+    ...d.historique.map((h): Jalon => ({ titre: h.texte, texte: h.acteur, date: h.date, etat: 'fait' })),
+    ...(finie
+      ? []
+      : ([
+          { titre: statutsDossier[d.statut].nom, texte: p ? `Suivi par ${p.nom}` : 'Aucun prestataire affecté', etat: 'cours' },
+          { titre: 'Rapport d’intervention', texte: 'Attendu à la fin de la mission', etat: 'attente' },
+        ] satisfies Jalon[])),
+  ]
+
+  return (
+    <PageConsole>
+      <EnTetePage fil={[{ libelle: 'Supervision dossiers', vers: '/admin/dossiers' }, { libelle: d.code }]} titre={`Mission ${d.code}`}>
+        <p>
+          {d.appareil}, {d.adresse} · {d.zone}
+        </p>
+        <BadgeDossier statut={d.statut} />
+      </EnTetePage>
+      <div className={styles.principal}>
+        <div className={styles.colonne}>
+          <Carte titre="Avancement de la mission">
+            <Chronologie jalons={jalons} />
+          </Carte>
+          {d.rapportEnvoye && d.rapport && (
+            <Carte titre="Rapport d’intervention">
+              <p>{d.rapport.travaux}</p>
+              <Lignes
+                lignes={[
+                  { nom: 'Matériel', valeur: d.rapport.materiel || 'Aucun' },
+                  { nom: 'Durée', valeur: d.rapport.duree },
+                  { nom: 'Observations', valeur: d.rapport.observations || 'Aucune' },
+                  { nom: 'Validé par le client sur place', valeur: d.rapport.valide ? 'Oui' : 'Non' },
+                ]}
+              />
+            </Carte>
+          )}
+        </div>
+        <div className={styles.colonne}>
+          <Carte titre="Client">
+            <Lignes
+              lignes={[
+                { nom: 'Nom', valeur: d.client },
+                { nom: 'Téléphone', valeur: d.telephone },
+                { nom: 'Adresse', valeur: `${d.adresse}, ${d.zone}` },
+                { nom: 'Créneau', valeur: d.creneau },
+              ]}
+            />
+          </Carte>
+          <Carte titre="Prestataire">
+            {p ? (
+              <Lignes
+                lignes={[
+                  { nom: 'Nom', valeur: p.nom },
+                  { nom: 'Spécialité', valeur: p.specialite },
+                  { nom: 'Missions terminées', valeur: p.terminees },
+                ]}
+              />
+            ) : (
+              <p>Aucun prestataire affecté.</p>
+            )}
+          </Carte>
+          <Carte>
+            <div className={styles.actions}>
+              {!finie && (
+                <Bouton to={`/admin/affectations?dossier=${d.code}`} variante="contour" taille="large">
+                  {p ? 'Réaffecter la mission' : 'Affecter la mission'}
+                </Bouton>
+              )}
+              <Bouton
+                variante="succes"
+                taille="large"
+                onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun message n’est envoyé.`, 'info')}
+              >
+                Écrire au client sur WhatsApp
+              </Bouton>
+              <Bouton variante="contour" taille="large" onClick={() => naviguer(`/admin/dossiers?dossier=${d.code}`)}>
+                Retour aux dossiers
+              </Bouton>
+            </div>
+          </Carte>
+        </div>
+      </div>
+    </PageConsole>
+  )
+}

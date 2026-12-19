@@ -1,140 +1,176 @@
-.grille {
+.aide,
+.pile,
+.legal {
   display: grid;
   gap: 16px;
+  align-items: start;
+  min-width: 0;
 }
 
-.zones {
-  display: grid;
-  gap: 12px;
+.faq {
+  gap: 0;
+  padding: 8px 16px;
 }
 
-.zone {
+.faq details + details {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.faq summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--bordure-defaut);
-  border-radius: var(--rayon-champ);
-  background: var(--fond-page);
+  padding: 16px 0;
   color: var(--texte-titre);
   font: var(--texte-fort);
+  list-style: none;
+  cursor: pointer;
 }
 
-.listePoints {
-  display: grid;
-  gap: 10px;
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq summary::after {
+  content: '+';
+  color: var(--texte-orange);
+  font: 400 22px/18px var(--police-corps);
+}
+
+.faq [open] summary {
+  padding-bottom: 8px;
+  color: var(--texte-orange);
+}
+
+.faq [open] summary::after {
+  content: '–';
+}
+
+.faq details p {
+  padding-bottom: 16px;
   color: var(--texte-courant);
-  font: var(--texte-corps);
-}
-
-.listePoints li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-}
-
-.listePoints svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: var(--texte-succes);
-}
-
-.bloc {
-  display: grid;
-  gap: 8px;
-  color: var(--texte-courant);
-  font: var(--texte-corps);
-}
-
-.bloc h3 {
-  color: var(--texte-titre);
-  font: var(--texte-fort);
 }
 
 .formulaire {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 
-.canaux {
+.contacts {
   display: grid;
-  gap: 14px;
+  gap: 18px;
+  margin: 0;
 }
 
-.canal {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px;
-  border: 1px solid var(--bordure-defaut);
-  border-radius: var(--rayon-champ);
-  background: var(--fond-page);
+.contacts > div {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  column-gap: 12px;
 }
 
-.canal h3 {
+.contacts > div > span {
+  grid-row: span 2;
+}
+
+.contacts dt {
+  font: 600 12px/16px var(--police-corps);
+}
+
+.contacts dd {
+  margin: 2px 0 0;
   color: var(--texte-titre);
   font: var(--texte-fort);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
-.canal p,
-.canal a {
-  color: var(--texte-courant);
-  font: 400 13px/19px var(--police-corps);
-}
-
-.canal a {
+.contacts a:hover {
   color: var(--texte-orange);
-  font-weight: 600;
   text-decoration: underline;
 }
 
-.faq {
+.menu {
   display: grid;
-  gap: 12px;
-}
-
-.faq details {
-  padding: 16px;
-  border: 1px solid var(--bordure-defaut);
-  border-radius: var(--rayon-champ);
+  gap: 4px;
+  padding: 12px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
   background: var(--fond-carte);
 }
 
-.faq summary {
-  color: var(--texte-titre);
-  font: var(--texte-fort);
-  cursor: pointer;
+.menu a {
+  padding: 10px 12px;
+  border-radius: var(--rayon-champ);
+  color: var(--texte-courant);
+  font: 500 14px/20px var(--police-corps);
 }
 
-.faq p {
+.menu a:hover {
+  color: var(--texte-orange);
+}
+
+.menu [aria-current='page'] {
+  background: var(--fond-orange-clair);
+  color: var(--texte-orange);
+  font-weight: 600;
+}
+
+.articles {
+  gap: 24px;
+}
+
+.articles section + section {
+  padding-top: 24px;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.articles h2 {
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.articles p {
   margin-top: 8px;
   color: var(--texte-courant);
-  font: var(--texte-corps);
+  overflow-wrap: anywhere;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-@media (min-width: 720px) {
-  .grille {
+@media (min-width: 680px) {
+  .formulaire {
     grid-template-columns: 1fr 1fr;
-    align-items: start;
   }
 
-  .zones {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .canaux {
-    grid-template-columns: repeat(2, 1fr);
+  .formulaire button {
+    justify-self: start;
   }
 }
 
-@media (min-width: 1024px) {
-  .zones {
-    grid-template-columns: repeat(3, 1fr);
+@media (min-width: 1104px) {
+  .aide {
+    grid-template-columns: 640px 384px;
+    gap: 32px;
+  }
+
+  .pile {
+    gap: 20px;
+  }
+
+  .faq {
+    padding: 16px 24px;
+  }
+
+  .legal {
+    grid-template-columns: 280px 744px;
+    gap: 32px;
+  }
+
+  .articles {
+    gap: 28px;
+    padding: 40px;
+  }
+
+  .articles section + section {
+    padding-top: 28px;
   }
 }

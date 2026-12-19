@@ -1,0 +1,602 @@
+import { useSyncExternalStore } from 'react'
+import aminata from '../assets/portraits/aminata.webp'
+import cheikh from '../assets/portraits/cheikh.webp'
+import ibrahima from '../assets/portraits/ibrahima.webp'
+import moussa from '../assets/portraits/moussa.webp'
+import type { Ton } from '../components/ui'
+import { contact } from '../mise-en-page/contact'
+import { zones } from '../mise-en-page/zones'
+
+/**
+ * Données de démonstration communes aux sites Prestataire et Administration, gardées dans ce navigateur :
+ * une mission acceptée d'un côté se voit de l'autre. À remplacer par le serveur avec de vrais comptes.
+ */
+
+/* ---------- Types et libellés ---------- */
+
+export const statutsDossier = {
+  nouvelle: { nom: 'Nouvelle', filtre: 'Nouvelles', ton: 'info' },
+  attente: { nom: 'En attente d’affectation', filtre: 'En attente', ton: 'attente' },
+  sollicite: { nom: 'Prestataire sollicité', filtre: 'Sollicité', ton: 'attente' },
+  acceptee: { nom: 'Mission acceptée', filtre: 'Acceptées', ton: 'info' },
+  diagnostic: { nom: 'Diagnostic', filtre: 'Diagnostic', ton: 'info' },
+  cours: { nom: 'En cours', filtre: 'En cours', ton: 'orange' },
+  suspendue: { nom: 'Suspendue', filtre: 'Suspendues', ton: 'neutre' },
+  terminee: { nom: 'Terminée', filtre: 'Terminées', ton: 'succes' },
+  annulee: { nom: 'Annulée', filtre: 'Annulées', ton: 'neutre' },
+} as const satisfies Record<string, { nom: string; filtre: string; ton: Ton }>
+
+export type StatutDossier = keyof typeof statutsDossier
+
+export const disponibilites = {
+  disponible: { nom: 'Disponible', ton: 'succes' },
+  occupe: { nom: 'Occupé', ton: 'attente' },
+  intervention: { nom: 'En intervention', ton: 'orange' },
+  indisponible: { nom: 'Indisponible', ton: 'neutre' },
+  conge: { nom: 'En congé', ton: 'neutre' },
+} as const satisfies Record<string, { nom: string; ton: Ton }>
+
+export type Disponibilite = keyof typeof disponibilites
+
+export const statutsPrestataire = {
+  valide: { nom: 'Validé', ton: 'succes' },
+  attente: { nom: 'En attente de validation', ton: 'attente' },
+  refuse: { nom: 'Refusé', ton: 'erreur' },
+  suspendu: { nom: 'Suspendu', ton: 'neutre' },
+} as const satisfies Record<string, { nom: string; ton: Ton }>
+
+export type StatutPrestataire = keyof typeof statutsPrestataire
+
+export const statutsCommande = {
+  aPreparer: { nom: 'À préparer', filtre: 'À préparer', ton: 'attente' },
+  preparation: { nom: 'En préparation', filtre: 'En préparation', ton: 'info' },
+  prete: { nom: 'Prête', filtre: 'Prêtes', ton: 'orange' },
+  livree: { nom: 'Livrée', filtre: 'Livrées', ton: 'succes' },
+  annulee: { nom: 'Annulée', filtre: 'Annulées', ton: 'neutre' },
+} as const satisfies Record<string, { nom: string; filtre: string; ton: Ton }>
+
+export type StatutCommande = keyof typeof statutsCommande
+
+export type Evenement = { date: string; acteur: string; texte: string }
+
+export type DossierConsole = {
+  code: string
+  client: string
+  telephone: string
+  service: string
+  appareil: string
+  zone: string
+  adresse: string
+  creneau: string
+  description: string
+  estimation: string
+  tarif?: number
+  instructions?: string
+  prestataire?: string
+  statut: StatutDossier
+  enRoute?: boolean
+  arrivee?: string
+  depart?: string
+  taches: [string, boolean][]
+  rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
+  rapportEnvoye?: boolean
+  telephoneAutorise?: boolean
+  publicationBloquee?: boolean
+  restitue?: boolean
+  historique: Evenement[]
+}
+
+export type Prestataire = {
+  id: string
+  nom: string
+  photo: string
+  specialite: string
+  services: string[]
+  zone: string
+  zones: string[]
+  annees: number
+  statut: StatutPrestataire
+  dispo: Disponibilite
+  telephone?: string
+  adresse?: string
+  competences: string
+  appareils: string
+  justificatifs: string
+  terminees: number
+  note: number
+  volume: string
+}
+
+export type Message = { prestataire: string; de: 'coordination' | 'prestataire'; code?: string; texte: string }
+
+export type Service = { id: string; nom: string; wolof?: string; description: string; tarif: number; delai: string; garantie: string }
+
+export type CommandeConsole = {
+  numero: string
+  facture: string
+  client: string
+  telephone: string
+  adresse: string
+  date: string
+  lignes: [string, number][]
+  paiement: string
+  creneau: string
+  statut: StatutCommande
+  relance?: string
+}
+
+export type Journal = { date: string; acteur: string; action: string; cible: string; details: string }
+
+export type Reclamation = { id: string; titre: string; texte: string; reponse?: string }
+
+/* ---------- Données de la maquette ---------- */
+
+const tachesDe = (appareil: string): [string, boolean][] => [
+  [`Diagnostic : ${appareil.toLowerCase()}`, false],
+  ['Intervention et tests', false],
+  ['Explication au client', false],
+]
+
+const dossiersMaquette: DossierConsole[] = [
+  {
+    code: 'HH-2026-0041',
+    client: 'Awa Mbaye',
+    telephone: '+221 77 410 33 90',
+    service: 'Réparation informatique',
+    appareil: 'Ordinateur portable',
+    zone: 'Plateau',
+    adresse: 'Immeuble Fayçal, 3e étage',
+    creneau: 'Créneau à confirmer',
+    description:
+      'L’ordinateur portable ne s’allume plus après une coupure de courant. Voyant de charge clignote.',
+    estimation: '22 000 FCFA – 30 000 FCFA',
+    statut: 'attente',
+    taches: tachesDe('Ordinateur portable'),
+    historique: [
+      {
+        date: '02/12/2026 08:15:00',
+        acteur: 'Awa Mbaye (Client)',
+        texte: 'Demande de prise en charge enregistrée avec photo de l’appareil.',
+      },
+    ],
+  },
+  {
+    code: 'HH-2026-0040',
+    client: 'Ousmane Faye',
+    telephone: '+221 77 892 14 55',
+    service: 'Caméras de surveillance',
+    appareil: 'Caméra IP / NVR',
+    zone: 'Almadies - Ngor',
+    adresse: 'Pharmacie Océan Almadies',
+    creneau: 'Demain · 10h – 12h',
+    description: 'Installation de caméras de surveillance avec accès sécurisé sur téléphone.',
+    estimation: '37 000 FCFA – 50 000 FCFA',
+    tarif: 45000,
+    prestataire: 'aminata',
+    statut: 'cours',
+    arrivee: '09 h 10',
+    taches: tachesDe('Caméra IP / NVR'),
+    historique: [
+      { date: '01/12/2026 09:30:00', acteur: 'Ousmane Faye (Client)', texte: 'Demande d’installation vidéosurveillance reçue.' },
+      { date: '01/12/2026 11:00:00', acteur: 'Aminata Ndiaye', texte: 'Repérage technique sur site validé.' },
+      { date: '02/12/2026 09:40:00', acteur: 'Aminata Ndiaye', texte: 'Pose des caméras et paramétrage du flux sécurisé en cours.' },
+    ],
+  },
+  {
+    code: 'HH-2026-0039',
+    client: 'Mariama Sow',
+    telephone: '+221 76 305 71 22',
+    service: 'Réparation informatique',
+    appareil: 'Ordinateur portable',
+    zone: 'Mermoz - Sacré-Cœur',
+    adresse: 'Sacré-Cœur 3, Villa 42',
+    creneau: 'Matin · 09h – 12h',
+    description: 'Ordinateur extrêmement lent, ventilation bruyante et redémarrages aléatoires.',
+    estimation: '17 000 FCFA – 23 000 FCFA',
+    tarif: 20000,
+    instructions: 'Prévoir pâte thermique haute conductivité et contrôle de santé du disque dur.',
+    prestataire: 'moussa',
+    statut: 'sollicite',
+    telephoneAutorise: true,
+    taches: [
+      ['Diagnostic de l’ordinateur', false],
+      ['Remplacement de la pâte thermique', false],
+      ['Nettoyage du ventilateur', false],
+      ['Contrôle de santé du disque dur', false],
+      ['Explication au client', false],
+    ],
+    historique: [
+      { date: '01/12/2026 17:20:00', acteur: 'Mariama Sow (Client)', texte: 'Demande reçue par WhatsApp.' },
+      { date: '02/12/2026 07:50:00', acteur: 'Administration Hud Hud', texte: 'Mission transmise au prestataire Moussa Diop.' },
+    ],
+  },
+  {
+    code: 'HH-2026-0036',
+    client: 'Awa Mbaye',
+    telephone: '+221 77 410 33 90',
+    service: 'Réparation de téléphones',
+    appareil: 'Téléphone',
+    zone: 'Plateau',
+    adresse: 'Immeuble Fayçal, 3e étage',
+    creneau: 'Après-midi · 15h – 17h',
+    description: 'Écran fissuré, dalle tactile endommagée.',
+    estimation: '11 000 FCFA – 16 000 FCFA',
+    tarif: 28000,
+    prestataire: 'cheikh',
+    statut: 'terminee',
+    restitue: true,
+    rapportEnvoye: true,
+    arrivee: '15 h 05',
+    depart: '16 h 45',
+    taches: tachesDe('Téléphone').map(([t]) => [t, true]),
+    historique: [
+      { date: '26/11/2026 10:00:00', acteur: 'Awa Mbaye (Client)', texte: 'Dossier créé et pris en charge par Hud Hud.' },
+      { date: '27/11/2026 16:45:00', acteur: 'Cheikh Tidiane Fall', texte: 'Intervention terminée et validée. Garantie 3 mois activée.' },
+    ],
+  },
+]
+
+const prestatairesMaquette: Prestataire[] = [
+  {
+    id: 'moussa',
+    nom: 'Moussa Diop',
+    photo: moussa,
+    specialite: 'Réparation informatique',
+    services: ['Réparation informatique', 'Maintenance informatique'],
+    zone: 'Mermoz - Sacré-Cœur',
+    zones: ['Mermoz - Sacré-Cœur', 'Plateau', 'Almadies - Ngor', 'Liberté 6 - Sicap', 'Ouakam'],
+    annees: 7,
+    statut: 'valide',
+    dispo: 'disponible',
+    telephone: '+221 77 312 45 10',
+    adresse: 'Cité Keur Gorgui, Lot 18',
+    competences:
+      'Réparation informatique (Micro-soudure carte mère, Ordinateurs portables professionnels, Récupération données, Mise à niveau SSD et mémoire vive)',
+    appareils: 'Appareils : Ordinateur portable, Ordinateur de bureau, Imprimante',
+    justificatifs: 'Certif. : Diplôme Ingénierie Maintenance Matérielle ESP Dakar',
+    terminees: 64,
+    note: 4.9,
+    volume: '1 420 000 FCFA',
+  },
+  {
+    id: 'aminata',
+    nom: 'Aminata Ndiaye',
+    photo: aminata,
+    specialite: 'Caméras de surveillance',
+    services: ['Caméras de surveillance', 'Domotique et sécurité numérique'],
+    zone: 'Almadies - Ngor',
+    zones: ['Almadies - Ngor', 'Plateau', 'Ouakam', 'Yoff'],
+    annees: 6,
+    statut: 'valide',
+    dispo: 'intervention',
+    competences: 'Caméras de surveillance (Pose de caméras IP, enregistreurs NVR, accès distant sécurisé)',
+    appareils: 'Appareils : Caméra IP / NVR, Contrôle d’accès',
+    justificatifs: 'Justificatifs vérifiés par l’administration.',
+    terminees: 49,
+    note: 4.8,
+    volume: '1 680 000 FCFA',
+  },
+  {
+    id: 'cheikh',
+    nom: 'Cheikh Tidiane Fall',
+    photo: cheikh,
+    specialite: 'Réparation de téléphones',
+    services: ['Réparation de téléphones', 'Réparation informatique'],
+    zone: 'Parcelles Assainies',
+    zones: ['Parcelles Assainies', 'Pikine', 'Guédiawaye', 'Yoff'],
+    annees: 5,
+    statut: 'valide',
+    dispo: 'disponible',
+    competences: 'Réparation de téléphones (Écrans, batteries, connecteurs de charge, récupération de données)',
+    appareils: 'Appareils : Téléphone, Tablette, Ordinateur portable',
+    justificatifs: 'Justificatifs vérifiés par l’administration.',
+    terminees: 52,
+    note: 4.7,
+    volume: '920 000 FCFA',
+  },
+  {
+    id: 'ibrahima',
+    nom: 'Ibrahima Sarr',
+    photo: ibrahima,
+    specialite: 'Installation et configuration réseau',
+    services: ['Installation et configuration réseau'],
+    zone: 'Plateau',
+    zones: ['Plateau'],
+    annees: 4,
+    statut: 'attente',
+    dispo: 'disponible',
+    competences: 'Installation et configuration réseau · 4 ans d’expérience',
+    appareils: 'Réseau et Wi-Fi',
+    justificatifs: 'Justificatifs à examiner avant validation.',
+    terminees: 0,
+    note: 0,
+    volume: '0 FCFA',
+  },
+]
+
+const servicesMaquette: Service[] = [
+  ['Réparation informatique', 'Diagnostic complet, remplacement écran, batterie, SSD, carte mère et désoxydation d’ordinateurs portables et de bureau.', 15000, '24h – 48h', '3 mois pièces & main-d’œuvre'],
+  ['Réparation de téléphones', 'Remplacement d’écran certifié, connecteur de charge, batterie et récupération de données mobiles.', 10000, '2h – 24h', '3 mois'],
+  ['Installation et configuration réseau', 'Câblage RJ45 structuré, Wi-Fi professionnel multi-étages, routeurs, VPN et brassage baie.', 25000, '1 – 2 jours', '6 mois'],
+  ['Maintenance informatique', 'Nettoyage interne, optimisation système, sauvegarde sécurisée et protection antivirus PME.', 12000, 'Sous 24h', '1 mois'],
+  ['Caméras de surveillance', 'Pose de caméras IP HD vision nocturne, enregistreur NVR et accès sécurisé sur téléphone.', 35000, '1 jour', '12 mois matériel & pose'],
+  ['Domotique et sécurité numérique', 'Contrôle d’accès biométrique, alarmes connectées, onduleurs et sécurisation des accès réseau.', 30000, '1 – 3 jours', '12 mois'],
+  ['Maintenance préventive TPE', 'Visites planifiées mensuelles, contrôle matériel et assistance prioritaire pour commerces et PME.', 45000, 'Sous 4h', 'Contrat continu'],
+].map(([nom, description, tarif, delai, garantie], i) => ({ id: `s${i}`, nom, description, tarif, delai, garantie }) as Service)
+
+const commandesMaquette: CommandeConsole[] = [
+  {
+    numero: 'HH-CMD-2026-0094',
+    facture: 'FAC-2026-0131',
+    client: 'Ousmane Sow',
+    telephone: '+221 77 612 40 18',
+    adresse: 'Parcelles Assainies - Unité 15',
+    date: '2026-12-07T16:10:00',
+    lignes: [
+      ['1 × Routeur Wi-Fi 6 AX3000', 68000],
+      ['1 × Point d’accès Wi-Fi 6 plafonnier', 52000],
+      ['Livraison à domicile', 4000],
+    ],
+    paiement: 'À la livraison',
+    creneau: 'après-midi 14 h – 17 h',
+    statut: 'aPreparer',
+  },
+  {
+    numero: 'HH-CMD-2026-0087',
+    facture: 'FAC-2026-0087',
+    client: 'Awa Mbaye',
+    telephone: '+221 77 410 33 90',
+    adresse: 'Plateau',
+    date: '2026-12-05T14:30:00',
+    lignes: [
+      ['1 × Dell Latitude 7420 Reconditionné', 265000],
+      ['1 × Routeur Wi-Fi 6 AX3000', 68000],
+      ['1 × Onduleur interactif 1200VA', 75000],
+      ['Livraison à domicile', 2500],
+    ],
+    paiement: 'Orange Money',
+    creneau: 'matin 9 h – 12 h',
+    statut: 'preparation',
+  },
+  {
+    numero: 'HH-CMD-2026-0118',
+    facture: 'FAC-2026-0118',
+    client: 'Awa Mbaye',
+    telephone: '+221 77 410 33 90',
+    adresse: 'Pikine-Icotaf Texaco (retrait)',
+    date: '2026-11-28T10:15:00',
+    lignes: [['1 × Dell Latitude 7420 Reconditionné', 265000]],
+    paiement: 'Wave',
+    creneau: 'matin 9 h – 12 h',
+    statut: 'livree',
+  },
+  {
+    numero: 'HH-CMD-2026-0062',
+    facture: 'FAC-2026-0062',
+    client: 'Fatou Sarr',
+    telephone: '+221 77 500 00 62',
+    adresse: 'Ouakam',
+    date: '2026-11-12T16:40:00',
+    lignes: [
+      ['1 × Onduleur interactif 1200VA', 75000],
+      ['Livraison à domicile', 2500],
+    ],
+    paiement: 'Orange Money',
+    creneau: 'matin 9 h – 12 h',
+    statut: 'annulee',
+  },
+]
+
+const journalMaquette: Journal[] = [
+  {
+    date: '02/12/2026 09:40:00',
+    acteur: 'Aminata Ndiaye',
+    action: 'MISE À JOUR INTERVENTION',
+    cible: 'HH-2026-0040',
+    details: 'Passage au statut En cours + ajout photo matériel et pièces utilisées.',
+  },
+  {
+    date: '02/12/2026 08:15:00',
+    acteur: 'Awa Mbaye',
+    action: 'NOUVELLE DEMANDE',
+    cible: 'HH-2026-0041',
+    details: 'Demande de devis créée pour Ordinateur portable (Plateau).',
+  },
+  {
+    date: '02/12/2026 07:50:00',
+    acteur: 'Administration Hud Hud',
+    action: 'AFFECTATION MISSION',
+    cible: 'HH-2026-0039',
+    details: 'Mission transmise au prestataire Moussa Diop.',
+  },
+]
+
+export const contenuInitial = {
+  slogan: 'La tech, en toute confiance.',
+  whatsapp: '+221778898442',
+  telephone: contact.telephone,
+  courriel: contact.courriel,
+  adresse: contact.adresse,
+  promotion: 'Diagnostic atelier offert dès 25 000 FCFA de réparation',
+  bandeau: 'Diagnostic transparent en FCFA avant intervention · Garantie écrite jusqu’à 12 mois sur Dakar & Banlieue',
+  zones: zones.join(', '),
+}
+
+const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
+
+const initial = {
+  prestataireConnecte: false,
+  adminConnecte: false,
+  alertesLues: [] as string[],
+  dossiers: dossiersMaquette,
+  prestataires: prestatairesMaquette,
+  messages: [
+    {
+      prestataire: 'moussa',
+      de: 'coordination',
+      code: 'HH-2026-0039',
+      texte:
+        'Bonjour Moussa, nouvelle mission affectée sur Sacré-Cœur 3 (HH-2026-0039). Merci de confirmer votre acceptation.',
+    },
+  ] as Message[],
+  services: servicesMaquette,
+  commandes: commandesMaquette,
+  reclamations: [
+    {
+      id: 'r1',
+      titre: 'Confirmation du créneau horaire (Mariama Sow)',
+      texte: 'Je souhaite être confirmée avant le passage du technicien demain matin.',
+    },
+  ] as Reclamation[],
+  journal: journalMaquette,
+  contenu: contenuInitial,
+  horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
+}
+
+export type EtatConsole = typeof initial
+
+/* ---------- Magasin ---------- */
+
+const CLE = 'hudhud-console-v1'
+
+function lire(): EtatConsole {
+  try {
+    return { ...initial, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') }
+  } catch {
+    return initial
+  }
+}
+
+let etat = lire()
+const abonnes = new Set<() => void>()
+
+export function ecrire(changement: Partial<EtatConsole>) {
+  etat = { ...etat, ...changement }
+  try {
+    localStorage.setItem(CLE, JSON.stringify(etat))
+  } catch {
+    // Stockage indisponible : les changements valent pour cette visite.
+  }
+  abonnes.forEach((f) => f())
+}
+
+export const useConsole = () =>
+  useSyncExternalStore(
+    (f) => {
+      abonnes.add(f)
+      return () => abonnes.delete(f)
+    },
+    () => etat,
+  )
+
+const deux = (n: number) => String(n).padStart(2, '0')
+
+const horodatage = () => {
+  const d = new Date()
+  return `${deux(d.getDate())}/${deux(d.getMonth() + 1)}/${d.getFullYear()} ${deux(d.getHours())}:${deux(d.getMinutes())}:${deux(d.getSeconds())}`
+}
+
+export const heure = () => `${deux(new Date().getHours())} h ${deux(new Date().getMinutes())}`
+
+const ADMIN = 'Administration Hud Hud'
+
+export const journaliser = (action: string, cible: string, details: string, acteur = ADMIN) =>
+  ecrire({ journal: [{ date: horodatage(), acteur, action, cible, details }, ...etat.journal] })
+
+/** Change un dossier et garde la trace de l'action dans son historique. */
+export function majDossier(code: string, changement: Partial<DossierConsole>, texte?: string, acteur = ADMIN) {
+  ecrire({
+    dossiers: etat.dossiers.map((d) =>
+      d.code === code
+        ? {
+            ...d,
+            ...changement,
+            historique: texte ? [...d.historique, { date: horodatage(), acteur, texte }] : d.historique,
+          }
+        : d,
+    ),
+  })
+  if (texte) journaliser('MISE À JOUR INTERVENTION', code, texte, acteur)
+}
+
+export const majPrestataire = (id: string, changement: Partial<Prestataire>) =>
+  ecrire({ prestataires: etat.prestataires.map((p) => (p.id === id ? { ...p, ...changement } : p)) })
+
+export function deciderPrestataire(p: Prestataire, statut: StatutPrestataire, motif = '') {
+  majPrestataire(p.id, {
+    statut,
+    dispo: statut === 'suspendu' || statut === 'refuse' ? 'indisponible' : 'disponible',
+  })
+  journaliser(
+    'DÉCISION PRESTATAIRE',
+    p.nom,
+    `Nouveau statut : ${statutsPrestataire[statut].nom}.${motif ? ` Motif : ${motif}` : ''}`,
+  )
+}
+
+export const envoyerMessage = (message: Message) => ecrire({ messages: [...etat.messages, message] })
+
+export function affecter(d: DossierConsole, p: Prestataire, instructions: string, tarif?: number) {
+  majDossier(
+    d.code,
+    { prestataire: p.id, statut: 'sollicite', enRoute: false, instructions: instructions || d.instructions, tarif: tarif ?? d.tarif },
+    `Mission transmise au prestataire ${p.nom}.`,
+  )
+  envoyerMessage({
+    prestataire: p.id,
+    de: 'coordination',
+    code: d.code,
+    texte: `Bonjour ${p.nom.split(' ')[0]}, nouvelle mission affectée sur ${d.zone} (${d.code}). Merci de confirmer votre acceptation.`,
+  })
+}
+
+export const estActive = (d: DossierConsole) => ['sollicite', 'acceptee', 'diagnostic', 'cours'].includes(d.statut)
+
+/** Pertinence d'un prestataire : spécialité 38, zone couverte 20, disponibilité 42. */
+export function pertinence(d: DossierConsole, p: Prestataire, dossiers: DossierConsole[]) {
+  const exacte = p.services.includes(d.service)
+  const couvre = p.zones.includes(d.zone)
+  const score = (exacte ? 38 : 0) + (couvre ? 20 : 0) + (p.dispo === 'disponible' ? 42 : p.dispo === 'intervention' ? 22 : 0)
+  const raisons = [
+    exacte && 'Spécialité exacte',
+    couvre && `Couvre ${d.zone}`,
+    p.dispo === 'disponible' ? 'Disponible immédiatement' : disponibilites[p.dispo].nom,
+  ].filter(Boolean)
+  const charge = dossiers.filter((x) => x.prestataire === p.id && estActive(x)).length
+  return { score, raisons: raisons.join(' · '), charge }
+}
+
+/** Zones proposées aux prestataires : celles du site, plus Grand Dakar (Figma). */
+export const zonesPrestataire = [...zones.slice(0, 6), 'Grand Dakar', ...zones.slice(6)]
+
+export const experience = (p: Prestataire) => (p.annees ? `${p.annees} ans d’expérience` : 'Expérience à préciser')
+
+/** Copie locale de la candidature, pour la voir dans l'administration de démonstration. */
+export function ajouterCandidat(c: { nom: string; telephone: string; competences: string[]; zones: string[]; appareils: string[] }) {
+  const nouveau: Prestataire = {
+    id: `c${Date.now()}`,
+    nom: c.nom,
+    photo: '',
+    specialite: c.competences[0],
+    services: c.competences,
+    zone: c.zones[0],
+    zones: c.zones,
+    annees: 0,
+    statut: 'attente',
+    dispo: 'disponible',
+    telephone: c.telephone,
+    competences: c.competences.join(', '),
+    appareils: `Appareils : ${c.appareils.join(', ')}`,
+    justificatifs: 'Justificatifs à examiner avant validation.',
+    terminees: 0,
+    note: 0,
+    volume: '0 FCFA',
+  }
+  ecrire({ prestataires: [...etat.prestataires, nouveau] })
+  journaliser('NOUVELLE CANDIDATURE', c.nom, `Candidature déposée : ${nouveau.competences}.`, c.nom)
+}
+
+export const totalCommande = (c: CommandeConsole) => c.lignes.reduce((s, [, prix]) => s + prix, 0)
+
+export const majCommande = (numero: string, changement: Partial<CommandeConsole>) =>
+  ecrire({ commandes: etat.commandes.map((c) => (c.numero === numero ? { ...c, ...changement } : c)) })

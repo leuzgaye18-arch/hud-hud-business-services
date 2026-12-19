@@ -1,65 +1,44 @@
-import { ShieldCheck } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { fcfa } from '../../donnees/format'
-import { fraisDe, libelles, sousTotal, totalDe, type Article, type Mode } from '../../donnees/magasin'
+import { type ReactNode } from 'react'
+import { fcfa, milliers } from '../../donnees/format'
+import { libelles, sousTotal, totalDe, type Article, type Mode } from '../../donnees/magasin'
 import styles from './commande.module.css'
 
-type Props = {
-  articles: Article[]
-  mode: Mode
-  /** Variante plus compacte sur l'étape Panier (sans miniatures). */
-  compact?: boolean
-  /** Contenu optionnel affiché sous le total (ex. bouton d'action ou case installation). */
-  children?: ReactNode
-}
-
-export function Recapitulatif({ articles, mode, compact = false, children }: Props) {
-  const sous = sousTotal(articles)
-  const frais = fraisDe(mode)
-  const total = totalDe(articles, mode)
-  const infoMode = libelles[mode]
-
+/** Carte marine « Votre commande », commune aux étapes 2 à 4. */
+export function Recapitulatif({ articles, mode, compact = false }: { articles: Article[]; mode: Mode; compact?: boolean }) {
   return (
-    <aside className={`${styles.recap} ${compact ? styles.recapPanier : ''}`} aria-label="Récapitulatif de la commande">
+    <aside className={styles.recap}>
       <h2>Votre commande</h2>
-      <ul className={compact ? styles.compact : undefined}>
+      <ul className={compact ? styles.compact : ''}>
         {articles.map((a) => (
           <li key={a.nom}>
             {!compact && a.photo && <img src={a.photo} alt="" />}
             <span>
+              {a.qte > 1 && `${a.qte} × `}
               {a.nom}
-              {!compact && a.qte > 1 ? ` × ${a.qte}` : ''}
             </span>
-            {compact && a.qte > 1 && <span>× {a.qte}</span>}
-            <b>{fcfa(a.prix * a.qte)}</b>
+            <b>{compact ? fcfa(a.prix * a.qte) : milliers(a.prix * a.qte)}</b>
           </li>
         ))}
+        {compact && <Ligne nom={libelles[mode].nom} valeur={libelles[mode].frais} />}
       </ul>
-
-      <ul className={styles.compact}>
-        <li>
-          <span>Sous-total matériel</span>
-          <b>{fcfa(sous)}</b>
-        </li>
-        <li>
-          <span>{infoMode.nom}</span>
-          <b>{frais > 0 ? fcfa(frais) : infoMode.frais}</b>
-        </li>
-      </ul>
-
+      {!compact && (
+        <ul className={styles.compact}>
+          <Ligne nom="Sous-total" valeur={fcfa(sousTotal(articles))} />
+          <Ligne nom={mode === 'domicile' ? 'Livraison' : libelles[mode].nom} valeur={libelles[mode].frais} />
+        </ul>
+      )}
       <p className={compact ? styles.totalCompact : styles.total}>
-        <span>{infoMode.total}</span>
-        <strong>{fcfa(total)}</strong>
+        {libelles[mode].total} <strong>{fcfa(totalDe(articles, mode))}</strong>
       </p>
-
-      {children}
-
-      <ul className={`${styles.compact} ${styles.garanties}`}>
-        <li>
-          <ShieldCheck size={16} aria-hidden="true" />
-          <span>Facture conforme & garantie écrite 6 à 12 mois</span>
-        </li>
-      </ul>
     </aside>
+  )
+}
+
+function Ligne({ nom, valeur }: { nom: ReactNode; valeur: ReactNode }) {
+  return (
+    <li>
+      <span>{nom}</span>
+      <b>{valeur}</b>
+    </li>
   )
 }

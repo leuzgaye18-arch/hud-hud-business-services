@@ -31,13 +31,19 @@ export type Commande = {
   moyen: Moyen
   reference?: string
   statut: Statut
+  /** Vrai seulement si Hud Hud a reçu la commande sur le serveur. */
+  transmise?: boolean
 }
+
+/** Compte local de démonstration : aucun mot de passe n'est enregistré. */
+export type Session = { nom: string; contact: string }
 
 type Etat = {
   panier: { id: string; qte: number }[]
   livraison: Livraison
   commandes: Commande[]
-  session: { nom: string; contact: string } | null
+  session: (Session & { courte?: boolean }) | null
+  comptes: Session[]
   avis: Record<string, number>
 }
 
@@ -97,13 +103,15 @@ const commandesMaquette: Commande[] = [
   },
 ]
 
-const initial: Etat = { panier: [], livraison: livraisonVide, commandes: commandesMaquette, session: null, avis: {} }
+const initial: Etat = { panier: [], livraison: livraisonVide, commandes: commandesMaquette, session: null, comptes: [], avis: {} }
 
 const CLE = 'hudhud-client-v1'
+const CLE_COURTE = 'hudhud-session'
 
 function lire(): Etat {
   try {
-    return { ...initial, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') }
+    const lu: Etat = { ...initial, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') }
+    return lu.session?.courte && !sessionStorage.getItem(CLE_COURTE) ? { ...lu, session: null } : lu
   } catch {
     return initial
   }
@@ -149,7 +157,21 @@ export const retirer = (id: string) => ecrire({ panier: etat.panier.filter((l) =
 
 export const modifierLivraison = (l: Partial<Livraison>) => ecrire({ livraison: { ...etat.livraison, ...l } })
 
-export const connecter = (session: Etat['session']) => ecrire({ session })
+export const compteDemo: Session = { nom: 'Awa Mbaye', contact: '+221 77 410 33 90' }
+
+/** Sans « Rester connecté », la session s'arrête à la fermeture de l'onglet. */
+export function connecter(session: Session | null, garder = true) {
+  if (session && !garder) sessionStorage.setItem(CLE_COURTE, '1')
+  ecrire({ session: session && { ...session, courte: !garder } })
+}
+
+const memeContact = (a: string, b: string) => a.replace(/\s/g, '').toLowerCase() === b.replace(/\s/g, '').toLowerCase()
+
+export const trouverCompte = (contact: string) =>
+  [...etat.comptes, compteDemo].find((c) => memeContact(c.contact, contact))
+
+export const creerCompte = (compte: Session) =>
+  ecrire({ comptes: [...etat.comptes.filter((c) => !memeContact(c.contact, compte.contact)), compte] })
 
 export const noter = (code: string, note: number) => ecrire({ avis: { ...etat.avis, [code]: note } })
 
@@ -180,6 +202,7 @@ export function passerCommande(
     moyen,
     reference,
     statut: 'preparation',
+    transmise: Boolean(identifiants),
   }
   ecrire({ commandes: [commande, ...etat.commandes], panier: [] })
   return commande

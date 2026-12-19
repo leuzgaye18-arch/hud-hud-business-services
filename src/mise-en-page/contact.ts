@@ -6,3 +6,6 @@ export const contact = {
   whatsappLien: 'https://wa.me/221778898442',
   courriel: 'contact@hudhud-services.sn',
 }
+
+/** Ouvre WhatsApp avec un message déjà rédigé ; la personne l'envoie elle-même. */
+export const lienWhatsapp = (texte: string) => `${contact.whatsappLien}?text=${encodeURIComponent(texte)}`

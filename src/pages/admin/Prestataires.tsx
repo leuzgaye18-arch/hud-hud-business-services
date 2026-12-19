@@ -1,0 +1,253 @@
+import { CircleCheck, CircleX, MessageSquare, Pause, Phone, RotateCcw, Send, Users } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
+import { BadgeDispo, BadgePrestataire, PageConsole, Portrait, versDetail } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
+import { useNotifier } from '../../components/Notifications'
+import { Carte, Champ, EtatVide, Filtres, Modale } from '../../components/ui'
+import { deciderPrestataire, envoyerMessage, experience, useConsole, type Prestataire } from '../../donnees/console'
+import { EnTeteAdmin } from './commun'
+
+type Onglet = 'tous' | 'attente' | 'valide' | 'suspendu'
+
+/** Figma : « Admin Prestataires » (1325:171829), ses quatre onglets et ses états après décision. */
+export function Prestataires() {
+  const { prestataires } = useConsole()
+  const [params, setParams] = useSearchParams()
+  const onglet = (['attente', 'valide', 'suspendu'].find((o) => o === params.get('liste')) ?? 'tous') as Onglet
+  const de = (o: Onglet) => prestataires.filter((p) => o === 'tous' || p.statut === o)
+  const visibles = de(onglet)
+  const choisi = visibles.find((p) => p.id === params.get('profil')) ?? visibles[0]
+
+  return (
+    <PageConsole>
+      <EnTeteAdmin>Prestataires</EnTeteAdmin>
+      <Filtres<Onglet>
+        label="Filtrer les prestataires"
+        options={[
+          { valeur: 'tous', libelle: `Tous (${de('tous').length})` },
+          { valeur: 'attente', libelle: `Candidatures (${de('attente').length})` },
+          { valeur: 'valide', libelle: `Validés (${de('valide').length})` },
+          { valeur: 'suspendu', libelle: `Suspendus (${de('suspendu').length})` },
+        ]}
+        valeur={onglet}
+        onChange={(liste) => setParams(liste === 'tous' ? {} : { liste }, { replace: true })}
+      />
+      {!choisi ? (
+        <EtatVide icone={Users} titre="Liste vide">
+          {onglet === 'suspendu' ? 'Aucun prestataire suspendu pour le moment.' : 'Aucun prestataire dans cette liste.'}
+        </EtatVide>
+      ) : (
+        <div className={styles.partage}>
+          <div className={styles.liste}>
+            {visibles.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={styles.selection}
+                aria-pressed={p === choisi}
+                onClick={() => {
+                  setParams({ ...(onglet !== 'tous' && { liste: onglet }), profil: p.id }, { replace: true })
+                  versDetail()
+                }}
+              >
+                <span className={styles.entre}>
+                  <span className={styles.groupe}>
+                    <Portrait photo={p.photo} nom={p.nom} />
+                    <span className={styles.fort}>{p.nom}</span>
+                  </span>
+                  <BadgePrestataire statut={p.statut} />
+                </span>
+                <span>
+                  {p.specialite} · {p.zone} · {experience(p)}
+                </span>
+                <BadgeDispo dispo={p.dispo} />
+              </button>
+            ))}
+          </div>
+          <div id="detail" className={styles.detail}>
+            <Profil key={choisi.id} p={choisi} />
+            {choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
+          </div>
+        </div>
+      )}
+    </PageConsole>
+  )
+}
+
+const decisions = {
+  valide: {
+    icone: CircleCheck,
+    verbe: 'Valider',
+    bouton: 'Valider la candidature',
+    texte: 'Le prestataire sera validé et pourra être proposé pour les missions de sa zone.',
+    fait: 'est validé.',
+  },
+  refuse: {
+    icone: CircleX,
+    verbe: 'Refuser',
+    bouton: 'Refuser la candidature',
+    texte: 'La candidature sera refusée. Aucune mission ne sera affectée à ce candidat.',
+    fait: 'est refusé.',
+  },
+  suspendu: {
+    icone: Pause,
+    verbe: 'Suspendre',
+    bouton: 'Suspendre le prestataire',
+    texte:
+      'Le prestataire ne recevra plus de nouvelles missions et ne sera plus proposé dans l’affectation. Ses missions en cours restent visibles.',
+    fait: 'est suspendu.',
+  },
+} as const
+type Decision = keyof typeof decisions
+
+function Profil({ p }: { p: Prestataire }) {
+  const notifier = useNotifier()
+  const [decision, setDecision] = useState<Decision | null>(null)
+  const [motif, setMotif] = useState('')
+  const choix = decision && decisions[decision]
+
+  const appliquer = (statut: Prestataire['statut'], texte: string) => {
+    deciderPrestataire(p, statut, motif.trim())
+    setDecision(null)
+    setMotif('')
+    notifier('Décision enregistrée', texte)
+  }
+
+  return (
+    <Carte>
+      <div className={styles.profil}>
+        <Portrait photo={p.photo} nom={p.nom} taille={56} />
+        <div>
+          <div className={styles.groupe}>
+            <h2 className={styles.h3}>{p.nom}</h2>
+            <BadgePrestataire statut={p.statut} />
+          </div>
+          <p className={`${styles.petit} ${styles.avecIcone}`}>
+            <Phone size={14} aria-hidden="true" />
+            {p.telephone ?? 'Coordonnées à vérifier'}
+            {p.adresse && ` · ${p.adresse}`}
+          </p>
+        </div>
+      </div>
+      <div className={styles.champs}>
+        <div className={styles.gris}>
+          <p>Spécialité & Compétences</p>
+          <p>{p.competences}</p>
+          <p className={styles.petit}>{p.appareils}</p>
+        </div>
+        <div className={styles.gris}>
+          <p>Zones & Justificatifs</p>
+          <p>{p.zones.join(', ')}</p>
+          <p className={styles.petit}>{p.justificatifs}</p>
+        </div>
+      </div>
+      <div className={`${styles.cadre} ${styles.groupe}`}>
+        {p.statut === 'attente' && (
+          <>
+            <Bouton variante="succes" onClick={() => setDecision('valide')}>
+              Valider la candidature
+            </Bouton>
+            <Bouton variante="contour" className={styles.danger} onClick={() => setDecision('refuse')}>
+              Refuser la candidature
+            </Bouton>
+          </>
+        )}
+        {p.statut === 'valide' && (
+          <Bouton variante="contour" className={styles.suspension} onClick={() => setDecision('suspendu')}>
+            <Pause size={16} aria-hidden="true" />
+            Suspendre
+          </Bouton>
+        )}
+        {p.statut === 'suspendu' && (
+          <Bouton variante="succes" onClick={() => appliquer('valide', `${p.nom} peut de nouveau recevoir des missions.`)}>
+            <RotateCcw size={16} aria-hidden="true" />
+            Réactiver
+          </Bouton>
+        )}
+        {p.statut === 'refuse' && (
+          <Bouton variante="contour" onClick={() => appliquer('attente', `La candidature de ${p.nom} est à examiner.`)}>
+            <RotateCcw size={16} aria-hidden="true" />
+            Réexaminer la candidature
+          </Bouton>
+        )}
+      </div>
+      {choix && decision && (
+        <Modale
+          icone={choix.icone}
+          titre={`${choix.verbe} ${p.nom} ?`}
+          onFermer={() => setDecision(null)}
+          actions={
+            <>
+              <Bouton variante="contour" onClick={() => setDecision(null)}>
+                Annuler
+              </Bouton>
+              <Bouton variante={decision === 'valide' ? 'succes' : 'marine'} onClick={() => appliquer(decision, `${p.nom} ${choix.fait}`)}>
+                {choix.bouton}
+              </Bouton>
+            </>
+          }
+        >
+          <p>{choix.texte}</p>
+          <Champ
+            label="Motif de la décision (optionnel)"
+            placeholder="Note interne d’évaluation ou motif de décision"
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+          />
+        </Modale>
+      )}
+    </Carte>
+  )
+}
+
+function MessagerieDirecte({ p }: { p: Prestataire }) {
+  const { messages } = useConsole()
+  const notifier = useNotifier()
+  const [texte, setTexte] = useState('')
+  const fil = messages.filter((m) => m.prestataire === p.id)
+
+  function envoyer(e: FormEvent) {
+    e.preventDefault()
+    if (!texte.trim()) return
+    envoyerMessage({ prestataire: p.id, de: 'coordination', texte: texte.trim() })
+    setTexte('')
+    notifier('Message envoyé', 'Votre message a bien été transmis.')
+  }
+
+  return (
+    <Carte>
+      <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+        <MessageSquare size={16} aria-hidden="true" />
+        Messagerie directe avec {p.nom}
+      </h2>
+      <div className={styles.fil} aria-live="polite">
+        {fil.length === 0 && <p>Aucun message pour le moment.</p>}
+        {fil.map((m, i) => (
+          <div key={i} className={`${styles.bulle} ${m.de === 'coordination' ? styles.moi : ''}`}>
+            <small>
+              {m.de === 'coordination' ? 'Coordination Hud Hud' : p.nom}
+              {m.code && ` · ${m.code}`}
+            </small>
+            {m.texte}
+          </div>
+        ))}
+      </div>
+      <form className={styles.envoi} onSubmit={envoyer}>
+        <Champ
+          label={`Instruction à ${p.nom}`}
+          masquerLabel
+          autoComplete="off"
+          placeholder={`Envoyer une instruction à ${p.nom}...`}
+          value={texte}
+          onChange={(e) => setTexte(e.target.value)}
+        />
+        <Bouton type="submit" disabled={!texte.trim()}>
+          <Send size={16} aria-hidden="true" />
+          Envoyer
+        </Bouton>
+      </form>
+    </Carte>
+  )
+}

@@ -1,0 +1,200 @@
+import { useParams } from 'react-router-dom'
+import logoBlanc from '../../assets/logo/horizontal-blanc.svg'
+import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
+import { Bouton } from '../../components/Bouton'
+import { Badge, Carte, EnTetePage, Page, type Ton } from '../../components/ui'
+import { dateLongue, fcfa, milliers } from '../../donnees/format'
+import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe, useMagasin } from '../../donnees/magasin'
+import { contact } from '../../mise-en-page/contact'
+import { ImageTheme } from '../../theme/ImageTheme'
+import { PageIntrouvable } from '../PageIntrouvable'
+import styles from './commande.module.css'
+
+/** Figma : « Client Facture » (1325:170123) et ses variantes retrait, installation, à la remise. */
+export function FactureCommande() {
+  const { numero = '' } = useParams()
+  const c = useMagasin().commandes.find((x) => x.numero === numero)
+  if (!c) return <PageIntrouvable />
+
+  const { livraison: l, articles } = c
+  const { nom, frais, total: nomTotal } = libelles[l.mode]
+  const remise = c.moyen === 'remise'
+  const installation = l.mode === 'installation'
+  const [etat, ton] = c.statut === 'annulee' ? ['Annulée', 'neutre'] : remise ? ['À régler', 'attente'] : ['Payée', 'succes']
+
+  return (
+    <DocumentFacture
+      numero={c.facture}
+      fil={[{ libelle: 'Commandes', vers: '/client/commandes' }]}
+      date={c.date}
+      etat={etat}
+      ton={ton as Ton}
+      client={[l.nom, l.telephone, l.mode === 'retrait' ? 'Dakar' : `${l.zone}, Dakar`].join('\n')}
+      origine={['Commande', [c.numero, nom, l.creneau.replace(' · ', ' ')].join('\n')]}
+      paiement={[nomMoyen(c), remise ? 'À régler à la remise' : `Réglé le ${dateLongue(c.date)}`].join('\n')}
+      lignes={[
+        ...articles.map((a) => ({
+          nom: a.nom,
+          detail: a.detail,
+          qte: a.qte,
+          prix: milliers(a.prix),
+          total: milliers(a.prix * a.qte),
+        })),
+        {
+          nom,
+          detail: lieuDe(l),
+          qte: 1,
+          prix: installation ? frais : milliers(fraisDe(l.mode)),
+          total: installation ? frais : milliers(fraisDe(l.mode)),
+        },
+      ]}
+      sommes={[
+        ['Sous-total', fcfa(sousTotal(articles))],
+        [l.mode === 'domicile' ? 'Livraison' : nom, frais],
+      ]}
+      total={[nomTotal, fcfa(totalDe(articles, l.mode))]}
+    />
+  )
+}
+
+/** Facture du dossier HH-2026-0036, présente dans la maquette « Mes factures ». */
+export function FactureDossier() {
+  return (
+    <DocumentFacture
+      numero="FAC-2026-0102"
+      fil={[{ libelle: 'Factures', vers: '/client/factures' }]}
+      date="2026-11-20T10:00:00"
+      etat="Payée"
+      ton="succes"
+      client={'Awa Mbaye\n+221 77 410 33 90\nPlateau, Dakar'}
+      origine={['Dossier', 'HH-2026-0036\nRéparation de téléphones']}
+      paiement={'Réglé le 20 novembre 2026'}
+      lignes={[
+        {
+          nom: 'Réparation de téléphone',
+          detail: 'Remplacement bloc écran complet, pièce et main-d’œuvre',
+          qte: 1,
+          prix: '28 000',
+          total: '28 000',
+        },
+      ]}
+      sommes={[]}
+      total={['Total TTC', '28 000 FCFA']}
+    />
+  )
+}
+
+type Props = {
+  numero: string
+  fil: { libelle: string; vers?: string }[]
+  date: string
+  etat: string
+  ton: Ton
+  client: string
+  origine: [string, string]
+  paiement: string
+  lignes: { nom: string; detail: string; qte: number; prix: string; total: string }[]
+  sommes: [string, string][]
+  total: [string, string]
+}
+
+function DocumentFacture({ numero, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
+  const courriel = `mailto:?subject=${encodeURIComponent(`Facture ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
+    `Facture ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
+  )}`
+  return (
+    <Page serre>
+      <EnTetePage
+        fil={[{ libelle: 'Mon Espace', vers: '/client/espace' }, ...fil, { libelle: 'Facture' }]}
+        titre={`Facture ${numero}`}
+        actions={
+          <>
+            <Bouton variante="contour" taille="large" onClick={() => print()}>
+              Imprimer
+            </Bouton>
+            <a className={styles.courriel} href={courriel}>
+              Envoyer par e-mail
+            </a>
+            <Bouton taille="large" onClick={() => print()}>
+              Télécharger le PDF
+            </Bouton>
+          </>
+        }
+      />
+      <Carte className={styles.facture}>
+        <div className={styles.factureHaut}>
+          <div>
+            <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="" />
+            <b>Hud Hud Business Services</b>
+            <p>{contact.adresse}</p>
+            <p>
+              {contact.telephone} · {contact.courriel}
+            </p>
+            <p>NINEA : 008 547 132 1 · RCCM : SN-DKR-2025-A-0932</p>
+          </div>
+          <div>
+            <p className={styles.surtitre}>Facture</p>
+            <p className={styles.numero}>{numero}</p>
+            <p>Émise le {dateLongue(date)}</p>
+            <Badge ton={ton}>{etat}</Badge>
+          </div>
+        </div>
+        <hr />
+        <dl className={styles.parties}>
+          <div>
+            <dt>Facturé à</dt>
+            <dd>{client}</dd>
+          </div>
+          <div>
+            <dt>{origine[0]}</dt>
+            <dd>{origine[1]}</dd>
+          </div>
+          <div>
+            <dt>Paiement</dt>
+            <dd>{paiement}</dd>
+          </div>
+        </dl>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>Désignation</th>
+              <th>Qté</th>
+              <th>Prix unitaire</th>
+              <th>Total (FCFA)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lignes.map((x) => (
+              <tr key={x.nom}>
+                <td>
+                  <b>{x.nom}</b>
+                  <p>{x.detail}</p>
+                </td>
+                <td>{x.qte}</td>
+                <td>{x.prix}</td>
+                <td>
+                  <b>{x.total}</b>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className={styles.sommes}>
+          {sommes.map(([nom, valeur]) => (
+            <p key={nom} className={styles.somme}>
+              {nom} <b>{valeur}</b>
+            </p>
+          ))}
+          <p className={styles.sommeTotal}>
+            {total[0]} <strong>{total[1]}</strong>
+          </p>
+        </div>
+        <hr />
+        <p className={styles.mention}>
+          Merci de votre confiance. Garantie écrite sur chaque produit : conditions détaillées dans les conditions générales de
+          vente. Une question sur cette facture ? Écrivez-nous sur WhatsApp au {contact.whatsapp}.
+        </p>
+      </Carte>
+    </Page>
+  )
+}

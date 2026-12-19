@@ -1,151 +1,145 @@
-import { ArrowLeft, ArrowRight, ShoppingCart } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
-import { useNotifier } from '../../components/Notifications'
-import { Carte, Champ, Encart, EnTetePage, EtapesCommande, EtatVide, Page } from '../../components/ui'
+import { ArrowLeft, ArrowRight, MessageCircle, ShoppingCart } from 'lucide-react'
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
+import { Carte, Champ, EnTetePage, EtapesCommande, EtatVide, Page } from '../../components/ui'
 import { fcfa } from '../../donnees/format'
-import {
-  articlesDuPanier,
-  changerQuantite,
-  modifierLivraison,
-  retirer,
-  useMagasin,
-} from '../../donnees/magasin'
+import { articlesDuPanier, changerQuantite, modifierLivraison, retirer, sousTotal, useMagasin } from '../../donnees/magasin'
 import { trouverProduit } from '../../donnees/produits'
+import { contact } from '../../mise-en-page/contact'
 import { Quantite } from '../boutique/Quantite'
 import styles from './commande.module.css'
-import { Recapitulatif } from './Recapitulatif'
 
-/** Étape 1/4 du tunnel de commande : Panier. */
+/** Figma : « Client Panier » (1325:170011, mobile 1325:198665). */
 export function Panier() {
   const { panier, livraison } = useMagasin()
-  const notifier = useNotifier()
-  const naviguer = useNavigate()
-  const [codePromo, setCodePromo] = useState('')
-  const [infoPromo, setInfoPromo] = useState<string | null>(null)
-
-  const lignes = panier
-    .map((l) => ({ ...l, produit: trouverProduit(l.id) }))
-    .filter((l): l is { id: string; qte: number; produit: NonNullable<typeof l.produit> } => Boolean(l.produit))
+  const [promo, setPromo] = useState('')
+  const [erreurPromo, setErreurPromo] = useState('')
   const articles = articlesDuPanier(panier)
-  const installation = livraison.mode === 'installation'
-
-  function appliquerPromo(e: FormEvent) {
-    e.preventDefault()
-    if (!codePromo.trim()) {
-      setInfoPromo('Saisissez un code promotionnel avant de valider.')
-      return
-    }
-    setInfoPromo('Les codes promotionnels ne sont pas encore actifs en démonstration.')
-  }
+  const nombre = panier.reduce((s, l) => s + l.qte, 0)
+  const total = sousTotal(articles)
+  const message = [
+    'Bonjour Hud Hud, je souhaite commander :',
+    ...articles.map((a) => `- ${a.qte} × ${a.nom} : ${fcfa(a.prix * a.qte)}`),
+    `Total : ${fcfa(total)}`,
+  ].join('\n')
 
   return (
-    <Page>
-      <EnTetePage
-        fil={[
-          { libelle: 'Matériel', vers: '/client/materiel' },
-          { libelle: 'Panier' },
-        ]}
-        titre="Votre panier"
-      >
-        Vérifiez vos équipements avant de choisir la livraison et le moyen de paiement.
+    <Page serre>
+      <EnTetePage fil={[{ libelle: 'Matériel', vers: '/client/materiel' }, { libelle: 'Panier' }]} titre="Votre panier">
+        {nombre > 0
+          ? `${nombre} article${nombre > 1 ? 's' : ''}. Vérifiez vos produits avant de choisir la livraison ou le retrait.`
+          : 'Aucun article pour le moment.'}
       </EnTetePage>
-
       <EtapesCommande courante={1} />
 
-      {lignes.length === 0 ? (
-        <Carte>
-          <EtatVide
-            icone={ShoppingCart}
-            titre="Votre panier est vide"
-            action={
-              <Bouton variante="primaire" taille="large" to="/client/materiel">
-                Parcourir le matériel
-                <ArrowRight size={16} aria-hidden="true" />
-              </Bouton>
-            }
-          >
-            Ajoutez un équipement neuf ou reconditionné garanti pour lancer votre commande.
-          </EtatVide>
-        </Carte>
+      {nombre === 0 ? (
+        <EtatVide
+          icone={ShoppingCart}
+          titre="Votre panier est vide"
+          action={
+            <Bouton variante="marine" to="/client/materiel">
+              Voir le matériel
+            </Bouton>
+          }
+        >
+          Ajoutez un équipement neuf ou reconditionné pour générer votre commande.
+        </EtatVide>
       ) : (
         <div className={styles.colonnes}>
           <div className={styles.principal}>
-            <Carte>
-              {lignes.map(({ id, qte, produit }) => (
-                <article key={id} className={styles.article}>
-                  <img src={produit.photos[0]} alt={produit.nomCourt} />
+            {panier.map(({ id, qte }) => {
+              const p = trouverProduit(id)!
+              return (
+                <Carte key={id} className={styles.article}>
+                  <img src={p.photos[0]} alt="" />
                   <div className={styles.articleTexte}>
                     <h2>
-                      <Link to={`/client/materiel/${id}`}>{produit.nomCourt}</Link>
+                      <Link to={`/client/materiel/${id}`}>{p.nomCourt}</Link>
                     </h2>
                     <p>
-                      {produit.etat} · Garantie {produit.garantie}
+                      {p.detailCourt}
+                      {p.etat === 'Neuf' && ' · Neuf'}
                     </p>
-                    <p>{produit.detailCourt}</p>
                   </div>
-                  <strong>{fcfa(produit.prix * qte)}</strong>
                   <div className={styles.articleActions}>
-                    <Quantite
-                      valeur={qte}
-                      max={produit.stock}
-                      nom={produit.nomCourt}
-                      onChange={(n) => changerQuantite(id, n)}
-                    />
-                    <button
-                      type="button"
-                      className={styles.retirer}
-                      onClick={() => {
-                        retirer(id)
-                        notifier('Retiré du panier', produit.nomCourt, 'info')
-                      }}
-                    >
+                    <Quantite valeur={qte} max={p.stock} nom={p.nomCourt} onChange={(n) => changerQuantite(id, n)} />
+                    <button type="button" className={styles.retirer} aria-label={`Retirer ${p.nomCourt}`} onClick={() => retirer(id)}>
                       Retirer
                     </button>
                   </div>
-                </article>
-              ))}
-            </Carte>
-
+                  <strong>{fcfa(p.prix * qte)}</strong>
+                </Carte>
+              )
+            })}
             <Carte>
-              <form className={styles.promo} onSubmit={appliquerPromo}>
+              <form
+                className={styles.promo}
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  setErreurPromo(promo.trim() ? 'Ce code promo n’est pas valable.' : 'Saisissez un code promo.')
+                }}
+              >
                 <Champ
-                  label="Code promotionnel (optionnel)"
-                  placeholder="Ex. HUDHUD10"
-                  value={codePromo}
+                  label="Code promo"
+                  placeholder="Saisissez votre code"
+                  value={promo}
+                  erreur={erreurPromo}
                   onChange={(e) => {
-                    setCodePromo(e.target.value)
-                    setInfoPromo(null)
+                    setPromo(e.target.value)
+                    setErreurPromo('')
                   }}
                 />
                 <Bouton type="submit" variante="contour" taille="large">
                   Appliquer
                 </Bouton>
               </form>
-              {infoPromo && <Encart ton="info">{infoPromo}</Encart>}
             </Carte>
-
             <Link to="/client/materiel" className={styles.retour}>
               <ArrowLeft size={16} aria-hidden="true" />
               Continuer mes achats
             </Link>
           </div>
 
-          <Recapitulatif articles={articles} mode={livraison.mode} compact>
+          <aside className={`${styles.recap} ${styles.recapPanier}`}>
+            <h2>Récapitulatif</h2>
+            <ul className={styles.compact}>
+              <li>
+                <span>
+                  Sous-total ({nombre} article{nombre > 1 && 's'})
+                </span>
+                <b>{fcfa(total)}</b>
+              </li>
+              <li>
+                <span>Livraison</span>
+                <span>Calculée à l’étape suivante</span>
+              </li>
+            </ul>
             <label className={styles.installation}>
               <input
                 type="checkbox"
-                checked={installation}
+                checked={livraison.mode === 'installation'}
                 onChange={(e) => modifierLivraison({ mode: e.target.checked ? 'installation' : 'domicile' })}
               />
-              <span>Souhaiter la livraison avec installation sur site (tarif confirmé par la coordination)</span>
+              Ajouter l’installation par un technicien Hud Hud (tarif confirmé avant intervention)
             </label>
-            <Bouton taille="large" onClick={() => naviguer('/client/commande/livraison')}>
+            <p className={styles.total}>
+              Total TTC <strong>{fcfa(total)}</strong>
+            </p>
+            <Bouton taille="large" to="/client/commande/livraison">
               Passer à la livraison
               <ArrowRight size={16} aria-hidden="true" />
             </Bouton>
-          </Recapitulatif>
+            <BoutonExterne href={`${contact.whatsappLien}?text=${encodeURIComponent(message)}`}>
+              <MessageCircle size={16} aria-hidden="true" />
+              Commander par WhatsApp
+            </BoutonExterne>
+            <ul className={styles.garanties}>
+              <li>✓ Garantie écrite sur chaque produit</li>
+              <li>✓ Paiement à la livraison ou en boutique possible</li>
+              <li>✓ Assistance WhatsApp 7 j/7</li>
+            </ul>
+          </aside>
         </div>
       )}
     </Page>

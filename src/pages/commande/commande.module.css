@@ -861,3 +861,52 @@
     font: var(--texte-h2);
   }
 }
+
+.statut {
+  margin-top: 8px;
+}
+
+.actionsCote {
+  gap: 10px;
+}
+
+.courriel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-bouton);
+}
+
+.courriel:hover {
+  border-color: var(--action-orange);
+}
+
+.somme,
+.sommeTotal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.somme b {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.sommeTotal strong {
+  color: var(--texte-orange);
+}
+
+.mention {
+  font: 400 13px/19px var(--police-corps);
+}
+
+.mobile {
+  align-self: start;
+}
