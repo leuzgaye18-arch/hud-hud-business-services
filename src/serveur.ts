@@ -1,3 +1,6 @@
+import type { Dossier } from './donnees/dossiers'
+import { fcfa } from './donnees/format'
+import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -10,14 +13,21 @@ export class ErreurEnvoi extends Error {}
 
 const messages: Record<string, string> = {
   trop_de_demandes: 'Vous avez déjà envoyé 5 demandes aujourd’hui avec ce numéro.',
+  trop_de_commandes: 'Vous avez atteint la limite de 10 commandes aujourd’hui avec ce numéro.',
+  trop_de_candidatures: 'Vous avez déjà déposé 3 candidatures aujourd’hui avec ce numéro.',
+  stock_insuffisant: 'Un article de votre panier n’a plus assez de stock disponible.',
+}
+
+async function client() {
+  // Chargé seulement à l'appel, pour ne pas alourdir l'ouverture du site.
+  const { createClient } = await import('@supabase/supabase-js')
+  return createClient(url, cle)
 }
 
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
 export async function envoyerDemande({ appareil, zone, numero, detail, photo }: Demande) {
   const image = await reduire(photo!)
-  // Chargé seulement à l'envoi, pour ne pas alourdir l'ouverture du site.
-  const { createClient } = await import('@supabase/supabase-js')
-  const supabase = createClient(url, cle)
+  const supabase = await client()
 
   const nom = `${crypto.randomUUID()}.jpg`
   const depot = await supabase.storage
@@ -31,6 +41,109 @@ export async function envoyerDemande({ appareil, zone, numero, detail, photo }: 
     p_telephone: numero,
     p_detail: detail,
     p_photo: nom,
+  })
+  if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
+  return data as string
+}
+
+type DossierServeur = {
+  code: string
+  statut: 'recue' | 'affectee' | 'en_cours' | 'terminee' | 'annulee'
+  zone: string
+  creneau: string
+  service: string
+  appareil: string
+  estimation_min: number
+  estimation_max: number
+  montant_confirme: number | null
+  journal: { date: string; etape: number; texte: string }[]
+  note: number | null
+}
+
+/** Consulte un dossier réel par son code public sans exposer le numéro du client. */
+export async function consulterDossier(code: string): Promise<{ dossier: Dossier; note: number | null } | null> {
+  if (!serveurActif) return null
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('consulter_dossier', { p_code: code })
+  if (error || !data) return null
+  const d = data as DossierServeur
+  const mapping: Record<DossierServeur['statut'], { statut: Dossier['statut']; badge: string; etape: Dossier['etape'] }> = {
+    recue: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
+    affectee: { statut: 'attente', badge: 'Affectée', etape: 2 },
+    en_cours: { statut: 'cours', badge: 'En cours', etape: 3 },
+    terminee: { statut: 'termine', badge: 'Terminée', etape: 4 },
+    annulee: { statut: 'attente', badge: 'Annulée', etape: 1 },
+  }
+  const m = mapping[d.statut]
+  const estimation = `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`
+  return {
+    dossier: {
+      code: d.code,
+      statut: m.statut,
+      badge: m.badge,
+      lieu: `${d.zone} · ${d.creneau}`,
+      objet: `${d.service} · ${d.appareil}`,
+      devis: estimation,
+      confirme: d.montant_confirme !== null ? fcfa(d.montant_confirme) : undefined,
+      etape: m.etape,
+      resume: `${d.zone} · Estimation ${estimation}`,
+      journal: d.journal,
+    },
+    note: d.note,
+  }
+}
+
+/** Enregistre la note d'un dossier terminé côté serveur. */
+export async function noterDossierServeur(code: string, note: number, commentaire = '') {
+  if (!serveurActif) return
+  const supabase = await client()
+  const { error } = await supabase.rpc('noter_dossier', {
+    p_code: code,
+    p_note: note,
+    p_commentaire: commentaire,
+  })
+  if (error) throw error
+}
+
+/** Enregistre une commande boutique côté serveur (prix et stock vérifiés en base). */
+export async function creerCommandeServeur(
+  livraison: Livraison,
+  moyen: Moyen,
+  articles: { id: string; qte: number }[],
+) {
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('creer_commande', {
+    p_nom: livraison.nom,
+    p_telephone: livraison.telephone,
+    p_mode: livraison.mode,
+    p_zone: livraison.zone,
+    p_adresse: livraison.adresse,
+    p_creneau: livraison.creneau,
+    p_note: livraison.note,
+    p_moyen: moyen,
+    p_articles: articles,
+  })
+  if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
+  return data as { numero: string; facture: string; recu: string; total_ttc: number }
+}
+
+/** Enregistre une candidature prestataire côté serveur. */
+export async function deposerCandidatureServeur(candidature: {
+  nom: string
+  telephone: string
+  experience: string
+  specialites: string[]
+  zones: string[]
+  presentation: string
+}) {
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('deposer_candidature', {
+    p_nom: candidature.nom,
+    p_telephone: candidature.telephone,
+    p_experience: candidature.experience,
+    p_specialites: candidature.specialites,
+    p_zones: candidature.zones,
+    p_presentation: candidature.presentation,
   })
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
   return data as string

@@ -1,11 +1,12 @@
 import { FileText, Printer, Search, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, EnTetePage, Etoiles, Page } from '../../components/ui'
 import { dossiers, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
+import { consulterDossier, noterDossierServeur, serveurActif } from '../../serveur'
 import styles from './Suivi.module.css'
 
 const etapes = [
@@ -20,7 +21,42 @@ export function Suivi() {
   const { code = '' } = useParams()
   const naviguer = useNavigate()
   const demande = code.toUpperCase()
-  const dossier = dossiers.find((d) => d.code === demande)
+  const dossierDemo = dossiers.find((d) => d.code === demande)
+  const [dossierServeur, setDossierServeur] = useState<Dossier | null>(null)
+  const [chargement, setChargement] = useState(false)
+  const [verifie, setVerifie] = useState('')
+
+  useEffect(() => {
+    if (!demande || dossierDemo || !serveurActif) {
+      setDossierServeur(null)
+      setChargement(false)
+      setVerifie(demande)
+      return
+    }
+    let actif = true
+    setChargement(true)
+    consulterDossier(demande)
+      .then((res) => {
+        if (!actif) return
+        setDossierServeur(res?.dossier ?? null)
+        if (res?.note) noter(demande, res.note)
+      })
+      .catch(() => {
+        if (actif) setDossierServeur(null)
+      })
+      .finally(() => {
+        if (!actif) return
+        setChargement(false)
+        setVerifie(demande)
+      })
+    return () => {
+      actif = false
+    }
+  }, [demande, dossierDemo])
+
+  const dossier = dossierDemo ?? dossierServeur
+  const estServeur = !dossierDemo && Boolean(dossierServeur)
+  const introuvable = demande !== '' && !chargement && verifie === demande && !dossier
 
   function chercher(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -36,14 +72,14 @@ export function Suivi() {
 
       <Carte className={styles.recherche}>
         <form onSubmit={chercher} key={demande}>
-          <div className={`${styles.champ} ${demande && !dossier ? styles.invalide : ''}`}>
+          <div className={`${styles.champ} ${introuvable ? styles.invalide : ''}`}>
             <Search size={16} aria-hidden="true" />
             <input
               name="code"
               aria-label="Code de suivi"
               placeholder="HH-2026-0000"
               defaultValue={demande}
-              aria-invalid={demande !== '' && !dossier}
+              aria-invalid={introuvable}
               aria-describedby="suivi-erreur"
             />
           </div>
@@ -51,7 +87,10 @@ export function Suivi() {
             Consulter le dossier
           </Bouton>
         </form>
-        {demande && !dossier && (
+        {chargement && (
+          <p role="status">Recherche du dossier {demande}…</p>
+        )}
+        {introuvable && (
           <p id="suivi-erreur" role="alert" className={styles.erreur}>
             Aucun dossier avec ce numéro. Vérifiez le code sur votre reçu (format HH-2026-0000).
           </p>
@@ -71,14 +110,14 @@ export function Suivi() {
         </div>
       </Carte>
 
-      {dossier && <Detail dossier={dossier} />}
+      {dossier && <Detail dossier={dossier} estServeur={estServeur} />}
     </Page>
   )
 }
 
 const tonDe = { attente: 'succes', cours: 'orange', termine: 'succes' } as const
 
-function Detail({ dossier }: { dossier: Dossier }) {
+function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
   const nouveau = dossier.etape === 1
   return (
     <>
@@ -175,16 +214,25 @@ function Detail({ dossier }: { dossier: Dossier }) {
               ))}
             </dl>
           </Carte>
-          <Evaluation dossier={dossier} />
+          <Evaluation dossier={dossier} estServeur={estServeur} />
         </div>
       )}
     </>
   )
 }
 
-function Evaluation({ dossier }: { dossier: Dossier }) {
+function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
   const note = useMagasin().avis[dossier.code]
   const [survol, setSurvol] = useState(0)
+
+  function enregistrer(n: number) {
+    noter(dossier.code, n)
+    if (estServeur) {
+      noterDossierServeur(dossier.code, n).catch(() => {
+        // Note déjà enregistrée localement pour ce navigateur.
+      })
+    }
+  }
 
   if (note)
     return (
@@ -211,7 +259,7 @@ function Evaluation({ dossier }: { dossier: Dossier }) {
                 onMouseEnter={() => setSurvol(n)}
                 onFocus={() => setSurvol(n)}
                 onBlur={() => setSurvol(0)}
-                onClick={() => noter(dossier.code, n)}
+                onClick={() => enregistrer(n)}
               >
                 <Star size={16} className={n <= (survol || 5) ? styles.pleine : styles.vide} />
               </button>
