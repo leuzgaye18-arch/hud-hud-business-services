@@ -57,6 +57,24 @@
   text-align: center;
 }
 
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: var(--rayon-champ);
+  background: light-dark(#fff7f0, #2a1b12);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.code strong {
+  color: var(--texte-orange);
+  font: 700 22px/28px var(--police-titre);
+}
+
 .suite {
   padding-top: 8px;
   font: 400 13px/19px var(--police-corps);
@@ -252,6 +270,21 @@
 
   .intro {
     text-align: left;
+  }
+
+  .code {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 20px;
+    border: 2px solid var(--bordure-defaut);
+    border-radius: var(--rayon-puce);
+    background: var(--fond-page);
+    color: var(--texte-discret);
+  }
+
+  .code strong {
+    font: var(--texte-h2);
   }
 
   .suite {

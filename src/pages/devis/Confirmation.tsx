@@ -14,6 +14,7 @@ import succes36 from '../../assets/icones/succes-36.svg'
 import telephone from '../../assets/icones/telephone.svg'
 import { ImageTheme } from '../../theme/ImageTheme'
 import styles from './Confirmation.module.css'
+import { contact } from '../../mise-en-page/contact'
 import { useDevis } from './Devis'
 import { Etapes } from './Etapes'
 import { lienDemande } from './messageWhatsapp'
@@ -38,17 +39,27 @@ const suite = [
 
 /**
  * Figma : « Client Confirmation de demande de devis » (1325:169440, mobile 1325:197551).
- * Sans serveur, ni code de suivi ni QR : ils reviendront avec l'enregistrement des demandes.
+ * Sans serveur, pas de code de suivi : le client envoie lui-même sa demande sur WhatsApp.
+ * Le QR et « Suivre mon dossier » reviendront avec la page de suivi.
  */
 export function Confirmation() {
   const { demande } = useDevis()
   const appareil = demande.appareil!
+  const lienWhatsapp = demande.code
+    ? `${contact.whatsappLien}?text=${encodeURIComponent(
+        `Bonjour, je souhaite recevoir mon code de suivi ${demande.code}.`,
+      )}`
+    : lienDemande(demande)
 
   return (
     <div className={styles.page}>
       <header>
         <h1>Demande de devis & prise de rendez-vous</h1>
-        <p>Dernière étape : envoyez votre demande sur WhatsApp.</p>
+        <p>
+          {demande.code
+            ? 'Étape terminée : votre demande est enregistrée.'
+            : 'Dernière étape : envoyez votre demande sur WhatsApp.'}
+        </p>
       </header>
 
       <Etapes courante={4} demande={demande} />
@@ -60,12 +71,21 @@ export function Confirmation() {
               <img src={succes22} alt="" className={styles.bureau} />
               <img src={succes36} alt="" className={styles.mobile} />
             </span>
-            <h2>Votre demande est prête</h2>
+            <h2>
+              {demande.code ? 'Votre demande a bien été envoyée' : 'Votre demande est prête'}
+            </h2>
           </div>
           <p className={styles.intro}>
-            Dans WhatsApp, ajoutez la photo de votre appareil et appuyez sur Envoyer. Notre équipe
-            vous répond ensuite pour confirmer le créneau d’intervention.
+            {demande.code
+              ? 'Notre équipe analyse votre demande et vous contacte sur WhatsApp ou par appel pour confirmer le créneau d’intervention.'
+              : 'Dans WhatsApp, ajoutez la photo de votre appareil et appuyez sur Envoyer. Notre équipe vous répond ensuite pour confirmer le créneau d’intervention.'}
           </p>
+          {demande.code && (
+            <div className={styles.code}>
+              <p>Code de suivi</p>
+              <strong>{demande.code}</strong>
+            </div>
+          )}
           <div className={styles.suite}>
             <h3>Prochaines étapes</h3>
             <ol>
@@ -83,9 +103,9 @@ export function Confirmation() {
             </ol>
           </div>
           <div className={styles.actions}>
-            <a href={lienDemande(demande)} target="_blank" rel="noreferrer" className={styles.whatsapp}>
+            <a href={lienWhatsapp} target="_blank" rel="noreferrer" className={styles.whatsapp}>
               <img src={bulle} alt="" className={styles.mobile} />
-              Ouvrir WhatsApp
+              {demande.code ? 'Recevoir le code sur WhatsApp' : 'Ouvrir WhatsApp'}
               <img src={flecheMarine} alt="" className={styles.bureau} />
             </a>
             <Link to="/client">Retour à l’accueil</Link>

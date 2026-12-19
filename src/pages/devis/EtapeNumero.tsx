@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import fleche from '../../assets/icones/fleche-marine-16.svg'
 import { zones } from '../../mise-en-page/zones'
+import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
 import { ChoixImage } from './ChoixImage'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
@@ -17,6 +18,8 @@ export function EtapeNumero() {
   const [saisie, setSaisie] = useState(demande.numero ?? '')
   const [erreur, setErreur] = useState('')
   const [erreurZone, setErreurZone] = useState(false)
+  const [envoiEnCours, setEnvoiEnCours] = useState(false)
+  const [echec, setEchec] = useState('')
   const [imageRefusee, setImageRefusee] = useState(false)
   const [detailOuvert, setDetailOuvert] = useState(demande.detail !== '')
 
@@ -28,8 +31,9 @@ export function EtapeNumero() {
     onRefus: () => setImageRefusee(true),
   }
 
-  function envoyer(e: FormEvent) {
+  async function envoyer(e: FormEvent) {
     e.preventDefault()
+    if (envoiEnCours) return
     const resultat = lireNumero(saisie)
     const numeroRefuse = 'erreur' in resultat
     setErreur(numeroRefuse ? resultat.erreur : '')
@@ -38,11 +42,26 @@ export function EtapeNumero() {
       document.getElementById(demande.zone ? 'numero' : 'zone')?.focus()
       return
     }
-    // Pas encore de serveur : la demande part par WhatsApp, que le client envoie lui-même.
-    const complete = { ...demande, numero: resultat.numero }
+    const complete = { ...demande, numero: resultat.numero, code: undefined }
     modifier(complete)
-    window.open(lienDemande(complete), '_blank', 'noopener')
-    naviguer('/client/devis/confirmation')
+    if (!serveurActif) {
+      window.open(lienDemande(complete), '_blank', 'noopener')
+      naviguer('/client/devis/confirmation')
+      return
+    }
+    setEchec('')
+    setEnvoiEnCours(true)
+    try {
+      modifier({ code: await envoyerDemande(complete) })
+      naviguer('/client/devis/confirmation')
+    } catch (cause) {
+      setEchec(
+        cause instanceof ErreurEnvoi
+          ? cause.message
+          : 'La demande n’est pas partie. Vérifiez votre connexion et réessayez.',
+      )
+      setEnvoiEnCours(false)
+    }
   }
 
   return (
@@ -76,8 +95,9 @@ export function EtapeNumero() {
 
       <h2>Indiquez votre zone et votre numéro pour envoyer la demande</h2>
       <p>
-        WhatsApp s’ouvre avec votre demande déjà écrite : ajoutez votre photo, puis envoyez le
-        message.
+        {serveurActif
+          ? 'Vous recevez immédiatement votre code de suivi et votre estimation.'
+          : 'WhatsApp s’ouvre avec votre demande déjà écrite : ajoutez votre photo, puis envoyez le message.'}
       </p>
 
       <div className={styles.saisie}>
@@ -131,11 +151,24 @@ export function EtapeNumero() {
             </p>
           )}
         </div>
-        <button type="submit" className={styles.envoyer}>
-          Envoyer sur WhatsApp
+        <button type="submit" className={styles.envoyer} disabled={envoiEnCours}>
+          {envoiEnCours
+            ? 'Envoi en cours…'
+            : serveurActif
+              ? 'Envoyer ma demande'
+              : 'Envoyer sur WhatsApp'}
           <img src={fleche} alt="" />
         </button>
       </div>
+
+      {echec && (
+        <p role="alert" className={styles.erreur}>
+          {echec}{' '}
+          <a href={lienDemande(demande)} target="_blank" rel="noreferrer">
+            Envoyer plutôt par WhatsApp
+          </a>
+        </p>
+      )}
 
       <hr />
 

@@ -208,6 +208,16 @@
   font: var(--texte-bouton);
 }
 
+.envoyer:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.champ .erreur a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .envoyer:hover {
   background: var(--action-orange-survol);
 }

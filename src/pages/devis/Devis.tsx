@@ -5,7 +5,8 @@ import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
 
-export type Demande = { appareil?: Appareil; photo?: File; detail: string; zone?: string; numero?: string }
+/** code : rendu par le serveur, absent quand la demande part par WhatsApp. */
+export type Demande = { appareil?: Appareil; photo?: File; detail: string; zone?: string; numero?: string; code?: string }
 
 type Contexte = {
   demande: Demande
