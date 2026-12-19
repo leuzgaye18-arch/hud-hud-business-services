@@ -22,6 +22,8 @@ const DUREE = 15_000
 export function Banniere() {
   const [active, setActive] = useState(0)
   const [pause, setPause] = useState(false)
+  // Les photos suivantes attendent la première, pour ne pas ralentir l'ouverture du site.
+  const [premiereChargee, setPremiereChargee] = useState(false)
 
   useEffect(() => {
     if (pause || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -77,8 +79,18 @@ export function Banniere() {
       <div className={styles.photos}>
         {diapos.map((d, i) => (
           <picture key={d.surtitre} className={etat(i)}>
-            <source media="(min-width: 1104px)" srcSet={d.photo} />
-            <img src={d.photoMobile} alt="" />
+            {(i === 0 || premiereChargee) && (
+              <>
+                <source media="(min-width: 1104px)" srcSet={d.photo} />
+                <img
+                  src={d.photoMobile}
+                  alt=""
+                  fetchPriority={i === 0 ? 'high' : 'low'}
+                  onLoad={() => setPremiereChargee(true)}
+                  onError={() => setPremiereChargee(true)}
+                />
+              </>
+            )}
           </picture>
         ))}
         <img src={traitMobile} alt="" className={styles.traitMobile} />
