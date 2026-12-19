@@ -4,7 +4,7 @@ import styles from './Recapitulatif.module.css'
 
 const garanties = [
   'Aucune création de compte obligatoire.',
-  'Suivi immédiat en 4 étapes grâce au code QR généré automatiquement.',
+  'Réponse sur WhatsApp du lundi au samedi, de 9 h à 22 h.',
   'Garantie écrite Hud Hud : 3 mois pièces & main-d’œuvre.',
 ]
 
@@ -31,7 +31,7 @@ export function Recapitulatif({ appareil }: { appareil?: Appareil }) {
         </p>
         <p>
           {appareil
-            ? 'Inclut le déplacement sur Plateau. Tarif final confirmé avant réparation.'
+            ? 'Tarif final confirmé avant réparation.'
             : 'Choisissez votre appareil pour voir l’estimation.'}
         </p>
       </div>

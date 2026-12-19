@@ -5,7 +5,7 @@ import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
 
-export type Demande = { appareil?: Appareil; photo?: File; detail: string; numero?: string }
+export type Demande = { appareil?: Appareil; photo?: File; detail: string; zone?: string; numero?: string }
 
 type Contexte = {
   demande: Demande
@@ -43,7 +43,7 @@ export function Devis() {
   if (etape && !demande.appareil) return <Navigate to="/client/devis" replace />
   if ((etape === 'numero' || etape === 'confirmation') && !demande.photo)
     return <Navigate to="/client/devis/photo" replace />
-  if (etape === 'confirmation' && !demande.numero)
+  if (etape === 'confirmation' && !(demande.numero && demande.zone))
     return <Navigate to="/client/devis/numero" replace />
 
   if (etape === 'confirmation') return <Outlet context={contexte} />
@@ -53,7 +53,8 @@ export function Devis() {
       <header className={styles.entete}>
         <h1>Demande de devis & prise de rendez-vous</h1>
         <p>
-          3 étapes simples : choisissez votre appareil, ajoutez sa photo, puis laissez votre numéro.
+          3 étapes simples : choisissez votre appareil, ajoutez sa photo, puis laissez votre zone et
+          votre numéro.
         </p>
       </header>
       <Etapes courante={etape === 'photo' ? 2 : etape === 'numero' ? 3 : 1} demande={demande} />

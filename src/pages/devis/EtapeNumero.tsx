@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import fleche from '../../assets/icones/fleche-marine-16.svg'
+import { zones } from '../../mise-en-page/zones'
 import { ChoixImage } from './ChoixImage'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
+import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
+
+const AUTRE_ZONE = 'Autre quartier'
 
 /** Figma : « Client Devis Numéro … » (1325:169404) et son erreur (1325:194591). */
 export function EtapeNumero() {
@@ -12,6 +16,7 @@ export function EtapeNumero() {
   const naviguer = useNavigate()
   const [saisie, setSaisie] = useState(demande.numero ?? '')
   const [erreur, setErreur] = useState('')
+  const [erreurZone, setErreurZone] = useState(false)
   const [imageRefusee, setImageRefusee] = useState(false)
   const [detailOuvert, setDetailOuvert] = useState(demande.detail !== '')
 
@@ -26,13 +31,17 @@ export function EtapeNumero() {
   function envoyer(e: FormEvent) {
     e.preventDefault()
     const resultat = lireNumero(saisie)
-    if ('erreur' in resultat) {
-      setErreur(resultat.erreur)
-      document.getElementById('numero')?.focus()
+    const numeroRefuse = 'erreur' in resultat
+    setErreur(numeroRefuse ? resultat.erreur : '')
+    setErreurZone(!demande.zone)
+    if (numeroRefuse || !demande.zone) {
+      document.getElementById(demande.zone ? 'numero' : 'zone')?.focus()
       return
     }
-    // Pas encore de serveur : la demande n'est transmise nulle part.
-    modifier({ numero: resultat.numero })
+    // Pas encore de serveur : la demande part par WhatsApp, que le client envoie lui-même.
+    const complete = { ...demande, numero: resultat.numero }
+    modifier(complete)
+    window.open(lienDemande(complete), '_blank', 'noopener')
     naviguer('/client/devis/confirmation')
   }
 
@@ -65,8 +74,39 @@ export function EtapeNumero() {
         </div>
       </div>
 
-      <h2>Indiquez votre numéro de téléphone pour envoyer la demande</h2>
-      <p>Vous recevez immédiatement votre code de suivi, votre code QR et votre estimation.</p>
+      <h2>Indiquez votre zone et votre numéro pour envoyer la demande</h2>
+      <p>
+        WhatsApp s’ouvre avec votre demande déjà écrite : ajoutez votre photo, puis envoyez le
+        message.
+      </p>
+
+      <div className={styles.saisie}>
+        <label htmlFor="zone">Zone d’intervention *</label>
+        <select
+          id="zone"
+          required
+          value={demande.zone ?? ''}
+          aria-invalid={erreurZone}
+          aria-describedby={erreurZone ? 'zone-erreur' : undefined}
+          onChange={(e) => {
+            modifier({ zone: e.target.value })
+            setErreurZone(false)
+            if (e.target.value === AUTRE_ZONE) setDetailOuvert(true)
+          }}
+        >
+          <option value="" disabled>
+            Choisissez votre zone
+          </option>
+          {[...zones, AUTRE_ZONE].map((zone) => (
+            <option key={zone}>{zone}</option>
+          ))}
+        </select>
+        {erreurZone && (
+          <p id="zone-erreur" role="alert" className={styles.erreur}>
+            Choisissez votre zone d’intervention.
+          </p>
+        )}
+      </div>
 
       <div className={styles.envoi}>
         <div className={styles.saisie}>
@@ -92,7 +132,7 @@ export function EtapeNumero() {
           )}
         </div>
         <button type="submit" className={styles.envoyer}>
-          Envoyer ma demande
+          Envoyer sur WhatsApp
           <img src={fleche} alt="" />
         </button>
       </div>

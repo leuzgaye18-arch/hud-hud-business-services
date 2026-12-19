@@ -5,7 +5,7 @@ import styles from './Etapes.module.css'
 
 type Props = { courante: 1 | 2 | 3 | 4; demande: Demande }
 
-/** Les 3 étapes ; courante = 4 quand la demande est envoyée. */
+/** Les 3 étapes ; courante = 4 quand la demande est prête à partir sur WhatsApp. */
 export function Etapes({ courante, demande }: Props) {
   const terminee = courante === 4
   const etapes = [
@@ -16,12 +16,12 @@ export function Etapes({ courante, demande }: Props) {
     },
     {
       titre: 'Photo de l’appareil',
-      texte: terminee ? 'Image ajoutée' : courante > 2 ? 'Photo validée' : 'Prendre ou importer',
+      texte: terminee ? 'À joindre dans WhatsApp' : courante > 2 ? 'Photo validée' : 'Prendre ou importer',
       vers: '/client/devis/photo',
     },
     {
       titre: 'Votre numéro',
-      texte: terminee ? demande.numero : 'Pour recevoir le devis & envoyer',
+      texte: terminee ? demande.numero : 'Pour préparer l’envoi',
       vers: '',
     },
   ]

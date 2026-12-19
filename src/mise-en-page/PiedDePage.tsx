@@ -10,6 +10,7 @@ import tiktok from '../assets/icones/tiktok.svg'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
 import { contact } from './contact'
 import styles from './PiedDePage.module.css'
+import { zones } from './zones'
 
 const colonnes = [
   {
@@ -40,19 +41,6 @@ const colonnes = [
       ['Devenir prestataire', '/prestataire'],
     ],
   },
-]
-
-const zones = [
-  'Plateau',
-  'Mermoz - Sacré-Cœur',
-  'Almadies - Ngor',
-  'Ouakam',
-  'Yoff',
-  'Parcelles Assainies',
-  'Liberté 6 - Sicap',
-  'Pikine',
-  'Guédiawaye',
-  'Rufisque',
 ]
 
 const mentions = [

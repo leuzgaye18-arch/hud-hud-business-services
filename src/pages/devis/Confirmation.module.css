@@ -57,24 +57,6 @@
   text-align: center;
 }
 
-.code {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 12px;
-  padding: 12px 16px;
-  border: 1px solid var(--bordure-orange);
-  border-radius: var(--rayon-champ);
-  background: light-dark(#fff7f0, #2a1b12);
-  font: 400 13px/19px var(--police-corps);
-}
-
-.code strong {
-  color: var(--texte-orange);
-  font: 700 22px/28px var(--police-titre);
-}
-
 .suite {
   padding-top: 8px;
   font: 400 13px/19px var(--police-corps);
@@ -139,16 +121,6 @@
 
 .actions a:hover {
   border-color: var(--action-orange);
-}
-
-.actions .suivre {
-  border: 0;
-  background: var(--fond-marine);
-  color: var(--texte-sur-marine);
-}
-
-.actions .suivre:hover {
-  background: var(--fond-marine-survol);
 }
 
 .actions .whatsapp {
@@ -244,15 +216,6 @@
   font: 700 22px/28px var(--police-chiffres);
 }
 
-.recapitulatif figure {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  padding-top: 8px;
-}
-
 @media (min-width: 1104px) {
   .page {
     max-width: 1056px;
@@ -291,21 +254,6 @@
     text-align: left;
   }
 
-  .code {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 20px;
-    border: 2px solid var(--bordure-defaut);
-    border-radius: var(--rayon-puce);
-    background: var(--fond-page);
-    color: var(--texte-discret);
-  }
-
-  .code strong {
-    font: var(--texte-h2);
-  }
-
   .suite {
     padding-top: 0;
     font: var(--texte-legende);
@@ -340,19 +288,13 @@
     min-height: 40px;
   }
 
-  .actions .suivre {
+  .actions .whatsapp {
     background: var(--action-orange);
     color: var(--texte-sur-action);
   }
 
-  .actions .suivre:hover {
+  .actions .whatsapp:hover {
     background: var(--action-orange-survol);
-  }
-
-  .actions .whatsapp {
-    border: 1px solid var(--bordure-forte);
-    background: var(--fond-carte);
-    color: var(--texte-titre);
   }
 
   .bureau {

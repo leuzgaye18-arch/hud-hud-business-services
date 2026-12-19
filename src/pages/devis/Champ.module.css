@@ -153,6 +153,7 @@
 }
 
 .saisie input,
+.saisie select,
 .saisie textarea {
   width: 100%;
   border: 2px solid var(--action-orange);
@@ -162,9 +163,15 @@
   font: var(--texte-corps);
 }
 
-.saisie input {
+.saisie input,
+.saisie select {
   height: 46px;
   padding: 0 14px;
+}
+
+.champ > .saisie {
+  flex: none;
+  width: 100%;
 }
 
 .saisie textarea {
@@ -179,7 +186,7 @@
   opacity: 1;
 }
 
-.saisie input[aria-invalid='true'] {
+.saisie [aria-invalid='true'] {
   border-color: var(--bordure-erreur);
 }
 
