@@ -1,19 +1,21 @@
 import { CircleCheck, CircleX, MessageSquare, Pause, Phone, RotateCcw, Send, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { BadgeDispo, BadgePrestataire, PageConsole, Portrait, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, EtatVide, Filtres, Modale } from '../../components/ui'
-import { deciderPrestataire, envoyerMessage, experience, useConsole, type Prestataire } from '../../donnees/console'
-import { EnTeteAdmin } from './commun'
+import { deciderPrestataire, lienWhatsappVers, useAdmin } from '../../donnees/administration'
+import { envoyerMessage, experience, type Prestataire } from '../../donnees/console'
+import { serveurActif } from '../../serveur'
+import { EnTeteAdmin, useAction } from './commun'
 
 type Onglet = 'tous' | 'attente' | 'valide' | 'suspendu'
 
 /** Figma : « Admin Prestataires » (1325:171829), ses quatre onglets et ses états après décision. */
 export function Prestataires() {
-  const { prestataires } = useConsole()
+  const { prestataires } = useAdmin()
   const [params, setParams] = useSearchParams()
   const onglet = (['attente', 'valide', 'suspendu'].find((o) => o === params.get('liste')) ?? 'tous') as Onglet
   const de = (o: Onglet) => prestataires.filter((p) => o === 'tous' || p.statut === o)
@@ -68,7 +70,7 @@ export function Prestataires() {
           </div>
           <div id="detail" className={styles.detail}>
             <Profil key={choisi.id} p={choisi} />
-            {choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
+            {!serveurActif && choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
           </div>
         </div>
       )}
@@ -103,16 +105,15 @@ const decisions = {
 type Decision = keyof typeof decisions
 
 function Profil({ p }: { p: Prestataire }) {
-  const notifier = useNotifier()
+  const agir = useAction()
   const [decision, setDecision] = useState<Decision | null>(null)
   const [motif, setMotif] = useState('')
   const choix = decision && decisions[decision]
 
   const appliquer = (statut: Prestataire['statut'], texte: string) => {
-    deciderPrestataire(p, statut, motif.trim())
+    void agir(() => deciderPrestataire(p, statut, motif.trim()), 'Décision enregistrée', texte)
     setDecision(null)
     setMotif('')
-    notifier('Décision enregistrée', texte)
   }
 
   return (
@@ -143,6 +144,7 @@ function Profil({ p }: { p: Prestataire }) {
           <p className={styles.petit}>{p.justificatifs}</p>
         </div>
       </div>
+      {serveurActif && p.statut !== 'refuse' && p.telephone && <MissionsWhatsapp p={p} telephone={p.telephone} />}
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
           <>
@@ -202,8 +204,34 @@ function Profil({ p }: { p: Prestataire }) {
   )
 }
 
+/** Le prestataire n'a pas encore de compte : on le prévient sur WhatsApp. Le numéro du client n'est jamais écrit d'office. */
+function MissionsWhatsapp({ p, telephone }: { p: Prestataire; telephone: string }) {
+  const missions = useAdmin().dossiers.filter((d) => d.prestataire === p.id && d.statut === 'sollicite')
+  const prenom = p.nom.split(' ')[0]
+  return (
+    <div className={styles.groupe}>
+      {missions.map((d) => (
+        <BoutonExterne
+          key={d.code}
+          href={lienWhatsappVers(
+            telephone,
+            `Bonjour ${prenom}, Hud Hud vous propose une mission : ${d.service}, ${d.appareil}, ${d.zone} (dossier ${d.code}).${d.instructions ? ` Instructions : ${d.instructions}.` : ''} Pouvez-vous confirmer ?`,
+          )}
+        >
+          Proposer la mission {d.code}
+        </BoutonExterne>
+      ))}
+      {missions.length === 0 && (
+        <BoutonExterne href={lienWhatsappVers(telephone, `Bonjour ${prenom}, ici Hud Hud Business Services.`)}>
+          Écrire sur WhatsApp
+        </BoutonExterne>
+      )}
+    </div>
+  )
+}
+
 function MessagerieDirecte({ p }: { p: Prestataire }) {
-  const { messages } = useConsole()
+  const { messages } = useAdmin()
   const notifier = useNotifier()
   const [texte, setTexte] = useState('')
   const fil = messages.filter((m) => m.prestataire === p.id)

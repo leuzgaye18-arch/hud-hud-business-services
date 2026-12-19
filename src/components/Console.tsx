@@ -13,6 +13,8 @@ export type LienConsole = { vers: string; icone: LucideIcon; nom: string; texte?
 type Props = {
   accueil: string
   pied: [string, string]
+  /** Vrai quand les données viennent du serveur. */
+  reel?: boolean
   menu?: {
     marine?: boolean
     surtitre: string
@@ -26,7 +28,7 @@ type Props = {
 }
 
 /** Figma : cadre des sites Prestataire et Administration. Barre latérale sur ordinateur, menu plein écran sur mobile. */
-export function Console({ accueil, pied, menu, children }: Props) {
+export function Console({ accueil, pied, reel, menu, children }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
 
@@ -53,7 +55,7 @@ export function Console({ accueil, pied, menu, children }: Props) {
         <Link to={accueil} className={styles.logo}>
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />
         </Link>
-        <p className={styles.demo}>Démonstration · données fictives</p>
+        <p className={styles.demo}>{reel ? 'Données réelles · accès réservé' : 'Démonstration · données fictives'}</p>
         <BasculeTheme />
         {menu && (
           <button

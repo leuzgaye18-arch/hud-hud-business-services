@@ -1,26 +1,27 @@
 import { BellRing, Package } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, LigneTotal, Modale, type Jalon, type Ton } from '../../components/ui'
+import { lienWhatsappVers, majCommande, noterRelance, useAdmin } from '../../donnees/administration'
 import {
-  journaliser,
-  majCommande,
   statutsCommande,
   totalCommande,
-  useConsole,
   type CommandeConsole,
   type StatutCommande,
 } from '../../donnees/console'
 import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
+import { serveurActif } from '../../serveur'
 import { Tableau } from '../commande/Commandes'
 import { PageIntrouvable } from '../PageIntrouvable'
+import { useAction } from './commun'
 
 const cles = Object.keys(statutsCommande) as StatutCommande[]
-const aLaRemise = (c: CommandeConsole) => c.paiement === 'À la livraison'
+/** Le paiement mobile du site est encore simulé : sur une vraie commande, rien n'est encaissé avant la remise. */
+const aLaRemise = (c: CommandeConsole) => serveurActif || c.paiement === 'À la livraison'
 
 const etatFacture = (c: CommandeConsole): [string, Ton] =>
   c.statut === 'annulee' ? ['Annulée', 'neutre'] : aLaRemise(c) && c.statut !== 'livree' ? ['En attente', 'attente'] : ['Payée', 'succes']
@@ -33,7 +34,7 @@ const echeance = (c: CommandeConsole) => {
 
 /** Figma : « Admin Commandes » (1325:190744) et ses onglets. */
 export function CommandesAdmin() {
-  const { commandes } = useConsole()
+  const { commandes } = useAdmin()
   const [filtre, setFiltre] = useState<'toutes' | StatutCommande>('toutes')
   const visibles = commandes.filter((c) => filtre === 'toutes' || c.statut === filtre)
   const options = [
@@ -78,7 +79,7 @@ function jalonsDe(c: CommandeConsole): Jalon[] {
   const remise = aLaRemise(c)
   const recue: Jalon = {
     titre: 'Commande reçue',
-    texte: remise ? 'Paiement à la livraison choisi' : `Payée par ${c.paiement}`,
+    texte: c.paiement === 'À la livraison' ? 'Paiement à la livraison choisi' : remise ? `${c.paiement} choisi, pas encore encaissé` : `Payée par ${c.paiement}`,
     date: dateHeure(c.date),
     etat: 'fait',
   }
@@ -105,8 +106,9 @@ const suite: Partial<Record<StatutCommande, [StatutCommande, string]>> = {
 
 /** Figma : « Admin Détail commande » (1325:190809). */
 export function DetailCommandeAdmin() {
+  const agir = useAction()
   const { numero = '' } = useParams()
-  const c = useConsole().commandes.find((x) => x.numero === numero)
+  const c = useAdmin().commandes.find((x) => x.numero === numero)
   const notifier = useNotifier()
   if (!c) return <PageIntrouvable />
   const prochain = suite[c.statut]
@@ -153,9 +155,7 @@ export function DetailCommandeAdmin() {
                   taille="large"
                   onClick={() => {
                     const nom = statutsCommande[prochain[0]].nom
-                    majCommande(c.numero, { statut: prochain[0] })
-                    journaliser('MISE À JOUR COMMANDE', c.numero, `Nouveau statut : ${nom}.`)
-                    notifier('Action enregistrée', `${c.numero} : ${nom}.`)
+                    void agir(() => majCommande(c, prochain[0]), 'Action enregistrée', `${c.numero} : ${nom}.`)
                   }}
                 >
                   {prochain[1]}
@@ -164,13 +164,21 @@ export function DetailCommandeAdmin() {
               <Bouton to={`/admin/factures/${c.facture}`} variante="contour" taille="large">
                 Voir la facture
               </Bouton>
-              <Bouton
-                variante="succes"
-                taille="large"
-                onClick={() => notifier('Démonstration', `Numéro fictif ${c.telephone} : aucun message n’est envoyé.`, 'info')}
-              >
-                Écrire au client sur WhatsApp
-              </Bouton>
+              {serveurActif ? (
+                <BoutonExterne
+                  href={lienWhatsappVers(c.telephone, `Bonjour ${c.client}, ici Hud Hud Business Services au sujet de votre commande ${c.numero}.`)}
+                >
+                  Écrire au client sur WhatsApp
+                </BoutonExterne>
+              ) : (
+                <Bouton
+                  variante="succes"
+                  taille="large"
+                  onClick={() => notifier('Démonstration', `Numéro fictif ${c.telephone} : aucun message n’est envoyé.`, 'info')}
+                >
+                  Écrire au client sur WhatsApp
+                </Bouton>
+              )}
             </div>
           </Carte>
         </div>
@@ -182,14 +190,14 @@ export function DetailCommandeAdmin() {
 /** Figma : « Admin Détail facture » (1325:173424) et la modale de relance (1325:173480). */
 export function DetailFactureAdmin() {
   const { numero = '' } = useParams()
-  const c = useConsole().commandes.find((x) => x.facture === numero)
-  const notifier = useNotifier()
+  const c = useAdmin().commandes.find((x) => x.facture === numero)
   const [relance, setRelance] = useState(false)
+  const agir = useAction()
   if (!c) return <PageIntrouvable />
   const [etat, ton] = etatFacture(c)
   const due = etat === 'En attente'
   const jalons: Jalon[] = [
-    { titre: 'Facture émise', texte: 'Envoyée par WhatsApp au client', date: dateHeure(c.date), etat: 'fait' },
+    { titre: 'Facture émise', texte: serveurActif ? 'Créée avec la commande' : 'Envoyée par WhatsApp au client', date: dateHeure(c.date), etat: 'fait' },
     ...(etat === 'Annulée'
       ? [{ titre: 'Facture annulée', etat: 'cours' } as Jalon]
       : ([
@@ -270,10 +278,21 @@ export function DetailFactureAdmin() {
               </Bouton>
               <Bouton
                 onClick={() => {
-                  majCommande(c.numero, { relance: new Date().toISOString() })
-                  journaliser('RELANCE PAIEMENT', c.facture, `Rappel noté pour ${c.client}.`)
+                  if (serveurActif)
+                    window.open(
+                      lienWhatsappVers(
+                        c.telephone,
+                        `Bonjour ${c.client}, petit rappel de Hud Hud Business Services : la facture ${c.facture} de ${fcfa(totalCommande(c))} reste à régler. Merci.`,
+                      ),
+                      '_blank',
+                      'noopener',
+                    )
                   setRelance(false)
-                  notifier('Relance enregistrée', 'Démonstration : aucun message WhatsApp n’est envoyé.')
+                  void agir(
+                    () => noterRelance(c),
+                    'Relance enregistrée',
+                    serveurActif ? 'Envoyez le message préparé dans WhatsApp.' : 'Démonstration : aucun message WhatsApp n’est envoyé.',
+                  )
                 }}
               >
                 Envoyer la relance
@@ -282,7 +301,7 @@ export function DetailFactureAdmin() {
           }
         >
           <p>
-            Un rappel de paiement pour la facture {c.facture} sera envoyé par WhatsApp à {c.client} ({c.telephone}).
+            Un rappel de paiement pour la facture {c.facture} {serveurActif ? 'sera préparé dans WhatsApp pour' : 'sera envoyé par WhatsApp à'} {c.client} ({c.telephone}).
           </p>
         </Modale>
       )}

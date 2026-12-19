@@ -18,11 +18,22 @@ const messages: Record<string, string> = {
   stock_insuffisant: 'Un article de votre panier n’a plus assez de stock disponible.',
 }
 
+// Chargés seulement à l'appel, pour ne pas alourdir l'ouverture du site.
 async function client() {
-  // Chargé seulement à l'appel, pour ne pas alourdir l'ouverture du site.
   const { createClient } = await import('@supabase/supabase-js')
-  return createClient(url, cle)
+  return createClient(url, cle, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'hudhud-public' } })
 }
+
+let administration: ReturnType<typeof ouvrirAdministration> | undefined
+
+async function ouvrirAdministration() {
+  const { createClient } = await import('@supabase/supabase-js')
+  // sessionStorage : la session de l'équipe se ferme avec l'onglet.
+  return createClient(url, cle, { auth: { storage: sessionStorage, storageKey: 'hudhud-admin', detectSessionInUrl: false } })
+}
+
+/** Client unique de l'administration : il garde la session ouverte. */
+export const clientAdmin = () => (administration ??= ouvrirAdministration())
 
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
 export async function envoyerDemande({ appareil, zone, numero, detail, photo }: Demande) {
@@ -48,7 +59,7 @@ export async function envoyerDemande({ appareil, zone, numero, detail, photo }: 
 
 type DossierServeur = {
   code: string
-  statut: 'recue' | 'affectee' | 'en_cours' | 'terminee' | 'annulee'
+  statut: 'recue' | 'attente' | 'sollicite' | 'affectee' | 'diagnostic' | 'en_cours' | 'suspendue' | 'terminee' | 'annulee'
   zone: string
   creneau: string
   service: string
@@ -69,8 +80,12 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
   const d = data as DossierServeur
   const mapping: Record<DossierServeur['statut'], { statut: Dossier['statut']; badge: string; etape: Dossier['etape'] }> = {
     recue: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
+    attente: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
+    sollicite: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
     affectee: { statut: 'attente', badge: 'Affectée', etape: 2 },
+    diagnostic: { statut: 'cours', badge: 'Diagnostic', etape: 2 },
     en_cours: { statut: 'cours', badge: 'En cours', etape: 3 },
+    suspendue: { statut: 'attente', badge: 'Suspendue', etape: 2 },
     terminee: { statut: 'termine', badge: 'Terminée', etape: 4 },
     annulee: { statut: 'attente', badge: 'Annulée', etape: 1 },
   }

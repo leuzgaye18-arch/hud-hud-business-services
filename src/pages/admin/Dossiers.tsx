@@ -1,28 +1,31 @@
 import { CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, type Jalon } from '../../components/ui'
-import { majDossier, statutsDossier, useConsole, type DossierConsole, type StatutDossier } from '../../donnees/console'
+import { lienWhatsappVers, majDossier, useAdmin } from '../../donnees/administration'
+import { statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
-import { EnTeteAdmin } from './commun'
+import { serveurActif } from '../../serveur'
+import { EnTeteAdmin, PhotoDemande, useAction } from './commun'
 
 const cles = Object.keys(statutsDossier) as StatutDossier[]
-const sansPrestataire: StatutDossier[] = ['nouvelle', 'attente', 'annulee']
+/** Sur une vraie demande, l'équipe peut aussi intervenir elle-même : seul « sollicité » exige un prestataire. */
+const sansPrestataire: StatutDossier[] = serveurActif ? cles.filter((c) => c !== 'sollicite') : ['nouvelle', 'attente', 'annulee']
 const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const useNomDe = () => {
-  const { prestataires } = useConsole()
+  const { prestataires } = useAdmin()
   return (id?: string) => prestataires.find((p) => p.id === id)
 }
 
 /** Figma : « Admin Supervision dossiers » (1325:171699) et ses dix filtres. */
 export function Dossiers() {
-  const { dossiers } = useConsole()
+  const { dossiers } = useAdmin()
   const prestataire = useNomDe()
   const [params, setParams] = useSearchParams()
   const [recherche, setRecherche] = useState('')
@@ -31,7 +34,7 @@ export function Dossiers() {
   const visibles = dossiers.filter(
     (d) =>
       (filtre === 'toutes' || d.statut === filtre) &&
-      mots.every((m) => sansAccent(`${d.code} ${d.client} ${d.zone} ${d.service} ${d.appareil}`).includes(m)),
+      mots.every((m) => sansAccent(`${d.code} ${d.client} ${d.telephone} ${d.telephone.replace(/\s/g, '')} ${d.zone} ${d.service} ${d.appareil}`).includes(m)),
   )
   const choisi = visibles.find((d) => d.code === params.get('dossier')) ?? visibles[0]
 
@@ -102,19 +105,18 @@ export function Dossiers() {
 }
 
 function Fiche({ d }: { d: DossierConsole }) {
-  const notifier = useNotifier()
+  const agir = useAction()
   const p = useNomDe()(d.prestataire)
   const [statut, setStatut] = useState(d.statut)
   const [prix, setPrix] = useState(d.tarif ? String(d.tarif) : '')
   const [erreur, setErreur] = useState('')
   const enregistrer = (changement: Partial<DossierConsole>, texte: string) => {
-    majDossier(d.code, changement, texte)
-    notifier('Action enregistrée', texte)
+    void agir(() => majDossier(d.code, changement, texte), 'Action enregistrée', texte)
   }
 
   function fixerPrix() {
     const montant = Number(prix.replace(/\D/g, ''))
-    if (!montant) return setErreur('Saisissez un montant en FCFA.')
+    if (!montant || montant > 100_000_000) return setErreur('Saisissez un montant en FCFA.')
     enregistrer({ tarif: montant }, `Tarif confirmé : ${fcfa(montant)}.`)
   }
 
@@ -131,7 +133,8 @@ function Fiche({ d }: { d: DossierConsole }) {
               {d.service} · {d.appareil}
             </h2>
             <p className={styles.petit}>
-              Client : {d.client} ({d.telephone}) · {d.zone} ({d.adresse})
+              Client : {d.client} ({d.telephone}) · {d.zone}
+              {d.adresse && ` (${d.adresse})`}
             </p>
           </div>
         </div>
@@ -150,6 +153,7 @@ function Fiche({ d }: { d: DossierConsole }) {
           <div className={styles.gris}>
             <p>Description & Devis</p>
             <p>{d.description}</p>
+            {d.photo && <PhotoDemande nom={d.photo} />}
             <p className={styles.orange}>{d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}</p>
           </div>
           <div className={styles.gris}>
@@ -162,7 +166,7 @@ function Fiche({ d }: { d: DossierConsole }) {
                 <BadgeDispo dispo={p.dispo} />
               </>
             ) : (
-              <p>En attente de sélection par le Super Administrateur.</p>
+              <p>{serveurActif ? 'Aucun prestataire affecté.' : 'En attente de sélection par le Super Administrateur.'}</p>
             )}
           </div>
         </div>
@@ -221,18 +225,20 @@ function Fiche({ d }: { d: DossierConsole }) {
               {d.publicationBloquee ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
               {d.publicationBloquee ? 'Rétablir la publication' : 'Bloquer publication client'}
             </Bouton>
-            <Bouton
-              variante="contour"
-              onClick={() =>
-                enregistrer(
-                  { telephoneAutorise: !d.telephoneAutorise },
-                  d.telephoneAutorise ? 'Téléphone du client masqué au prestataire.' : 'Téléphone du client visible par le prestataire.',
-                )
-              }
-            >
-              <Phone size={14} aria-hidden="true" />
-              {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
-            </Bouton>
+            {!serveurActif && (
+              <Bouton
+                variante="contour"
+                onClick={() =>
+                  enregistrer(
+                    { telephoneAutorise: !d.telephoneAutorise },
+                    d.telephoneAutorise ? 'Téléphone du client masqué au prestataire.' : 'Téléphone du client visible par le prestataire.',
+                  )
+                }
+              >
+                <Phone size={14} aria-hidden="true" />
+                {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
+              </Bouton>
+            )}
             <Bouton
               variante="succes"
               disabled={d.statut !== 'terminee' || d.restitue}
@@ -261,7 +267,7 @@ function Fiche({ d }: { d: DossierConsole }) {
 /** Figma : « Admin Détail mission » (1325:190679). */
 export function DetailMissionAdmin() {
   const { code = '' } = useParams()
-  const { dossiers } = useConsole()
+  const { dossiers } = useAdmin()
   const naviguer = useNavigate()
   const notifier = useNotifier()
   const trouver = useNomDe()
@@ -284,7 +290,7 @@ export function DetailMissionAdmin() {
     <PageConsole>
       <EnTetePage fil={[{ libelle: 'Supervision dossiers', vers: '/admin/dossiers' }, { libelle: d.code }]} titre={`Mission ${d.code}`}>
         <p>
-          {d.appareil}, {d.adresse} · {d.zone}
+          {[d.appareil, d.adresse].filter(Boolean).join(', ')} · {d.zone}
         </p>
         <BadgeDossier statut={d.statut} />
       </EnTetePage>
@@ -293,6 +299,19 @@ export function DetailMissionAdmin() {
           <Carte titre="Avancement de la mission">
             <Chronologie jalons={jalons} />
           </Carte>
+          {d.photo && (
+            <Carte titre="Photo et description du client">
+              <p>{d.description}</p>
+              <PhotoDemande nom={d.photo} />
+            </Carte>
+          )}
+          {d.avis && (
+            <Carte titre="Avis du client">
+              <p>
+                <b>{d.avis.note}/5</b> {d.avis.commentaire}
+              </p>
+            </Carte>
+          )}
           {d.rapportEnvoye && d.rapport && (
             <Carte titre="Rapport d’intervention">
               <p>{d.rapport.travaux}</p>
@@ -313,7 +332,7 @@ export function DetailMissionAdmin() {
               lignes={[
                 { nom: 'Nom', valeur: d.client },
                 { nom: 'Téléphone', valeur: d.telephone },
-                { nom: 'Adresse', valeur: `${d.adresse}, ${d.zone}` },
+                { nom: 'Adresse', valeur: [d.adresse, d.zone].filter(Boolean).join(', ') },
                 { nom: 'Créneau', valeur: d.creneau },
               ]}
             />
@@ -338,13 +357,21 @@ export function DetailMissionAdmin() {
                   {p ? 'Réaffecter la mission' : 'Affecter la mission'}
                 </Bouton>
               )}
-              <Bouton
-                variante="succes"
-                taille="large"
-                onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun message n’est envoyé.`, 'info')}
-              >
-                Écrire au client sur WhatsApp
-              </Bouton>
+              {serveurActif ? (
+                <BoutonExterne
+                  href={lienWhatsappVers(d.telephone, `Bonjour, ici Hud Hud Business Services au sujet de votre dossier ${d.code} (${d.appareil}).`)}
+                >
+                  Écrire au client sur WhatsApp
+                </BoutonExterne>
+              ) : (
+                <Bouton
+                  variante="succes"
+                  taille="large"
+                  onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun message n’est envoyé.`, 'info')}
+                >
+                  Écrire au client sur WhatsApp
+                </Bouton>
+              )}
               <Bouton variante="contour" taille="large" onClick={() => naviguer(`/admin/dossiers?dossier=${d.code}`)}>
                 Retour aux dossiers
               </Bouton>

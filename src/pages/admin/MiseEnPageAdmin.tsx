@@ -1,9 +1,14 @@
-import { Bell, FileCog, GitMerge, LayoutDashboard, ShieldCheck, UserCheck, Users, Wrench } from 'lucide-react'
+import { Bell, CloudOff, FileCog, GitMerge, LayoutDashboard, ShieldCheck, UserCheck, Users, Wrench } from 'lucide-react'
+import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import portrait from '../../assets/portraits/admin.webp'
+import { Bouton } from '../../components/Bouton'
+import { Chargement } from '../../components/Chargement'
 import { Console } from '../../components/Console'
 import styles from '../../components/espaces.module.css'
-import { ecrire, useConsole } from '../../donnees/console'
+import { EtatVide } from '../../components/ui'
+import { lireAlertes, quitter, useAdmin, verifierAcces } from '../../donnees/administration'
+import { serveurActif } from '../../serveur'
 import { useAlertes } from './commun'
 
 const liens = [
@@ -19,15 +24,40 @@ const liens = [
 /** Figma : cadre « Admin ». */
 export function MiseEnPageAdmin() {
   const { pathname } = useLocation()
-  const { adminConnecte } = useConsole()
+  const { adminConnecte, acces, nomAdmin } = useAdmin()
   const { alertes, nonLues } = useAlertes()
   const publique = ['/admin/connexion', '/admin/verification'].includes(pathname)
+
+  // Relit les demandes à l'ouverture, au retour sur l'onglet et chaque minute.
+  useEffect(() => {
+    if (!serveurActif) return
+    const relire = () => void (document.visibilityState === 'visible' && verifierAcces())
+    relire()
+    const minute = setInterval(relire, 60_000)
+    document.addEventListener('visibilitychange', relire)
+    return () => {
+      clearInterval(minute)
+      document.removeEventListener('visibilitychange', relire)
+    }
+  }, [])
+
+  if (acces === 'verification') return <Chargement />
+  if (acces === 'panne')
+    return (
+      <EtatVide icone={CloudOff} titre="Serveur injoignable">
+        Vérifiez votre connexion internet, puis réessayez.
+        <br />
+        <br />
+        <Bouton onClick={() => void verifierAcces()}>Réessayer</Bouton>
+      </EtatVide>
+    )
   if (!adminConnecte && !publique) return <Navigate to="/admin/connexion" state={{ vers: pathname }} replace />
 
   return (
     <Console
       accueil={adminConnecte ? '/admin' : '/client'}
       pied={['Console d’administration Hud Hud · Accès restreint', 'Chaque action est enregistrée au journal d’audit']}
+      reel={serveurActif}
       menu={
         publique
           ? undefined
@@ -44,7 +74,7 @@ export function MiseEnPageAdmin() {
                       Alertes ({nonLues.length})
                     </span>
                     {nonLues.length > 0 && (
-                      <button type="button" onClick={() => ecrire({ alertesLues: alertes.map((a) => a.id) })}>
+                      <button type="button" onClick={() => lireAlertes(alertes.map((a) => a.id))}>
                         Tout lire
                       </button>
                     )}
@@ -57,8 +87,8 @@ export function MiseEnPageAdmin() {
                   ))}
                 </div>
               ),
-              profil: { photo: portrait, nom: 'Super Administrateur', texte: 'Double authentification active' },
-              onQuitter: () => ecrire({ adminConnecte: false }),
+              profil: { photo: portrait, nom: nomAdmin || 'Super Administrateur', texte: serveurActif ? 'Session ouverte' : 'Double authentification active' },
+              onQuitter: () => void quitter(),
             }
       }
     >

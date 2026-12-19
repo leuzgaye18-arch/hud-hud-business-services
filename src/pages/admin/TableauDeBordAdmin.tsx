@@ -2,17 +2,25 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte } from '../../components/ui'
-import { useConsole } from '../../donnees/console'
+import { useAdmin } from '../../donnees/administration'
+import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin, useAlertes } from './commun'
 
-const semaines = [
+const semainesFictives: [string, number][] = [
   ['Sem. 45', 14],
   ['Sem. 46', 19],
   ['Sem. 47', 17],
   ['Sem. 48', 24],
   ['Actuelle', 24],
-] as const
+]
+
+/** Demandes reçues sur les cinq dernières périodes de sept jours. */
+const parSemaine = (dates: string[]): [string, number][] =>
+  [4, 3, 2, 1, 0].map((n) => [
+    n === 0 ? '7 derniers j' : `Il y a ${n} sem.`,
+    dates.filter((d) => Math.floor((Date.now() - Date.parse(d)) / 604_800_000) === n).length,
+  ])
 
 const compter = (valeurs: string[]) => {
   const total = new Map<string, number>()
@@ -22,11 +30,13 @@ const compter = (valeurs: string[]) => {
 
 /** Figma : « Admin Tableau de bord » (1325:171634) et ses variantes après décision. */
 export function TableauDeBordAdmin() {
-  const { dossiers, prestataires } = useConsole()
+  const { dossiers, prestataires } = useAdmin()
   const { alertes } = useAlertes()
   const attente = dossiers.filter((d) => d.statut === 'attente' || d.statut === 'nouvelle').length
   const candidats = prestataires.filter((p) => p.statut === 'attente').length
   const valides = prestataires.filter((p) => p.statut === 'valide')
+  const semaines = serveurActif ? parSemaine(dossiers.map((d) => d.creeLe!)) : semainesFictives
+  const haut = Math.max(24, ...semaines.map(([, n]) => n))
   const stats = [
     ['Demandes clients', dossiers.length],
     ['En attente affectation', attente, 'orange'],
@@ -68,12 +78,12 @@ export function TableauDeBordAdmin() {
       </div>
       <div className={styles.duo}>
         <Carte>
-          <h2 className={styles.fort}>Volume et évolution des interventions par période</h2>
+          <h2 className={styles.fort}>{serveurActif ? 'Demandes reçues par semaine' : 'Volume et évolution des interventions par période'}</h2>
           <ul className={styles.barres}>
             {semaines.map(([nom, n]) => (
               <li key={nom}>
                 <b>{n}</b>
-                <i style={{ height: n * 4.6 }} aria-hidden="true" />
+                <i style={{ height: (n / haut) * 110 }} aria-hidden="true" />
                 {nom}
               </li>
             ))}

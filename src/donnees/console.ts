@@ -83,6 +83,10 @@ export type DossierConsole = {
   telephoneAutorise?: boolean
   publicationBloquee?: boolean
   restitue?: boolean
+  /** Seulement pour une vraie demande. */
+  creeLe?: string
+  photo?: string
+  avis?: { note: number; commentaire: string }
   historique: Evenement[]
 }
 

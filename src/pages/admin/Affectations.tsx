@@ -4,17 +4,18 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, EtatVide, Liste } from '../../components/ui'
-import { affecter, pertinence, statutsDossier, useConsole, type DossierConsole } from '../../donnees/console'
-import { EnTeteAdmin } from './commun'
+import { affecter, useAdmin } from '../../donnees/administration'
+import { pertinence, statutsDossier, type DossierConsole } from '../../donnees/console'
+import { serveurActif } from '../../serveur'
+import { EnTeteAdmin, useAction } from './commun'
 
 const ouvert = (d: DossierConsole) => d.statut !== 'terminee' && d.statut !== 'annulee'
 const montantMini = (d: DossierConsole) => d.tarif ?? Number(d.estimation.split('FCFA')[0].replace(/\D/g, ''))
 
 /** Figma : « Admin Affectation missions » (1325:171768). */
 export function Affectations() {
-  const { dossiers } = useConsole()
+  const { dossiers } = useAdmin()
   const [params, setParams] = useSearchParams()
   const ouverts = dossiers.filter(ouvert)
   const d = ouverts.find((x) => x.code === params.get('dossier')) ?? ouverts.find((x) => !x.prestataire) ?? ouverts[0]
@@ -34,11 +35,12 @@ export function Affectations() {
 }
 
 function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierConsole[]; choisir: (code: string) => void }) {
-  const { prestataires, dossiers } = useConsole()
-  const notifier = useNotifier()
+  const { prestataires, dossiers } = useAdmin()
+  const agir = useAction()
   const naviguer = useNavigate()
   const [instructions, setInstructions] = useState(d.instructions ?? '')
-  const [tarif, setTarif] = useState(String(montantMini(d) || ''))
+  const [tarif, setTarif] = useState(String((serveurActif ? d.tarif : montantMini(d)) || ''))
+  const montant = Number(tarif.replace(/\D/g, '')) || undefined
   const classes = prestataires
     .filter((p) => p.statut === 'valide')
     .map((p) => ({ p, ...pertinence(d, p, dossiers) }))
@@ -65,7 +67,7 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
             value={instructions}
             onChange={(e) => setInstructions(e.target.value)}
           />
-          <Champ label="Tarif confirmé (FCFA)" inputMode="numeric" value={tarif} onChange={(e) => setTarif(e.target.value)} />
+          <Champ label="Tarif confirmé (FCFA)" inputMode="numeric" placeholder="Vide si le prix n’est pas encore fixé" value={tarif} onChange={(e) => setTarif(e.target.value)} />
         </div>
       </Carte>
       <Carte>
@@ -81,6 +83,11 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
         </div>
       </Carte>
       <h2 className={styles.fort}>Comparatif des prestataires validés (classés par pertinence)</h2>
+      {classes.length === 0 && (
+        <EtatVide icone={CircleCheck} titre="Aucun prestataire validé">
+          Validez d’abord une candidature dans « Prestataires ».
+        </EtatVide>
+      )}
       <ul className={styles.comparatif}>
         {classes.map(({ p, score, raisons, charge }) => {
           const deja = d.prestataire === p.id
@@ -106,10 +113,13 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
                 variante="marine"
                 disabled={deja}
                 aria-label={deja ? undefined : `Affecter cette mission à ${p.nom}`}
-                onClick={() => {
-                  affecter(d, p, instructions.trim(), Number(tarif.replace(/\D/g, '')) || undefined)
-                  notifier('Mission affectée', `${d.code} a été transmise à ${p.nom}.`)
-                  naviguer(`/admin/dossiers?dossier=${d.code}`)
+                onClick={async () => {
+                  const fait = await agir(
+                    () => affecter(d, p, instructions.trim(), montant),
+                    'Mission affectée',
+                    serveurActif ? `${d.code} : prévenez maintenant ${p.nom} sur WhatsApp.` : `${d.code} a été transmise à ${p.nom}.`,
+                  )
+                  if (fait) naviguer(serveurActif ? `/admin/prestataires?profil=${p.id}` : `/admin/dossiers?dossier=${d.code}`)
                 }}
               >
                 {deja ? 'Déjà affectée' : 'Affecter cette mission'}

@@ -4,14 +4,26 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Carte, Champ, Encart, Modale } from '../../components/ui'
+import { Carte, Champ, Encart, EtatVide, Modale } from '../../components/ui'
 import { ecrire, journaliser, useConsole, type Service } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import listes from '../commande/listes.module.css'
+import { serveurActif } from '../../serveur'
 import { EnTeteAdmin } from './commun'
 
 /** Figma : « Admin Catalogue services » (1325:171886) et la modale de suppression (1325:171951). */
-export function Catalogue() {
+export const Catalogue = () => (serveurActif ? <CatalogueAVenir /> : <CatalogueDemo />)
+
+const CatalogueAVenir = () => (
+  <PageConsole>
+    <EnTeteAdmin>Catalogue services</EnTeteAdmin>
+    <EtatVide icone={Pencil} titre="Pas encore modifiable ici">
+      Les services et leurs tarifs sont écrits dans le site. Leur modification depuis l’administration sera ajoutée plus tard.
+    </EtatVide>
+  </PageConsole>
+)
+
+function CatalogueDemo() {
   const { services } = useConsole()
   const notifier = useNotifier()
   const formulaire = useRef<HTMLFormElement>(null)

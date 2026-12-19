@@ -1,0 +1,346 @@
+import { useSyncExternalStore } from 'react'
+import { clientAdmin, serveurActif } from '../serveur'
+import * as demo from './console'
+import { dateHeure, fcfa } from './format'
+import type {
+  CommandeConsole,
+  DossierConsole,
+  EtatConsole,
+  Journal,
+  Prestataire,
+  StatutCommande,
+  StatutDossier,
+  StatutPrestataire,
+} from './console'
+
+/**
+ * Données de l'administration. Avec le serveur : les vraies demandes, réservées aux comptes autorisés.
+ * Sans serveur : la démonstration de console.ts. Les deux ne sont jamais mélangées.
+ */
+
+type Acces = 'verification' | 'ferme' | 'panne' | 'ouvert'
+type Etat = EtatConsole & { acces: Acces; nomAdmin: string }
+
+const vide: Etat = {
+  acces: 'verification',
+  nomAdmin: '',
+  prestataireConnecte: false,
+  adminConnecte: false,
+  alertesLues: [],
+  dossiers: [],
+  prestataires: [],
+  messages: [],
+  services: [],
+  commandes: [],
+  reclamations: [],
+  journal: [],
+  contenu: demo.contenuInitial,
+  horaires: [],
+}
+
+let etat = vide
+const abonnes = new Set<() => void>()
+
+function changer(changement: Partial<Etat>) {
+  etat = { ...etat, ...changement }
+  abonnes.forEach((f) => f())
+}
+
+export function useAdmin(): EtatConsole & Partial<Etat> {
+  const fictif = demo.useConsole()
+  const reel = useSyncExternalStore(
+    (f) => {
+      abonnes.add(f)
+      return () => abonnes.delete(f)
+    },
+    () => etat,
+  )
+  return serveurActif ? reel : fictif
+}
+
+/* ---------- Du serveur vers les écrans ---------- */
+
+const versStatut: Record<string, StatutDossier> = {
+  recue: 'nouvelle',
+  attente: 'attente',
+  sollicite: 'sollicite',
+  affectee: 'acceptee',
+  diagnostic: 'diagnostic',
+  en_cours: 'cours',
+  suspendue: 'suspendue',
+  terminee: 'terminee',
+  annulee: 'annulee',
+}
+const versPrestataire: Record<string, StatutPrestataire> = {
+  recue: 'attente',
+  en_etude: 'attente',
+  acceptee: 'valide',
+  refusee: 'refuse',
+  suspendue: 'suspendu',
+}
+const versCommande: Record<string, StatutCommande> = {
+  a_preparer: 'aPreparer',
+  preparation: 'preparation',
+  prete: 'prete',
+  livraison: 'prete',
+  livree: 'livree',
+  annulee: 'annulee',
+}
+const retour = <T extends string>(table: Record<string, T>, valeur: T) => Object.keys(table).find((c) => table[c] === valeur)!
+
+/** Métiers des candidatures qui ne portent pas le même nom que les services du devis. */
+const serviceDe: Record<string, string> = {
+  'Réparation téléphones': 'Réparation de téléphones',
+  'Installation réseau': 'Réseau et Wi-Fi',
+  'Domotique & sécurité': 'Domotique et sécurité',
+}
+
+type Reponse = {
+  nom: string
+  demandes: {
+    code: string
+    creee_le: string
+    service: string
+    appareil: string
+    zone: string
+    telephone: string
+    detail: string
+    photo: string
+    creneau: string | null
+    estimation_min: number
+    estimation_max: number
+    montant_confirme: number | null
+    statut: string
+    prestataire_id: string | null
+    instructions: string
+    publication_bloquee: boolean
+    restitue: boolean
+    note: number | null
+    commentaire: string | null
+  }[]
+  commandes: {
+    numero: string
+    facture: string
+    nom_client: string
+    telephone: string
+    mode_reception: string
+    zone: string
+    adresse: string
+    creneau: string
+    moyen_paiement: string
+    frais_livraison: number
+    statut: string
+    creee_le: string
+    relance_le: string | null
+    lignes: { nom: string; prix: number; quantite: number }[] | null
+  }[]
+  prestataires: {
+    id: string
+    nom: string
+    telephone: string
+    specialites: string[]
+    zones: string[]
+    presentation: string
+    statut: string
+    terminees: number
+    volume: number
+    note: number | null
+  }[]
+  journal: { cree_le: string; acteur: string; action: string; cible: string; details: string }[]
+}
+
+/** +221771234567 -> « +221 77 123 45 67 » */
+const numero = (t: string) => t.replace(/^(?:\+|00)?221(\d\d)(\d{3})(\d\d)(\d\d)$/, '+221 $1 $2 $3 $4')
+
+function traduire(r: Reponse) {
+  const noms = new Map(r.commandes.map((c) => [c.telephone, c.nom_client]))
+  const journal: Journal[] = r.journal.map(({ cree_le, ...j }) => ({ ...j, date: dateHeure(cree_le) }))
+
+  const dossiers: DossierConsole[] = r.demandes.map((d) => ({
+    code: d.code,
+    client: noms.get(d.telephone) ?? 'Nom non renseigné',
+    telephone: numero(d.telephone),
+    service: d.service,
+    appareil: d.appareil,
+    zone: d.zone,
+    adresse: '',
+    creneau: d.creneau ?? 'À confirmer',
+    description: d.detail || 'Le client n’a pas ajouté de précision.',
+    estimation: `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`,
+    tarif: d.montant_confirme ?? undefined,
+    instructions: d.instructions,
+    prestataire: d.prestataire_id ?? undefined,
+    statut: versStatut[d.statut],
+    taches: [],
+    publicationBloquee: d.publication_bloquee,
+    restitue: d.restitue,
+    creeLe: d.creee_le,
+    photo: d.photo,
+    avis: d.note ? { note: d.note, commentaire: d.commentaire ?? '' } : undefined,
+    historique: [
+      { date: dateHeure(d.creee_le), acteur: 'Client', texte: 'Demande envoyée depuis le site.' },
+      ...journal
+        .filter((j) => j.cible === d.code)
+        .map((j) => ({ date: j.date, acteur: j.acteur, texte: j.details }))
+        .reverse(),
+    ],
+  }))
+
+  const occupes = new Set(dossiers.filter((d) => d.statut === 'diagnostic' || d.statut === 'cours').map((d) => d.prestataire))
+  const prestataires: Prestataire[] = r.prestataires.map((p) => {
+    const statut = versPrestataire[p.statut]
+    return {
+      id: p.id,
+      nom: p.nom,
+      photo: '',
+      specialite: p.specialites[0],
+      services: p.specialites.map((s) => serviceDe[s] ?? s),
+      zone: p.zones[0],
+      zones: p.zones,
+      annees: 0,
+      statut,
+      // Déduite des missions : le prestataire n'a pas encore de compte pour l'indiquer lui-même.
+      dispo: statut === 'refuse' || statut === 'suspendu' ? 'indisponible' : occupes.has(p.id) ? 'intervention' : 'disponible',
+      telephone: numero(p.telephone),
+      competences: p.specialites.join(', '),
+      appareils: p.presentation,
+      justificatifs: 'Justificatifs à demander au prestataire.',
+      terminees: p.terminees,
+      note: Number(p.note ?? 0),
+      volume: fcfa(p.volume),
+    }
+  })
+
+  const commandes: CommandeConsole[] = r.commandes.map((c) => ({
+    numero: c.numero,
+    facture: c.facture,
+    client: c.nom_client,
+    telephone: numero(c.telephone),
+    adresse: c.mode_reception === 'retrait' ? 'Retrait en boutique' : [c.adresse, c.zone].filter(Boolean).join(', '),
+    date: c.creee_le,
+    lignes: [
+      ...(c.lignes ?? []).map((l): [string, number] => [`${l.quantite} × ${l.nom}`, l.prix * l.quantite]),
+      ...(c.frais_livraison ? [['Livraison', c.frais_livraison] as [string, number]] : []),
+    ],
+    paiement: c.moyen_paiement === 'remise' ? 'À la livraison' : c.moyen_paiement,
+    creneau: c.creneau,
+    statut: versCommande[c.statut],
+    relance: c.relance_le ?? undefined,
+  }))
+
+  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal }
+}
+
+/* ---------- Accès ---------- */
+
+const refuse = 'Ce compte n’a pas accès à l’administration.'
+let tour = 0
+
+/** Relit tout. Une réponse plus ancienne qu'une autre déjà demandée est ignorée. */
+async function charger() {
+  const moi = ++tour
+  const supabase = await clientAdmin()
+  const { data, error } = await supabase.rpc('admin_donnees')
+  if (error) throw error
+  if (moi === tour) changer({ ...traduire(data as Reponse), acces: 'ouvert', adminConnecte: true })
+}
+
+export async function verifierAcces() {
+  try {
+    const { data } = await (await clientAdmin()).auth.getSession()
+    if (!data.session) return changer({ ...vide, acces: 'ferme' })
+    await charger()
+  } catch (e) {
+    if ((e as Error).message === 'acces_refuse') await quitter()
+    // Une coupure pendant le travail garde l'écran en place ; la prochaine relecture rattrape le retard.
+    else if (etat.acces !== 'ouvert') changer({ acces: 'panne' })
+  }
+}
+
+/** Rend un message d'erreur, ou une chaîne vide quand l'accès est ouvert. */
+export async function connecterAdmin(email: string, password: string) {
+  try {
+    const { error } = await (await clientAdmin()).auth.signInWithPassword({ email, password })
+    if (error)
+      return error.code === 'invalid_credentials'
+        ? 'Courriel ou mot de passe incorrect.'
+        : error.status === 429
+          ? 'Trop d’essais. Patientez quelques minutes avant de recommencer.'
+          : 'Connexion impossible pour le moment. Vérifiez votre connexion et réessayez.'
+    await charger()
+    return ''
+  } catch (e) {
+    await quitter()
+    return (e as Error).message === 'acces_refuse' ? refuse : 'Connexion impossible pour le moment. Réessayez.'
+  }
+}
+
+export async function quitter() {
+  if (!serveurActif) return demo.ecrire({ adminConnecte: false })
+  tour++
+  changer({ ...vide, acces: 'ferme' })
+  await (await clientAdmin()).auth.signOut({ scope: 'local' })
+}
+
+/** Adresse de la photo, valable dix minutes. */
+export async function lienPhoto(nom: string) {
+  const { data } = await (await clientAdmin()).storage.from('photos-demandes').createSignedUrl(nom, 600)
+  return data?.signedUrl
+}
+
+/* ---------- Actions : chacune échoue avec une erreur si le serveur refuse ---------- */
+
+async function agir(fonction: string, valeurs: Record<string, unknown>) {
+  const { error } = await (await clientAdmin()).rpc(fonction, valeurs)
+  if (error) throw error
+  // L'action est enregistrée : une relecture ratée ne doit pas la faire passer pour un échec.
+  await verifierAcces()
+}
+
+export async function majDossier(code: string, ch: Partial<DossierConsole>, texte: string) {
+  if (!serveurActif) return demo.majDossier(code, ch, texte)
+  await agir('admin_maj_demande', {
+    p_code: code,
+    p_changement: {
+      statut: ch.statut && retour(versStatut, ch.statut),
+      montant: ch.tarif,
+      prestataire: 'prestataire' in ch ? (ch.prestataire ?? null) : undefined,
+      instructions: ch.instructions,
+      publication_bloquee: ch.publicationBloquee,
+      restitue: ch.restitue,
+    },
+    p_texte: texte,
+  })
+}
+
+export async function affecter(d: DossierConsole, p: Prestataire, instructions: string, tarif?: number) {
+  if (!serveurActif) return demo.affecter(d, p, instructions, tarif)
+  await majDossier(
+    d.code,
+    { prestataire: p.id, statut: 'sollicite', instructions, ...(tarif && { tarif }) },
+    `Mission proposée au prestataire ${p.nom}.`,
+  )
+}
+
+export async function deciderPrestataire(p: Prestataire, statut: StatutPrestataire, motif: string) {
+  if (!serveurActif) return demo.deciderPrestataire(p, statut, motif)
+  await agir('admin_decider_prestataire', { p_id: p.id, p_statut: retour(versPrestataire, statut), p_motif: motif })
+}
+
+export async function majCommande(c: CommandeConsole, statut: StatutCommande) {
+  if (serveurActif) return agir('admin_maj_commande', { p_numero: c.numero, p_statut: retour(versCommande, statut) })
+  demo.majCommande(c.numero, { statut })
+  demo.journaliser('MISE À JOUR COMMANDE', c.numero, `Nouveau statut : ${demo.statutsCommande[statut].nom}.`)
+}
+
+export async function noterRelance(c: CommandeConsole) {
+  if (serveurActif) return agir('admin_maj_commande', { p_numero: c.numero, p_relance: true })
+  demo.majCommande(c.numero, { relance: new Date().toISOString() })
+  demo.journaliser('RELANCE PAIEMENT', c.facture, `Rappel noté pour ${c.client}.`)
+}
+
+export const lireAlertes = (ids: string[]) => (serveurActif ? changer({ alertesLues: ids }) : demo.ecrire({ alertesLues: ids }))
+
+/** Ouvre WhatsApp vers une personne, message déjà rédigé. */
+export const lienWhatsappVers = (telephone: string, texte: string) =>
+  `https://wa.me/${telephone.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`

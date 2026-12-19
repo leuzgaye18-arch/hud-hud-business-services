@@ -1036,3 +1036,19 @@ tr > td.celluleLarge {
     white-space: normal;
   }
 }
+
+.photoDemande {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  color: var(--texte-courant);
+  font: 500 13px/20px var(--police-corps);
+  text-decoration: underline;
+}
+
+.photoDemande img {
+  display: block;
+  max-width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+}

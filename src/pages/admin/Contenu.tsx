@@ -5,8 +5,10 @@ import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, Encart } from '../../components/ui'
-import { contenuInitial, ecrire, journaliser, useConsole } from '../../donnees/console'
+import { useAdmin } from '../../donnees/administration'
+import { contenuInitial, ecrire, journaliser } from '../../donnees/console'
 import listes from '../commande/listes.module.css'
+import { serveurActif } from '../../serveur'
 import { EnTeteAdmin } from './commun'
 
 type Cle = keyof typeof contenuInitial
@@ -24,7 +26,7 @@ const champs: [Cle, string, boolean?][] = [
 
 /** Figma : « Admin Contenu & Journal » (1325:172110). */
 export function Contenu() {
-  const { contenu, journal } = useConsole()
+  const { contenu, journal } = useAdmin()
   const notifier = useNotifier()
 
   function publier(e: FormEvent<HTMLFormElement>) {
@@ -42,21 +44,25 @@ export function Contenu() {
   return (
     <PageConsole>
       <EnTeteAdmin>Contenu & Journal</EnTeteAdmin>
-      <Carte grandTitre titre="Gestion du contenu & identité Hud Hud">
-        <form className={styles.colonne} onSubmit={publier}>
-          <div className={styles.champs}>
-            {champs.map(([cle, nom, large]) => (
-              <Champ key={cle} label={nom} name={cle} defaultValue={contenu[cle]} large={large} />
-            ))}
-          </div>
-          <Encart ton="attente" rond={false}>
-            Démonstration : ces textes sont gardés dans ce navigateur et ne changent pas encore le site public.
-          </Encart>
-          <div className={styles.groupe}>
-            <Bouton type="submit">Publier les modifications</Bouton>
-          </div>
-        </form>
-      </Carte>
+      {serveurActif ? (
+        <Encart rond={false}>Les textes du site ne se modifient pas encore ici. Le journal ci-dessous est réel.</Encart>
+      ) : (
+        <Carte grandTitre titre="Gestion du contenu & identité Hud Hud">
+          <form className={styles.colonne} onSubmit={publier}>
+            <div className={styles.champs}>
+              {champs.map(([cle, nom, large]) => (
+                <Champ key={cle} label={nom} name={cle} defaultValue={contenu[cle]} large={large} />
+              ))}
+            </div>
+            <Encart ton="attente" rond={false}>
+              Démonstration : ces textes sont gardés dans ce navigateur et ne changent pas encore le site public.
+            </Encart>
+            <div className={styles.groupe}>
+              <Bouton type="submit">Publier les modifications</Bouton>
+            </div>
+          </form>
+        </Carte>
+      )}
       <Carte className={styles.carteTable}>
         <h2 className={`${styles.h3} ${styles.avecIcone}`}>
           <History size={16} aria-hidden="true" />
