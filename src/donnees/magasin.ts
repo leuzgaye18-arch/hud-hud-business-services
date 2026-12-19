@@ -156,6 +156,9 @@ export const noter = (code: string, note: number) => ecrire({ avis: { ...etat.av
 export const annulerCommande = (numero: string) =>
   ecrire({ commandes: etat.commandes.map((c) => (c.numero === numero ? { ...c, statut: 'annulee' as const } : c)) })
 
+export const changerStatutCommande = (numero: string, statut: Statut) =>
+  ecrire({ commandes: etat.commandes.map((c) => (c.numero === numero ? { ...c, statut } : c)) })
+
 export const articlesDuPanier = (panier: Etat['panier']) =>
   panier.filter((l) => trouverProduit(l.id)).map((l) => article(l.id, l.qte))
 

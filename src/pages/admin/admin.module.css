@@ -1,0 +1,367 @@
+/* ---------- Mise en page Admin ---------- */
+
+.entete {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+}
+
+.barre {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: var(--hauteur-entete);
+  padding: 0 17px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.marque img {
+  width: 104px;
+  height: 40px;
+}
+
+.badgeEspace {
+  display: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--fond-marine);
+  color: #ffffff;
+  font: 700 11px/14px var(--police-corps);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.navigation {
+  display: none;
+}
+
+.controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.boutonMenu {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--rayon-champ);
+  background: var(--fond-marine);
+  color: #ffffff;
+}
+
+.panneauMobile {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.lienMobile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 8px;
+  border-radius: var(--rayon-champ);
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.lienMobile:global(.active) {
+  background: var(--fond-orange-clair);
+  color: var(--texte-orange);
+}
+
+.contenu {
+  min-height: calc(100dvh - var(--hauteur-entete));
+}
+
+/* ---------- Profil & KPIs ---------- */
+
+.profil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.identite {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.identite img {
+  width: 56px;
+  height: 56px;
+  border: 2px solid var(--fond-marine);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.identite h2 {
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.identite p {
+  color: var(--texte-secondaire);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.stats {
+  display: grid;
+  gap: 14px;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.stat strong {
+  display: block;
+  color: var(--texte-titre);
+  font: 700 22px/28px var(--police-chiffres);
+}
+
+.stat span {
+  color: var(--texte-secondaire);
+  font: 400 13px/18px var(--police-corps);
+}
+
+/* ---------- Listes & cartes ---------- */
+
+.colonnes {
+  display: grid;
+  gap: 16px;
+}
+
+.liste {
+  display: grid;
+  gap: 12px;
+}
+
+.ligneHaut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.titreLigne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.titreLigne h2,
+.titreLigne h3 {
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.montant {
+  color: var(--texte-titre);
+  font: 700 18px/24px var(--police-chiffres);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  color: var(--texte-secondaire);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.controlesLigne {
+  display: grid;
+  gap: 12px;
+}
+
+/* ---------- Équipe techniciens ---------- */
+
+.tech {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+}
+
+.tech img {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.tech > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.tech strong {
+  display: block;
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.tech p {
+  color: var(--texte-secondaire);
+  font: 400 12px/17px var(--police-corps);
+}
+
+/* ---------- Catalogue ---------- */
+
+.produit {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.produit > img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+
+.stockActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 999px;
+  background: var(--fond-page);
+}
+
+.stockActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+}
+
+.stockActions output {
+  min-width: 28px;
+  color: var(--texte-titre);
+  font: 700 14px/1 var(--police-chiffres);
+  text-align: center;
+}
+
+/* ---------- Journal ---------- */
+
+.entree {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+}
+
+.entree p {
+  color: var(--texte-courant);
+  font: var(--texte-corps);
+}
+
+.entreeMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-discret);
+  font: 400 12px/16px var(--police-corps);
+}
+
+@media (min-width: 720px) {
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .controlesLigne {
+    grid-template-columns: 1fr 1fr auto;
+    align-items: end;
+  }
+
+  .produit {
+    grid-template-columns: 72px 1fr auto;
+  }
+}
+
+@media (min-width: 1104px) {
+  .barre {
+    padding: 0 max(24px, calc((100% - 1056px) / 2));
+  }
+
+  .badgeEspace {
+    display: inline-flex;
+  }
+
+  .navigation {
+    display: flex;
+    gap: 20px;
+  }
+
+  .lien {
+    color: var(--texte-secondaire);
+    font: 500 14px/20px var(--police-corps);
+  }
+
+  .lien:global(.active),
+  .lien:hover {
+    color: var(--texte-orange);
+  }
+
+  .boutonMenu {
+    display: none;
+  }
+
+  .stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .colonnes {
+    grid-template-columns: 1.3fr 0.7fr;
+    align-items: start;
+  }
+}

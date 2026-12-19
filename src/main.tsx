@@ -51,6 +51,16 @@ const Disponibilites = lazy(() =>
 )
 const Messagerie = lazy(() => import('./pages/prestataire/Messagerie').then((m) => ({ default: m.Messagerie })))
 const Candidature = lazy(() => import('./pages/prestataire/Candidature').then((m) => ({ default: m.Candidature })))
+const MiseEnPageAdmin = lazy(() =>
+  import('./pages/admin/MiseEnPageAdmin').then((m) => ({ default: m.MiseEnPageAdmin })),
+)
+const Supervision = lazy(() => import('./pages/admin/Supervision').then((m) => ({ default: m.Supervision })))
+const Affectations = lazy(() => import('./pages/admin/Affectations').then((m) => ({ default: m.Affectations })))
+const CatalogueAdmin = lazy(() =>
+  import('./pages/admin/CatalogueAdmin').then((m) => ({ default: m.CatalogueAdmin })),
+)
+const Facturation = lazy(() => import('./pages/admin/Facturation').then((m) => ({ default: m.Facturation })))
+const Journal = lazy(() => import('./pages/admin/Journal').then((m) => ({ default: m.Journal })))
 
 const charger = (element: ReactNode) => <Suspense fallback={null}>{element}</Suspense>
 
@@ -109,6 +119,18 @@ const routeur = createBrowserRouter([
           { path: 'disponibilites', element: charger(<Disponibilites />) },
           { path: 'messagerie', element: charger(<Messagerie />) },
           { path: 'candidature', element: charger(<Candidature />) },
+          { path: '*', element: <PageIntrouvable /> },
+        ],
+      },
+      {
+        path: '/admin',
+        element: charger(<MiseEnPageAdmin />),
+        children: [
+          { index: true, element: charger(<Supervision />) },
+          { path: 'affectations', element: charger(<Affectations />) },
+          { path: 'catalogue', element: charger(<CatalogueAdmin />) },
+          { path: 'facturation', element: charger(<Facturation />) },
+          { path: 'journal', element: charger(<Journal />) },
           { path: '*', element: <PageIntrouvable /> },
         ],
       },
