@@ -2,21 +2,17 @@ import { CarteSite } from '../components/CarteSite'
 import styles from './ChoixDuSite.module.css'
 import { sites } from './sites'
 
-/** Figma : « Départ Choix du site » (1454:108817). */
+/**
+ * Figma : « Départ Choix du site » (1454:108817), sans l’en-tête de prototype.
+ * L’administration a sa propre adresse, /admin, et n’est pas annoncée au public.
+ */
 export function ChoixDuSite() {
   return (
     <main className={styles.page}>
-      <header className={styles.entete}>
-        <p className={styles.etiquette}>PROTOTYPE · NAVIGATION DE TEST</p>
-        <h1 className={styles.titre}>Trois sites indépendants</h1>
-        <p className={styles.intro}>
-          Chaque site a sa propre adresse, sa propre connexion et sa propre navigation. Choisissez
-          le site à ouvrir.
-        </p>
-      </header>
+      <h1 className="visuellement-cache">Hud Hud Business Services</h1>
       <ul className={styles.sites}>
         {sites.map((site) => (
-          <li key={site.domaine}>
+          <li key={site.url}>
             <CarteSite {...site} />
           </li>
         ))}

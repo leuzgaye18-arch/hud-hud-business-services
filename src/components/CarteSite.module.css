@@ -10,11 +10,6 @@
   background: var(--fond-carte);
 }
 
-.domaine {
-  color: var(--texte-orange);
-  font: var(--texte-etiquette);
-}
-
 .nom {
   color: var(--texte-titre);
   font: var(--texte-h2);
