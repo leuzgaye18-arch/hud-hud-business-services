@@ -9,6 +9,7 @@ import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
+import { NoteDemo } from './NoteDemo'
 
 /** Figma : « Client Facture » (1325:170123) et ses variantes retrait, installation, à la remise. */
 export function FactureCommande() {
@@ -25,6 +26,7 @@ export function FactureCommande() {
   return (
     <DocumentFacture
       numero={c.facture}
+      demo={!c.transmise}
       fil={[{ libelle: 'Commandes', vers: '/client/commandes' }]}
       date={c.date}
       etat={etat}
@@ -86,6 +88,8 @@ export function FactureDossier() {
 
 type Props = {
   numero: string
+  /** Commande simulée : l'avertissement figure aussi sur la facture imprimée. */
+  demo?: boolean
   fil: { libelle: string; vers?: string }[]
   date: string
   etat: string
@@ -98,7 +102,7 @@ type Props = {
   total: [string, string]
 }
 
-function DocumentFacture({ numero, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
+function DocumentFacture({ numero, demo, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
   const courriel = `mailto:?subject=${encodeURIComponent(`Facture ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
     `Facture ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
   )}`
@@ -122,6 +126,7 @@ function DocumentFacture({ numero, fil, date, etat, ton, client, origine, paieme
         }
       />
       <Carte className={styles.facture}>
+        {demo && <NoteDemo />}
         <div className={styles.factureHaut}>
           <div>
             <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="" />

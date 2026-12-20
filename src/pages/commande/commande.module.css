@@ -535,6 +535,13 @@
 
 /* ---------- Reçu et détail ---------- */
 
+.titreDemo {
+  display: block;
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 22px;
+}
+
 .emetteur {
   display: flex;
   align-items: center;

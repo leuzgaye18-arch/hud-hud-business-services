@@ -128,6 +128,8 @@ export function Paiement() {
             </div>
           </Carte>
 
+          {!transmise(choix === 'remise' ? 'remise' : 'Wave') && <NoteDemo />}
+
           <Carte className={styles.reception}>
             <PastilleIcone icone={l.mode === 'retrait' ? Store : Truck} taille={44} />
             <p>
@@ -158,7 +160,6 @@ export function Paiement() {
               </p>
             )}
           </div>
-          {!transmise(choix === 'remise' ? 'remise' : 'Wave') && <NoteDemo />}
           {echec && (
             <Encart ton="erreur" rond={false} role="alert">
               {echec}

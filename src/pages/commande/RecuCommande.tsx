@@ -28,6 +28,7 @@ export function RecuCommande() {
             <p>Hud Hud Business Services</p>
             <Badge ton="succes">Payé</Badge>
           </div>
+          <NoteDemo />
           <Lignes
             lignes={[
               { nom: 'N° de reçu', valeur: commande.recu, code: true },
@@ -42,7 +43,6 @@ export function RecuCommande() {
           <div className={styles.paye}>
             <LigneTotal nom="Total payé">{fcfa(totalDe(commande.articles, commande.livraison.mode))}</LigneTotal>
           </div>
-          <NoteDemo />
           <div className={styles.boutons}>
             <Bouton taille="large" onClick={() => print()}>
               Télécharger le PDF

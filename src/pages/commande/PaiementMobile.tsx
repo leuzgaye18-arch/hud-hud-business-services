@@ -83,6 +83,7 @@ export function PaiementMobile() {
             <img src={logo} alt="" />
             {nom}
           </p>
+          {!(etape === 'echec' && transmise('remise')) && <NoteDemo />}
 
           {payee ? (
             <div className={styles.etat} role="status">
@@ -217,7 +218,6 @@ export function PaiementMobile() {
               </div>
             </div>
           )}
-          {!(etape === 'echec' && transmise('remise')) && <NoteDemo />}
         </Carte>
         <Recapitulatif articles={articles} mode={mode} compact />
       </div>
