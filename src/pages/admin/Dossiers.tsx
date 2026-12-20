@@ -1,11 +1,11 @@
-import { CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
+import { Ban, CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, type Jalon } from '../../components/ui'
+import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
 import { lienWhatsappVers, majDossier, useAdmin } from '../../donnees/administration'
 import { statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
@@ -97,7 +97,7 @@ export function Dossiers() {
               )
             })}
           </div>
-          <Fiche key={choisi.code} d={choisi} />
+          <Fiche key={`${choisi.code} ${choisi.statut}`} d={choisi} />
         </div>
       )}
     </PageConsole>
@@ -148,6 +148,7 @@ function Fiche({ d }: { d: DossierConsole }) {
           <Bouton to={`/admin/missions/${d.code}`} variante="contour">
             Voir le détail
           </Bouton>
+          <AnnulerDemande d={d} />
         </div>
         <div className={styles.champs}>
           <div className={styles.gris}>
@@ -264,6 +265,60 @@ function Fiche({ d }: { d: DossierConsole }) {
   )
 }
 
+/** Absent de la maquette, demandé par le client : le statut « Annulée » de la liste, en un bouton confirmé. */
+function AnnulerDemande({ d, taille }: { d: DossierConsole; taille?: 'large' }) {
+  const agir = useAction()
+  const [ouvert, setOuvert] = useState(false)
+  const [motif, setMotif] = useState('')
+  if (d.statut === 'terminee' || d.statut === 'annulee') return null
+
+  function confirmer() {
+    setOuvert(false)
+    const raison = motif.trim()
+    void agir(
+      () => majDossier(d.code, { statut: 'annulee' }, `Demande annulée.${raison && ` Motif : ${raison}`}`),
+      'Demande annulée',
+      `Le dossier ${d.code} est annulé.`,
+    )
+  }
+
+  return (
+    <>
+      <Bouton variante="contour" taille={taille} onClick={() => setOuvert(true)}>
+        <Ban size={14} aria-hidden="true" />
+        Annuler la demande
+      </Bouton>
+      {ouvert && (
+        <Modale
+          icone={Ban}
+          titre="Annuler cette demande ?"
+          onFermer={() => setOuvert(false)}
+          actions={
+            <>
+              <Bouton variante="contour" onClick={() => setOuvert(false)}>
+                Garder la demande
+              </Bouton>
+              <Bouton variante="marine" onClick={confirmer}>
+                Oui, annuler
+              </Bouton>
+            </>
+          }
+        >
+          <p>
+            Le dossier {d.code} passera en « Annulée », et le client le verra dans son suivi. Aucun message ne lui est envoyé.
+          </p>
+          <Champ
+            label="Motif (optionnel, visible par l’équipe seulement)"
+            maxLength={300}
+            value={motif}
+            onChange={(e) => setMotif(e.target.value)}
+          />
+        </Modale>
+      )}
+    </>
+  )
+}
+
 /** Figma : « Admin Détail mission » (1325:190679). */
 export function DetailMissionAdmin() {
   const { code = '' } = useParams()
@@ -372,6 +427,7 @@ export function DetailMissionAdmin() {
                   Écrire au client sur WhatsApp
                 </Bouton>
               )}
+              <AnnulerDemande d={d} taille="large" />
               <Bouton variante="contour" taille="large" onClick={() => naviguer(`/admin/dossiers?dossier=${d.code}`)}>
                 Retour aux dossiers
               </Bouton>
