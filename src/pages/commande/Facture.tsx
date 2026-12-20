@@ -27,6 +27,7 @@ export function FactureCommande() {
     <DocumentFacture
       numero={c.facture}
       demo={!c.transmise}
+      fictive={!c.transmise}
       fil={[{ libelle: 'Commandes', vers: '/client/commandes' }]}
       date={c.date}
       etat={etat}
@@ -64,6 +65,7 @@ export function FactureDossier() {
   return (
     <DocumentFacture
       numero="FAC-2026-0102"
+      fictive
       fil={[{ libelle: 'Factures', vers: '/client/factures' }]}
       date="2026-11-20T10:00:00"
       etat="Payée"
@@ -90,6 +92,8 @@ type Props = {
   numero: string
   /** Commande simulée : l'avertissement figure aussi sur la facture imprimée. */
   demo?: boolean
+  /** Facture d’exemple : seule à porter les numéros d’entreprise de la maquette. */
+  fictive?: boolean
   fil: { libelle: string; vers?: string }[]
   date: string
   etat: string
@@ -102,7 +106,7 @@ type Props = {
   total: [string, string]
 }
 
-function DocumentFacture({ numero, demo, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
+function DocumentFacture({ numero, demo, fictive, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
   const courriel = `mailto:?subject=${encodeURIComponent(`Facture ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
     `Facture ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
   )}`
@@ -135,7 +139,8 @@ function DocumentFacture({ numero, demo, fil, date, etat, ton, client, origine, 
             <p>
               {contact.telephone} · {contact.courriel}
             </p>
-            <p>NINEA : 008 547 132 1 · RCCM : SN-DKR-2025-A-0932</p>
+            {/* Numéros fictifs de la maquette : à remplacer par les vrais, puis à afficher sur toutes les factures. */}
+            {fictive && <p>NINEA : 008 547 132 1 · RCCM : SN-DKR-2025-A-0932</p>}
           </div>
           <div>
             <p className={styles.surtitre}>Facture</p>
