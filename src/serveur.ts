@@ -15,6 +15,8 @@ const messages: Record<string, string> = {
   trop_de_demandes: 'Vous avez déjà envoyé 5 demandes aujourd’hui avec ce numéro.',
   trop_de_commandes: 'Vous avez atteint la limite de 10 commandes aujourd’hui avec ce numéro.',
   trop_de_candidatures: 'Vous avez déjà déposé 3 candidatures aujourd’hui avec ce numéro.',
+  trop_de_messages: 'Trop de messages aujourd’hui avec ce numéro. Écrivez-nous sur WhatsApp.',
+  trop_d_abonnements: 'Nous avons déjà reçu vos demandes d’abonnement aujourd’hui.',
   stock_insuffisant: 'Un article de votre panier n’a plus assez de stock disponible.',
 }
 
@@ -162,6 +164,31 @@ export async function deposerCandidatureServeur(candidature: {
   })
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
   return data as string
+}
+
+/** Transmet un message ou une réclamation à l'administration. */
+export async function envoyerMessageServeur(m: { nom: string; telephone: string; message: string; objet?: string; dossier?: string }) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('envoyer_message', {
+    p_nom: m.nom,
+    p_telephone: m.telephone,
+    p_message: m.message,
+    p_objet: m.objet ?? '',
+    p_dossier: m.dossier ?? '',
+  })
+  if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
+}
+
+/** Enregistre une demande d'abonnement ; l'équipe l'active ensuite. */
+export async function demanderAbonnementServeur(a: { formule: string; entreprise: string; nom: string; telephone: string }) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('demander_abonnement', {
+    p_formule: a.formule,
+    p_entreprise: a.entreprise,
+    p_nom: a.nom,
+    p_telephone: a.telephone,
+  })
+  if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
 }
 
 /** JPEG de 1600 px au plus : envoi rapide, et la position GPS de la photo est effacée. */

@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Carte, Champ, EnTetePage, EtapesCommande, Liste, Page, Zone } from '../../components/ui'
 import { articlesDuPanier, creneaux, modifierLivraison, useMagasin, type Mode } from '../../donnees/magasin'
+import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import { lireNumero } from '../devis/telephone'
 import styles from './commande.module.css'
@@ -22,6 +23,7 @@ const modes: { mode: Mode; nom: string; texte: string; prix: string }[] = [
 
 /** Figma : « Client Livraison ou retrait » (1325:170042), retrait (1558:99502), installation (1558:99528), erreurs (1325:194641). */
 export function Livraison() {
+  useSite()
   const { panier, livraison: l } = useMagasin()
   const naviguer = useNavigate()
   const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string }>({})

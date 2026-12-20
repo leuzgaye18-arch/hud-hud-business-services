@@ -11,7 +11,7 @@ const parZone: Record<string, string> = {
 }
 
 /** Textes de la maquette, à faire relire par Hud Hud avant la mise en service. */
-export const pagesLegales: Record<ClePage, PageTexte> = {
+export const lirePages = (): Record<ClePage, PageTexte> => ({
   conditions: {
     rubrique: 'Informations légales',
     titre: 'Conditions générales de vente',
@@ -144,4 +144,4 @@ export const pagesLegales: Record<ClePage, PageTexte> = {
       ['Contact', `Téléphone : ${contact.telephone} · WhatsApp : ${contact.whatsapp} · ${contact.courriel}`],
     ],
   },
-}
+})

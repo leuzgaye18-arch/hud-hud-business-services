@@ -8,6 +8,7 @@ import message from '../assets/icones/message.svg'
 import telephone from '../assets/icones/telephone.svg'
 import tiktok from '../assets/icones/tiktok.svg'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
+import { useSite } from '../donnees/site'
 import { contact } from './contact'
 import styles from './PiedDePage.module.css'
 import { zones } from './zones'
@@ -53,12 +54,13 @@ const mentions = [
 const reseaux = [linkedin, facebook, instagram, tiktok]
 
 export function PiedDePage() {
+  const { contenu } = useSite()
   return (
     <footer className={styles.pied}>
       <div className={styles.colonnes}>
         <div className={styles.marque}>
           <img src={logoBlanc} alt="Hud Hud Business Services" className={styles.logo} />
-          <p className={styles.slogan}>La tech, en toute confiance.</p>
+          <p className={styles.slogan}>{contenu.slogan}</p>
           <p className={styles.presentation}>
             Réparation, maintenance, matériel et sécurité informatique pour particuliers, commerces
             et PME à Dakar et sa région.

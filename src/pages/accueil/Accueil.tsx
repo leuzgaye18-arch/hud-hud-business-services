@@ -1,19 +1,28 @@
+import { fcfa } from '../../donnees/format'
+import { nombreZones, useSite } from '../../donnees/site'
 import { contact } from '../../mise-en-page/contact'
 import styles from './Accueil.module.css'
 import { Banniere } from './Banniere'
 import { CarteReseau } from './CarteReseau'
 import { CarteService } from './CarteService'
-import { engagements, services, temoignages } from './contenu'
+import { engagements, photoDe, services, temoignages } from './contenu'
 
 /** Figma : « Hud Hud Accueil Espace Client » (1325:169234) et « 01 · Accueil » (1325:196329). */
 export function Accueil() {
+  const { contenu, services: publies } = useSite()
+  const cartes = publies.length
+    ? publies.map((s, i) => ({
+        photo: photoDe(s.nom),
+        meta: `${String(i + 1).padStart(2, '0')}. ${s.delai} · Garantie ${s.garantie}`,
+        titre: s.nom,
+        texte: s.description,
+        prix: fcfa(s.tarif),
+      }))
+    : services
   return (
     <div className={styles.page}>
       <div className={styles.annonce}>
-        <p>
-          Diagnostic transparent en FCFA avant intervention · Garantie écrite jusqu’à 12 mois sur
-          Dakar & Banlieue
-        </p>
+        <p>{contenu.bandeau}</p>
         <a href={contact.telephoneLien}>{contact.telephone}</a>
       </div>
 
@@ -22,7 +31,7 @@ export function Accueil() {
         <ul className={styles.engagements} aria-label="Nos engagements">
           {engagements.map(({ chiffre, titre, texte }) => (
             <li key={chiffre} className="etat-carte">
-              <p className={styles.chiffre}>{chiffre}</p>
+              <p className={styles.chiffre}>{chiffre === '11 zones' ? nombreZones() : chiffre}</p>
               <p className={styles.engagementTitre}>{titre}</p>
               <p className={styles.engagementTexte}>{texte}</p>
             </li>
@@ -37,7 +46,7 @@ export function Accueil() {
           par Hud Hud.
         </p>
         <ul className={styles.services}>
-          {services.map((service) => (
+          {cartes.map((service) => (
             <CarteService key={service.titre} {...service} />
           ))}
         </ul>

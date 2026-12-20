@@ -3,7 +3,10 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, EnTetePage, Page, PastilleIcone, Zone } from '../../components/ui'
+import { useSite } from '../../donnees/site'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
+import { envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
+import { lireNumero } from '../devis/telephone'
 import styles from './informations.module.css'
 
 const questions = [
@@ -30,7 +33,7 @@ const questions = [
   ],
 ]
 
-const contacts: [typeof MapPin, string, ReactNode][] = [
+const lireContacts = (): [typeof MapPin, string, ReactNode][] => [
   [MapPin, 'Adresse', contact.adresse],
   [Phone, 'Téléphone', <a href={contact.telephoneLien}>{contact.telephone}</a>],
   [
@@ -47,16 +50,34 @@ const contacts: [typeof MapPin, string, ReactNode][] = [
 /** Figma : « Client FAQ et contact » (1325:170320). */
 export function Aide() {
   const notifier = useNotifier()
-  const [erreur, setErreur] = useState('')
+  const { installe } = useSite()
+  const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string; message?: string }>({})
+  const [envoi, setEnvoi] = useState(false)
 
-  function envoyer(e: FormEvent<HTMLFormElement>) {
+  async function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const champs = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const champs = new FormData(form)
     const lire = (c: string) => String(champs.get(c)).trim()
-    if (lire('message').length < 5) {
-      setErreur('Écrivez votre message en quelques mots.')
-      return
+    const message = lire('message').length < 5 ? 'Écrivez votre message en quelques mots.' : undefined
+    if (installe) {
+      const numero = lireNumero(lire('telephone'))
+      const nom = lire('nom').length < 2 ? 'Indiquez votre nom.' : undefined
+      if (nom || message || 'erreur' in numero)
+        return setErreurs({ nom, message, telephone: 'erreur' in numero ? numero.erreur : undefined })
+      setEnvoi(true)
+      try {
+        await envoyerMessageServeur({ nom: lire('nom'), telephone: numero.numero, message: lire('message') })
+        notifier('Message envoyé', 'Votre message a bien été transmis à l’équipe Hud Hud.')
+        form.reset()
+      } catch (cause) {
+        setErreurs({
+          message: cause instanceof ErreurEnvoi ? cause.message : 'Le message n’est pas parti. Réessayez, ou écrivez-nous sur WhatsApp.',
+        })
+      }
+      return setEnvoi(false)
     }
+    if (message) return setErreurs({ message })
     window.open(
       lienWhatsapp([`Bonjour Hud Hud, ${lire('message')}`, [lire('nom'), lire('telephone')].filter(Boolean).join(' · ')].join('\n')),
       '_blank',
@@ -81,11 +102,18 @@ export function Aide() {
             ))}
           </Carte>
           <Carte titre="Écrivez-nous" grandTitre>
-            <form className={styles.formulaire} onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
-              <Champ label="Nom complet" name="nom" autoComplete="name" placeholder="Awa Mbaye" />
-              <Champ label="Téléphone (WhatsApp)" name="telephone" type="tel" autoComplete="tel" placeholder="+221 77 410 33 90" />
-              <Zone large label="Message" name="message" placeholder="Comment pouvons-nous vous aider ?" erreur={erreur} />
-              <Bouton type="submit" taille="large">
+            <form className={styles.formulaire} onSubmit={envoyer} onChange={() => setErreurs({})} noValidate>
+              <Champ label="Nom complet" name="nom" autoComplete="name" placeholder="Awa Mbaye" maxLength={120} erreur={erreurs.nom} />
+              <Champ
+                label="Téléphone (WhatsApp)"
+                name="telephone"
+                type="tel"
+                autoComplete="tel"
+                placeholder="+221 77 410 33 90"
+                erreur={erreurs.telephone}
+              />
+              <Zone large label="Message" name="message" placeholder="Comment pouvons-nous vous aider ?" maxLength={2000} erreur={erreurs.message} />
+              <Bouton type="submit" taille="large" chargement={envoi}>
                 Envoyer le message
                 <ArrowRight size={16} aria-hidden="true" />
               </Bouton>
@@ -94,7 +122,7 @@ export function Aide() {
         </div>
         <Carte titre="Nous contacter" grandTitre>
           <dl className={styles.contacts}>
-            {contacts.map(([icone, nom, valeur]) => (
+            {lireContacts().map(([icone, nom, valeur]) => (
               <div key={nom}>
                 <PastilleIcone icone={icone} />
                 <dt>{nom}</dt>

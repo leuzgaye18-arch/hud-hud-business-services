@@ -1,3 +1,4 @@
+/** Valeurs d'origine. L'administration peut les remplacer : voir donnees/site.ts. */
 export const contact = {
   adresse: 'Pikine-Icotaf Texaco, Dakar, Sénégal',
   telephone: '+221 33 809 45 44',

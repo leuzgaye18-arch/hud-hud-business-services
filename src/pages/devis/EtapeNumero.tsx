@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import fleche from '../../assets/icones/fleche-marine-16.svg'
+import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
 import { ChoixImage } from './ChoixImage'
@@ -14,6 +15,7 @@ const AUTRE_ZONE = 'Autre quartier'
 
 /** Figma : « Client Devis Numéro … » (1325:169404) et son erreur (1325:194591). */
 export function EtapeNumero() {
+  useSite()
   const { demande, apercu, modifier } = useDevis()
   const naviguer = useNavigate()
   const [saisie, setSaisie] = useState(demande.numero ?? '')

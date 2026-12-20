@@ -1061,3 +1061,33 @@ tr > td.celluleLarge {
   max-height: 320px;
   border-radius: 12px;
 }
+
+/* ---------- Tri des listes ---------- */
+
+.tri {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tri > span {
+  flex: none;
+  color: var(--texte-secondaire);
+  font: 600 13px/18px var(--police-corps);
+}
+
+.tri > div {
+  flex: 0 1 240px;
+  min-width: 0;
+}
+
+.enteteTable {
+  padding: 0 20px;
+}
+
+.texteLignes {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

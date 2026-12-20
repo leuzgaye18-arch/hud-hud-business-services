@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
+import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
+import { serveurActif } from '../../serveur'
 
 /** Figma : ligne « Administration / Écran » et compteurs, en haut de chaque écran. */
 export function EnTeteAdmin({ children }: { children: ReactNode }) {
@@ -20,7 +22,7 @@ export function EnTeteAdmin({ children }: { children: ReactNode }) {
 
 /** Ce qui attend une décision. La longueur de l'historique rend l'alerte nouvelle après un refus de mission. */
 export function useAlertes() {
-  const { dossiers, prestataires, alertesLues } = useAdmin()
+  const { dossiers, prestataires, reclamations, abonnements = [], alertesLues } = useAdmin()
   const alertes = [
     ...dossiers
       .filter((d) => d.statut === 'attente' || d.statut === 'nouvelle')
@@ -38,9 +40,50 @@ export function useAlertes() {
         texte: `${p.nom} (${p.specialite}) en attente de validation.`,
         vers: `/admin/prestataires?profil=${p.id}`,
       })),
+    ...(serveurActif ? reclamations : [])
+      .filter((r) => !r.reponse)
+      .map((r) => ({ id: r.id, titre: 'Message client', texte: `${r.titre} attend une réponse.`, vers: '/admin/clients' })),
+    ...abonnements
+      .filter((a) => a.statut === 'demande')
+      .map((a) => ({ id: a.id, titre: 'Demande d’abonnement', texte: `${a.entreprise} : ${a.formule}.`, vers: '/admin/clients' })),
   ]
   return { alertes, nonLues: alertes.filter((a) => !alertesLues.includes(a.id)) }
 }
+
+/** Choix de l'ordre d'une liste. Absent de la maquette, demandé par le client. */
+export function Tri<T extends string>({
+  quoi,
+  options,
+  valeur,
+  onChange,
+}: {
+  quoi: string
+  options: Record<T, string>
+  valeur: T
+  onChange: (valeur: T) => void
+}) {
+  return (
+    <div className={styles.tri}>
+      <span aria-hidden="true">Trier par</span>
+      <Liste masquerLabel label={`Trier ${quoi}`} value={valeur} onChange={(e) => onChange(e.target.value as T)}>
+        {(Object.keys(options) as T[]).map((cle) => (
+          <option key={cle} value={cle}>
+            {options[cle]}
+          </option>
+        ))}
+      </Liste>
+    </div>
+  )
+}
+
+export const alpha = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base', numeric: true })
+
+export const AInstaller = () => (
+  <Encart ton="attente" rond={false}>
+    À activer une fois : dans Supabase, ouvrez SQL Editor, collez le fichier 0004_contenu.sql, puis cliquez sur Run. Le site
+    garde ses textes actuels en attendant.
+  </Encart>
+)
 
 /** Enregistre, puis annonce le résultat. Un second clic pendant l'envoi est ignoré. */
 export function useAction() {

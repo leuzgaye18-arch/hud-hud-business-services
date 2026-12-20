@@ -13,6 +13,7 @@ import vagueSombre from '../../assets/banniere/vague-sombre.svg'
 import vague from '../../assets/banniere/vague.svg'
 import fleche from '../../assets/icones/fleche-marine-16.svg'
 import { Bouton } from '../../components/Bouton'
+import { nombreZones, useSite } from '../../donnees/site'
 import { ImageTheme } from '../../theme/ImageTheme'
 import styles from './Banniere.module.css'
 import { diapos } from './contenu'
@@ -23,6 +24,7 @@ const DUREE = 15_000
 type Cadre = { left: number; top: number; width: number; height: number }
 
 export function Banniere() {
+  const { contenu } = useSite()
   const [active, setActive] = useState(0)
   const [pause, setPause] = useState(false)
   // Les photos suivantes attendent la première, pour ne pas ralentir l'ouverture du site.
@@ -92,8 +94,8 @@ export function Banniere() {
               </Titre>
               <p className={styles.texte}>{d.texte}</p>
               <ul className={styles.points}>
-                {d.points.map((point) => (
-                  <li key={point}>{point}</li>
+                {d.points.map((point, n) => (
+                  <li key={n}>{i === 0 && n === 0 ? contenu.promotion : point.replace('11 zones', nombreZones())}</li>
                 ))}
               </ul>
             </div>

@@ -7,7 +7,9 @@ import { Bouton } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
 import { Champ, EnTetePage, Page } from '../../components/ui'
 import { useMagasin } from '../../donnees/magasin'
+import { useSite } from '../../donnees/site'
 import { lienWhatsapp } from '../../mise-en-page/contact'
+import { demanderAbonnementServeur, ErreurEnvoi } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
 import styles from './Abonnements.module.css'
 
@@ -104,19 +106,40 @@ export function Abonnements() {
 function Activation({ formule, onFermer }: { formule: Formule; onFermer: () => void }) {
   const { session, livraison } = useMagasin()
   const notifier = useNotifier()
+  const { installe } = useSite()
+  const [envoi, setEnvoi] = useState(false)
   const [erreurs, setErreurs] = useState<{ entreprise?: string; telephone?: string }>({})
   const telephone = session && !session.contact.includes('@') ? session.contact : livraison.telephone
 
-  function confirmer(e: FormEvent<HTMLFormElement>) {
+  async function confirmer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const champs = new FormData(e.currentTarget)
     const societe = String(champs.get('entreprise')).trim()
     const numero = lireNumero(String(champs.get('telephone')))
-    if (!societe || 'erreur' in numero) {
+    if (societe.length < 2 || 'erreur' in numero) {
       setErreurs({
-        entreprise: societe ? undefined : 'Indiquez le nom de l’entreprise.',
+        entreprise: societe.length > 1 ? undefined : 'Indiquez le nom de l’entreprise.',
         telephone: 'erreur' in numero ? numero.erreur : undefined,
       })
+      return
+    }
+    if (installe) {
+      setEnvoi(true)
+      try {
+        await demanderAbonnementServeur({
+          formule: formule.nom,
+          entreprise: societe,
+          nom: String(champs.get('nom')).trim(),
+          telephone: numero.numero,
+        })
+        notifier('Demande envoyée', 'Hud Hud vous rappelle pour activer le contrat.')
+        onFermer()
+      } catch (cause) {
+        setErreurs({
+          telephone: cause instanceof ErreurEnvoi ? cause.message : 'La demande n’est pas partie. Réessayez, ou écrivez-nous sur WhatsApp.',
+        })
+        setEnvoi(false)
+      }
       return
     }
     window.open(
@@ -169,7 +192,7 @@ function Activation({ formule, onFermer }: { formule: Formule; onFermer: () => v
           defaultValue={telephone}
           erreur={erreurs.telephone}
         />
-        <Bouton type="submit" taille="large">
+        <Bouton type="submit" taille="large" chargement={envoi}>
           Confirmer
         </Bouton>
       </div>

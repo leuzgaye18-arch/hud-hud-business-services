@@ -2,12 +2,16 @@ import { useSyncExternalStore } from 'react'
 import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
 import { dateHeure, fcfa } from './format'
+import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
+  Abonnement,
   CommandeConsole,
   DossierConsole,
   EtatConsole,
   Journal,
   Prestataire,
+  Reclamation,
+  Service,
   StatutCommande,
   StatutDossier,
   StatutPrestataire,
@@ -19,7 +23,13 @@ import type {
  */
 
 type Acces = 'verification' | 'ferme' | 'panne' | 'ouvert'
-type Etat = EtatConsole & { acces: Acces; nomAdmin: string }
+type Etat = EtatConsole & {
+  acces: Acces
+  nomAdmin: string
+  abonnements: Abonnement[]
+  /** Faux tant que la migration 0004 n'est pas exécutée. */
+  siteInstalle: boolean
+}
 
 const vide: Etat = {
   acces: 'verification',
@@ -34,8 +44,10 @@ const vide: Etat = {
   commandes: [],
   reclamations: [],
   journal: [],
-  contenu: demo.contenuInitial,
+  contenu: contenuOrigine,
   horaires: [],
+  abonnements: [],
+  siteInstalle: false,
 }
 
 let etat = vide
@@ -231,6 +243,37 @@ function traduire(r: Reponse) {
   return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal }
 }
 
+type ReponseSite = {
+  contenu: Partial<Contenu>
+  services: ServicePublie[]
+  messages: {
+    id: string
+    cree_le: string
+    nom: string
+    telephone: string
+    objet: string
+    dossier: string
+    message: string
+    reponse: string | null
+  }[]
+  abonnements: (Omit<Abonnement, 'date'> & { cree_le: string })[]
+}
+
+const traduireSite = (r: ReponseSite): Partial<Etat> => ({
+  siteInstalle: true,
+  contenu: { ...contenuOrigine, ...r.contenu },
+  services: r.services,
+  reclamations: r.messages.map((m) => ({
+    id: m.id,
+    titre: `${m.objet || 'Message'} (${m.nom})`,
+    texte: [m.message, m.dossier && `Dossier : ${m.dossier}`].filter(Boolean).join('\n'),
+    reponse: m.reponse ?? undefined,
+    telephone: numero(m.telephone),
+    date: m.cree_le,
+  })),
+  abonnements: r.abonnements.map(({ cree_le, ...a }) => ({ ...a, telephone: numero(a.telephone), date: cree_le })),
+})
+
 /* ---------- Accès ---------- */
 
 const refuse = 'Ce compte n’a pas accès à l’administration.'
@@ -240,9 +283,16 @@ let tour = 0
 async function charger() {
   const moi = ++tour
   const supabase = await clientAdmin()
-  const { data, error } = await supabase.rpc('admin_donnees')
+  const [{ data, error }, site] = await Promise.all([supabase.rpc('admin_donnees'), supabase.rpc('admin_site')])
   if (error) throw error
-  if (moi === tour) changer({ ...traduire(data as Reponse), acces: 'ouvert', adminConnecte: true })
+  if (moi !== tour) return
+  changer({
+    ...traduire(data as Reponse),
+    // Sans la migration 0004, le reste de l'administration fonctionne quand même.
+    ...(!site.error && traduireSite(site.data as ReponseSite)),
+    acces: 'ouvert',
+    adminConnecte: true,
+  })
 }
 
 export async function verifierAcces() {
@@ -338,6 +388,44 @@ export async function noterRelance(c: CommandeConsole) {
   demo.majCommande(c.numero, { relance: new Date().toISOString() })
   demo.journaliser('RELANCE PAIEMENT', c.facture, `Rappel noté pour ${c.client}.`)
 }
+
+export async function enregistrerService(s: Service, nouveau: boolean) {
+  if (serveurActif) {
+    const { id, ...service } = s
+    await agir('admin_enregistrer_service', { p_id: nouveau ? null : id, p_service: service })
+    return void actualiserSite()
+  }
+  const { services } = demo.etatConsole()
+  demo.ecrire({ services: nouveau ? [...services, s] : services.map((x) => (x.id === s.id ? s : x)) })
+  demo.journaliser(nouveau ? 'SERVICE CRÉÉ' : 'SERVICE MODIFIÉ', s.nom, `Tarif de départ : ${fcfa(s.tarif)}.`)
+}
+
+export async function supprimerService(s: Service) {
+  if (serveurActif) {
+    await agir('admin_supprimer_service', { p_id: s.id })
+    return void actualiserSite()
+  }
+  demo.ecrire({ services: demo.etatConsole().services.filter((x) => x.id !== s.id) })
+  demo.journaliser('SERVICE SUPPRIMÉ', s.nom, 'Service retiré du catalogue.')
+}
+
+export async function publierContenu(contenu: Contenu, details: string) {
+  if (serveurActif) {
+    await agir('admin_publier_contenu', { p_contenu: contenu, p_details: details })
+    return void actualiserSite()
+  }
+  demo.ecrire({ contenu })
+  demo.journaliser('CONTENU MODIFIÉ', 'Site public', details)
+}
+
+export async function repondreReclamation(r: Reclamation, reponse: string) {
+  if (serveurActif) return agir('admin_repondre_message', { p_id: r.id, p_reponse: reponse })
+  demo.ecrire({ reclamations: demo.etatConsole().reclamations.map((x) => (x.id === r.id ? { ...x, reponse } : x)) })
+  demo.journaliser('RÉCLAMATION RÉSOLUE', r.titre, reponse)
+}
+
+export const majAbonnement = (a: Abonnement, statut: Abonnement['statut']) =>
+  agir('admin_maj_abonnement', { p_id: a.id, p_statut: statut })
 
 export const lireAlertes = (ids: string[]) => (serveurActif ? changer({ alertesLues: ids }) : demo.ecrire({ alertesLues: ids }))
 

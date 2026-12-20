@@ -11,6 +11,7 @@ import logoBlanc from '../assets/logo/horizontal-blanc.svg'
 import logoCouleur from '../assets/logo/horizontal-couleur.svg'
 import { Bouton } from '../components/Bouton'
 import { useMagasin } from '../donnees/magasin'
+import { useSite } from '../donnees/site'
 import { BasculeTheme } from '../theme/BasculeTheme'
 import { ImageTheme } from '../theme/ImageTheme'
 import { contact } from './contact'
@@ -25,6 +26,7 @@ const liens = [
 ]
 
 export function EnTeteClient() {
+  useSite()
   const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
   const nombrePanier = useMagasin().panier.reduce((s, l) => s + l.qte, 0)

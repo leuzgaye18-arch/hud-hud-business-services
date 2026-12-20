@@ -131,6 +131,9 @@ export const services: Service[] = [
   },
 ]
 
+/** Un service ajouté depuis l'administration prend la photo d'atelier. */
+export const photoDe = (nom: string) => services.find((s) => s.titre === nom)?.photo ?? maintenance
+
 export const temoignages = [
   {
     citation:

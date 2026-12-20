@@ -4,6 +4,8 @@ import horloge from '../../assets/icones/horloge.svg'
 import repereClair from '../../assets/icones/repere-clair.svg'
 import repere from '../../assets/icones/repere.svg'
 import photo from '../../assets/photos/reseau-large.png'
+import { useSite } from '../../donnees/site'
+import { zones } from '../../mise-en-page/zones'
 import { ImageTheme } from '../../theme/ImageTheme'
 import styles from './CarteReseau.module.css'
 
@@ -26,6 +28,7 @@ const atouts = [
 ]
 
 export function CarteReseau() {
+  useSite()
   return (
     <section className={styles.carte}>
       <img src={photo} alt="" className={styles.photo} loading="lazy" />
@@ -57,10 +60,7 @@ export function CarteReseau() {
             <img src={repere} alt="" className={styles.repereBureau} />
             Zones couvertes en intervention rapide
           </h3>
-          <p>
-            Plateau · Mermoz - Sacré-Cœur · Almadies - Ngor · Ouakam · Yoff · Parcelles Assainies ·
-            Liberté 6 - Sicap · Pikine · Guédiawaye · Rufisque
-          </p>
+          <p>{zones.join(' · ')}</p>
         </div>
       </div>
     </section>

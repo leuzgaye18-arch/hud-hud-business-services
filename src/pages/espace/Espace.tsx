@@ -7,7 +7,10 @@ import { Badge, Carte, Champ, EnTetePage, EtatVide, Filtres, Page, Zone } from '
 import { dossiers } from '../../donnees/dossiers'
 import { fcfa } from '../../donnees/format'
 import { connecter, statuts, totalDe, useMagasin } from '../../donnees/magasin'
+import { useSite } from '../../donnees/site'
 import { lienWhatsapp } from '../../mise-en-page/contact'
+import { envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
+import { lireNumero } from '../devis/telephone'
 import styles from './Espace.module.css'
 
 const filtres = [
@@ -129,15 +132,37 @@ export function Espace() {
 
 function Assistance({ nom, contact }: { nom: string; contact: string }) {
   const notifier = useNotifier()
+  const { installe } = useSite()
   const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
 
-  function envoyer(e: FormEvent<HTMLFormElement>) {
+  async function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const champs = new FormData(e.currentTarget)
+    const form = e.currentTarget
+    const champs = new FormData(form)
     const lire = (c: string) => String(champs.get(c)).trim()
     if (lire('message').length < 5) {
       setErreur('Expliquez votre besoin en quelques mots.')
       return
+    }
+    const numero = lireNumero(contact)
+    // Un compte ouvert avec un courriel n'a pas de numéro où répondre : il passe par WhatsApp.
+    if (installe && 'numero' in numero) {
+      setEnvoi(true)
+      try {
+        await envoyerMessageServeur({
+          nom,
+          telephone: numero.numero,
+          message: lire('message'),
+          objet: lire('objet'),
+          dossier: lire('dossier'),
+        })
+        notifier('Message envoyé', 'Votre message a bien été transmis à l’équipe Hud Hud.')
+        form.reset()
+      } catch (cause) {
+        setErreur(cause instanceof ErreurEnvoi ? cause.message : 'Le message n’est pas parti. Réessayez, ou écrivez-nous sur WhatsApp.')
+      }
+      return setEnvoi(false)
     }
     const texte = [
       `Bonjour Hud Hud, je suis ${nom} (${contact}).`,
@@ -149,22 +174,23 @@ function Assistance({ nom, contact }: { nom: string; contact: string }) {
       .join('\n')
     window.open(lienWhatsapp(texte), '_blank', 'noreferrer')
     notifier('Message préparé', 'Envoyez-le depuis WhatsApp pour le transmettre à Hud Hud.', 'info')
-    e.currentTarget.reset()
+    form.reset()
   }
 
   return (
     <Carte titre="Assistance & réclamations">
       <form className={styles.assistance} onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
-        <Champ masquerLabel label="Objet de votre demande" placeholder="Objet de votre demande" name="objet" />
-        <Champ masquerLabel label="Code dossier (optionnel)" placeholder="Code dossier (optionnel)" name="dossier" />
+        <Champ masquerLabel label="Objet de votre demande" placeholder="Objet de votre demande" name="objet" maxLength={120} />
+        <Champ masquerLabel label="Code dossier (optionnel)" placeholder="Code dossier (optionnel)" name="dossier" maxLength={40} />
         <Zone
           masquerLabel
           label="Expliquez votre besoin à l’équipe Hud Hud"
           placeholder="Expliquez votre besoin à l’équipe Hud Hud..."
           name="message"
+          maxLength={2000}
           erreur={erreur}
         />
-        <Bouton type="submit" variante="marine" taille="large">
+        <Bouton type="submit" variante="marine" taille="large" chargement={envoi}>
           <Send size={16} aria-hidden="true" />
           Envoyer
         </Bouton>

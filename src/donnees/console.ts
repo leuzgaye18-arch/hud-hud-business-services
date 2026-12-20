@@ -131,7 +131,17 @@ export type CommandeConsole = {
 
 export type Journal = { date: string; acteur: string; action: string; cible: string; details: string }
 
-export type Reclamation = { id: string; titre: string; texte: string; reponse?: string }
+export type Reclamation = { id: string; titre: string; texte: string; reponse?: string; telephone?: string; date?: string }
+
+export type Abonnement = {
+  id: string
+  formule: string
+  entreprise: string
+  nom: string
+  telephone: string
+  statut: 'demande' | 'actif' | 'resilie'
+  date: string
+}
 
 /* ---------- Données de la maquette ---------- */
 
@@ -483,6 +493,8 @@ export function ecrire(changement: Partial<EtatConsole>) {
   }
   abonnes.forEach((f) => f())
 }
+
+export const etatConsole = () => etat
 
 export const useConsole = () =>
   useSyncExternalStore(

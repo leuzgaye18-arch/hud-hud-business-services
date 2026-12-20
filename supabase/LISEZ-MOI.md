@@ -6,7 +6,8 @@
    `migrations/0001_demandes.sql`, puis **Run**. À faire une seule fois.
 3. Ensuite, dans une nouvelle requête SQL, coller tout le contenu de
    `migrations/0002_plateforme.sql`, puis **Run** (ajoute le suivi, les avis, le catalogue, les commandes et les candidatures).
-   Faire de même avec `migrations/0003_administration.sql` (accès et décisions de l'équipe).
+   Faire de même avec `migrations/0003_administration.sql` (accès et décisions de l'équipe),
+   puis avec `migrations/0004_contenu.sql` (textes du site, services, messages et abonnements).
 4. Dans les réglages du projet, page **API Keys** : copier l'adresse du projet et la clé **publishable**.
    Ne jamais copier la clé « secret » ou « service_role » dans le site.
 5. À la racine du site, copier `.env.example` sous le nom `.env.local` et y coller les deux valeurs.

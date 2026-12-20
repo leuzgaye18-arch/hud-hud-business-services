@@ -1,10 +1,13 @@
 import { NavLink } from 'react-router-dom'
 import { Carte, EnTetePage, Page } from '../../components/ui'
-import { pagesLegales, type ClePage } from './articles'
+import { useSite } from '../../donnees/site'
+import { lirePages, type ClePage } from './articles'
 import styles from './informations.module.css'
 
 /** Figma : « Légal » (1325:172475 à 172535). Menu à gauche, articles à droite. */
 export function PageLegale({ page }: { page: ClePage }) {
+  useSite()
+  const pagesLegales = lirePages()
   const { rubrique, titre, articles } = pagesLegales[page]
   const menu: ClePage[] =
     rubrique === 'Informations légales' ? ['conditions', 'confidentialite', 'garantie'] : ['zones', 'reclamations', 'garantie']

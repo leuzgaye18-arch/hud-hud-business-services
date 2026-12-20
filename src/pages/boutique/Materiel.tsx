@@ -7,6 +7,7 @@ import { Carte, Champ, EnTetePage, Liste, Page } from '../../components/ui'
 import { fcfa } from '../../donnees/format'
 import { ajouter, modifierLivraison, retirer, useMagasin } from '../../donnees/magasin'
 import { produits, trouverProduit } from '../../donnees/produits'
+import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import styles from './boutique.module.css'
 
@@ -18,6 +19,7 @@ const filtres = [
 
 /** Figma : « Client Matériel », panier vide et rempli. Le filtre reste dans l'adresse (?etat=neuf). */
 export function Materiel() {
+  useSite()
   const [parametres, setParametres] = useSearchParams()
   const notifier = useNotifier()
   const etat = parametres.get('etat') ?? 'tous'
