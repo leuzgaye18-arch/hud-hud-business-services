@@ -1,5 +1,6 @@
 /* Commun aux champs 2 (photo) et 3 (numéro). */
 .champ {
+  composes: etat-carte from global;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -21,15 +22,12 @@
 }
 
 .retour {
+  composes: etat-choix from global;
   padding: 8px 12px;
   border: 1px solid var(--bordure-orange);
   border-radius: var(--rayon-champ);
   color: var(--texte-orange);
   font: var(--texte-bouton-petit);
-}
-
-.retour:hover {
-  border-color: var(--action-orange);
 }
 
 .champ h2 {
@@ -44,6 +42,7 @@
 }
 
 .depot {
+  composes: etat-choix from global;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -60,11 +59,6 @@
 .prendre {
   border-color: #f7a573;
   background: var(--fond-orange-doux);
-}
-
-.depot:hover,
-.depot:active {
-  border-color: var(--action-orange);
 }
 
 .depot strong,
@@ -121,16 +115,13 @@
 }
 
 .secondaire {
+  composes: etat-contour from global;
   padding: 9px 16px;
   border: 1px solid var(--bordure-forte);
   border-radius: var(--rayon-champ);
   background: var(--fond-carte);
   color: var(--texte-titre);
   font: 700 13px/18px var(--police-corps);
-}
-
-.secondaire:hover {
-  border-color: var(--action-orange);
 }
 
 .envoi {
@@ -195,35 +186,18 @@
   font: 400 13px/19px var(--police-corps);
 }
 
-.envoyer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.champ .envoyer {
   min-height: 46px;
   padding: 0 22px;
-  border-radius: var(--rayon-champ);
-  background: var(--action-orange);
-  color: var(--texte-sur-action);
-  font: var(--texte-bouton);
 }
 
-.envoyer:disabled {
-  opacity: 0.6;
-  cursor: wait;
+.envoyer[aria-busy] img {
+  display: none;
 }
 
 .champ .erreur a {
   font-weight: 700;
   text-decoration: underline;
-}
-
-.envoyer:hover {
-  background: var(--action-orange-survol);
-}
-
-.envoyer:active {
-  background: var(--action-orange-appuye);
 }
 
 .champ hr {
@@ -275,7 +249,7 @@
     align-items: flex-end;
   }
 
-  .envoyer {
+  .champ .envoyer {
     min-height: 43px;
   }
 

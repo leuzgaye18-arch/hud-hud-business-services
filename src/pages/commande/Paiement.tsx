@@ -169,7 +169,7 @@ export function Paiement() {
             <Bouton variante="contour" taille="large" to="/client/commande/livraison">
               Retour à la livraison
             </Bouton>
-            <Bouton type="submit" taille="large" disabled={envoi}>
+            <Bouton type="submit" taille="large" chargement={envoi}>
               {envoi ? 'Envoi en cours…' : choix === 'remise' ? `Confirmer la commande · ${total}` : `Confirmer et payer ${total}`}
               <ArrowRight size={16} aria-hidden="true" />
             </Bouton>

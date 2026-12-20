@@ -80,7 +80,7 @@ export function ConnexionAdmin() {
               Demandez un nouvel accès au responsable Hud Hud : {contact.telephone}.
             </Encart>
           )}
-          <Bouton type="submit" taille="large" disabled={envoi}>
+          <Bouton type="submit" taille="large" chargement={envoi}>
             {envoi ? 'Connexion en cours…' : serveurActif ? 'Se connecter' : 'Continuer'}
             <ArrowRight size={16} aria-hidden="true" />
           </Bouton>

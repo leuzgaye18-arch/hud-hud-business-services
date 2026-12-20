@@ -21,6 +21,7 @@
 }
 
 .carte {
+  composes: etat-carte from global;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -138,7 +139,12 @@
 }
 
 .actions a:hover {
-  border-color: var(--action-orange);
+  background: var(--fond-contour-survol);
+}
+
+.actions a:active {
+  background: var(--fond-contour-appuye);
+  opacity: 1;
 }
 
 .actions .whatsapp {
@@ -152,6 +158,7 @@
 }
 
 .recapitulatif {
+  composes: etat-carte-nue from global;
   display: flex;
   flex-direction: column;
   gap: 18px;

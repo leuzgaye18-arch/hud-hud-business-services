@@ -67,6 +67,7 @@
 }
 
 .carte {
+  composes: etat-carte from global;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -113,6 +114,7 @@
 .lien:hover,
 .renvoi :is(a, button):hover,
 .ligne > a:hover {
+  color: var(--texte-orange);
   text-decoration: underline;
 }
 

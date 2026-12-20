@@ -91,6 +91,7 @@
 }
 
 .menu {
+  composes: etat-carte from global;
   display: grid;
   gap: 4px;
   padding: 12px;

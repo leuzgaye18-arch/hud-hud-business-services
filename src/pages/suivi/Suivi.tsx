@@ -101,6 +101,7 @@ export function Suivi() {
             <button
               key={d.code}
               type="button"
+              className="etat-choix"
               aria-pressed={d.code === demande}
               onClick={() => naviguer(`/client/suivi/${d.code}`)}
             >

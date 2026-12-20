@@ -40,7 +40,7 @@ export function TableauDeBord() {
         </div>
         <ol className={styles.etapes}>
           {etapes.map(([icone, titre, texte]) => (
-            <li key={titre}>
+            <li key={titre} className="etat-carte">
               <PastilleIcone icone={icone} taille={32} />
               <b className={styles.etiquette}>{titre}</b>
               {texte}

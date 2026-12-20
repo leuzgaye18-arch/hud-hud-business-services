@@ -204,7 +204,7 @@ export function PaiementMobile() {
                 <Bouton
                   variante="contour"
                   taille="large"
-                  disabled={envoi}
+                  chargement={envoi}
                   onClick={payerALaRemise}
                 >
                   {mode === 'retrait' ? 'Payer en boutique' : 'Payer à la livraison'}

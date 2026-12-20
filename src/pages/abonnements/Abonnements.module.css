@@ -4,6 +4,7 @@
 }
 
 .formule {
+  composes: etat-carte from global;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -87,6 +88,7 @@
 }
 
 .activation {
+  composes: etat-carte from global;
   display: grid;
   gap: 16px;
   padding: 16px;

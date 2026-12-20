@@ -65,6 +65,7 @@ export function Disponibilites() {
               <button
                 key={dispo}
                 type="button"
+                className="etat-choix"
                 data-vert={dispo === 'disponible' || undefined}
                 aria-pressed={moi.dispo === dispo}
                 disabled={moi.statut !== 'valide'}
@@ -138,7 +139,7 @@ export const basculer = (liste: string[], valeur: string) =>
 export const ChoixZones = ({ zones, onChange }: { zones: string[]; onChange: (zones: string[]) => void }) => (
   <div className={styles.puces} role="group" aria-label="Zones couvertes">
     {zonesPrestataire.map((z) => (
-      <button key={z} type="button" aria-pressed={zones.includes(z)} onClick={() => onChange(basculer(zones, z))}>
+      <button key={z} type="button" className="etat-choix" aria-pressed={zones.includes(z)} onClick={() => onChange(basculer(zones, z))}>
         <MapPin size={12} aria-hidden="true" />
         {z}
       </button>

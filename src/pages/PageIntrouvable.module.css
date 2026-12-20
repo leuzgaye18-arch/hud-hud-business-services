@@ -62,7 +62,12 @@
 }
 
 .liens a:hover {
-  border-color: var(--action-orange);
+  background: var(--fond-contour-survol);
+}
+
+.liens a:active {
+  background: var(--fond-contour-appuye);
+  opacity: 1;
 }
 
 @media (min-width: 1104px) {

@@ -123,6 +123,19 @@
   font: var(--texte-bouton);
 }
 
+.lienMobile:hover {
+  color: var(--texte-orange);
+}
+
+.whatsapp:hover {
+  background: var(--action-succes-survol);
+}
+
+.whatsapp:active {
+  background: var(--action-succes-appuye);
+  opacity: 1;
+}
+
 @media (min-width: 1104px) {
   .barre {
     padding: 0 max(24px, calc((100% - 1056px) / 2));

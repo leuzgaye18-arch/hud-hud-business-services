@@ -1,13 +1,10 @@
 .carte {
+  composes: etat-carte from global;
   overflow: hidden;
   border: 2px solid var(--bordure-defaut);
   border-radius: var(--rayon-puce);
   background: var(--fond-carte);
   color: var(--texte-secondaire);
-}
-
-.carte:active {
-  border-color: var(--action-orange);
 }
 
 .photo {

@@ -19,7 +19,11 @@
 }
 
 .boutons a:hover {
-  box-shadow: 0 6px 16px #0a264559;
+  box-shadow: 0 6px 16px 2px #0a264559;
+}
+
+.boutons a:active {
+  opacity: 0.8;
 }
 
 .assistance {

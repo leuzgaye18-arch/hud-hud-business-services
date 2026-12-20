@@ -90,8 +90,18 @@
   border-radius: 10px;
 }
 
-.menu nav a:hover {
-  background: var(--fond-gris);
+/* Survol : le libellé passe en orange ; l’écran courant s’estompe seulement. */
+.nom,
+.nom b {
+  transition: color var(--duree-etat) ease-out;
+}
+
+.menu nav a[aria-current='page']:hover {
+  opacity: 0.88;
+}
+
+.menu nav a:is([href]):active {
+  opacity: 0.75;
 }
 
 .icone {
@@ -124,6 +134,10 @@
   background: #f1f5f9;
   color: #0b2545;
   font: 700 12px/16px var(--police-chiffres);
+}
+
+.menu nav a:not([aria-current='page']):hover :is(.nom, .nom b) {
+  color: var(--texte-orange);
 }
 
 .menu nav [aria-current='page'] {
@@ -196,8 +210,8 @@
   color: var(--ardoise-300);
 }
 
-.marine nav a:hover {
-  background: var(--marine-2);
+.marine nav a:not([aria-current='page']):hover :is(.nom, .nom b, .icone) {
+  color: var(--action-orange);
 }
 
 .marine nav [aria-current='page'] {
@@ -216,6 +230,14 @@
 .marine .profil button {
   border: 1px solid #ffffff;
   background: transparent;
+}
+
+.marine .profil button:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.marine .profil button:active {
+  background: rgb(255 255 255 / 0.2);
 }
 
 /* ---------- Pied ---------- */

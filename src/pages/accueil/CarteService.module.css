@@ -1,14 +1,11 @@
 .carte {
+  composes: etat-carte from global;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   border: 2px solid var(--bordure-defaut);
   border-radius: var(--rayon-puce);
   background: var(--fond-carte);
-}
-
-.carte:active {
-  border-color: var(--action-orange);
 }
 
 .photo {
@@ -65,6 +62,14 @@
 
 .pied:hover .action {
   background: var(--fond-marine-survol);
+}
+
+.pied:active {
+  opacity: 1;
+}
+
+.action {
+  transition: background-color var(--duree-etat) ease-out;
 }
 
 .pied:active .action {

@@ -6,6 +6,7 @@
   gap: 8px;
   border-radius: var(--rayon-champ);
   text-align: center;
+  opacity: 1;
 }
 
 .moyen {
@@ -25,11 +26,11 @@
   color: var(--texte-sur-action);
 }
 
-.primaire:hover {
+.primaire:hover:not(:disabled) {
   background: var(--action-orange-survol);
 }
 
-.primaire:active {
+.primaire:active:not(:disabled) {
   background: var(--action-orange-appuye);
 }
 
@@ -38,11 +39,11 @@
   color: var(--texte-sur-marine);
 }
 
-.marine:hover {
+.marine:hover:not(:disabled) {
   background: var(--fond-marine-survol);
 }
 
-.marine:active {
+.marine:active:not(:disabled) {
   background: var(--fond-marine-appuye);
 }
 
@@ -53,13 +54,10 @@
 }
 
 .contour {
+  composes: etat-contour from global;
   border: 1px solid var(--bordure-forte);
   background: var(--fond-carte);
   color: var(--texte-titre);
-}
-
-.contour:hover {
-  border-color: var(--action-orange);
 }
 
 .succes {
@@ -67,13 +65,50 @@
   color: var(--texte-sur-succes);
 }
 
-.succes:hover {
-  filter: brightness(0.94);
+.succes:hover:not(:disabled) {
+  background: var(--action-succes-survol);
+}
+
+.succes:active:not(:disabled) {
+  background: var(--action-succes-appuye);
 }
 
 .bouton:disabled {
-  opacity: 0.6;
+  opacity: 0.45;
   cursor: not-allowed;
+}
+
+.bouton[aria-busy='true'] {
+  opacity: 1;
+  cursor: wait;
+}
+
+/* Figma : État=Chargement, un arc de 16 px devant le libellé. */
+.bouton[aria-busy='true']::before {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: tourner 0.8s linear infinite;
+  content: '';
+}
+
+.bouton[aria-busy='true'] > svg {
+  display: none;
+}
+
+@keyframes tourner {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bouton[aria-busy='true']::before {
+    animation-duration: 3s;
+  }
 }
 
 @media (min-width: 1104px) {

@@ -61,10 +61,6 @@
   font: 400 12px/16px var(--police-chiffres);
 }
 
-.recents button:hover {
-  border-color: var(--action-orange);
-}
-
 .recents [aria-pressed='true'] {
   border-color: var(--action-orange);
   background: var(--fond-orange-clair);
@@ -301,6 +297,7 @@
 }
 
 .avis {
+  composes: etat-carte from global;
   display: grid;
   gap: 8px;
   padding: 16px;

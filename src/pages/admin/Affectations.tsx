@@ -92,7 +92,7 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
         {classes.map(({ p, score, raisons, charge }) => {
           const deja = d.prestataire === p.id
           return (
-            <li key={p.id}>
+            <li key={p.id} className="etat-carte">
               <div>
                 <div className={styles.entre}>
                   <h3 className={styles.h3}>{p.nom}</h3>

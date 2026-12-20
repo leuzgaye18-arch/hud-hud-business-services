@@ -176,6 +176,7 @@ function Corps({ n, d, modifier, erreur }: { n: number; d: Dossier; modifier: Mo
             <button
               key={nom}
               type="button"
+              className="etat-choix"
               aria-pressed={d.competences.includes(nom)}
               onClick={() => modifier({ competences: basculer(d.competences, nom) })}
             >
@@ -206,6 +207,7 @@ function Corps({ n, d, modifier, erreur }: { n: number; d: Dossier; modifier: Mo
             <button
               key={nom}
               type="button"
+              className="etat-choix"
               aria-pressed={d.appareils.includes(nom)}
               onClick={() => modifier({ appareils: basculer(d.appareils, nom) })}
             >
@@ -291,8 +293,8 @@ export function Candidature() {
           <Erreur>{echec}</Erreur>
         </Carte>
         <div className={styles.actions}>
-          <Bouton type="submit" taille="large" disabled={envoi}>
-            {derniere ? (envoi ? 'Envoi en cours' : 'Soumettre ma candidature') : 'Continuer'}
+          <Bouton type="submit" taille="large" chargement={envoi}>
+            {derniere ? (envoi ? 'Envoi en cours…' : 'Soumettre ma candidature') : 'Continuer'}
           </Bouton>
           {n > 0 && (
             <Bouton variante="contour" taille="large" onClick={() => setN(n - 1)}>
@@ -329,9 +331,9 @@ export function DevenirPrestataire() {
         <StatutInitial />
         <Erreur>{echec}</Erreur>
         <div className={styles.groupe}>
-          <Bouton type="submit" taille="large" disabled={envoi}>
+          <Bouton type="submit" taille="large" chargement={envoi}>
             <Send size={16} aria-hidden="true" />
-            {envoi ? 'Envoi en cours' : 'Soumettre ma candidature'}
+            {envoi ? 'Envoi en cours…' : 'Soumettre ma candidature'}
           </Bouton>
           <Bouton to="/prestataire/connexion" variante="contour" taille="large">
             J’ai déjà un compte

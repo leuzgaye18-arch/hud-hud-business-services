@@ -29,6 +29,14 @@
   --action-succes: light-dark(#047857, #059669);
   --texte-sur-succes: light-dark(#ffffff, #0b2545);
 
+  --fond-contour-survol: light-dark(#f1f5f9, #1a2b47);
+  --fond-contour-appuye: light-dark(#e2e8f0, #22365a);
+  --action-succes-survol: light-dark(#046c4e, #05875f);
+  --action-succes-appuye: light-dark(#036046, #047854);
+  --ombre-survol: 0 2px 4px rgb(0 0 0 / 0.25);
+  --ombre-choix: 0 2px 4px light-dark(rgb(10 38 69 / 0.12), rgb(0 0 0 / 0.25));
+  --duree-etat: 0.15s;
+
   --bordure-forte: light-dark(#cbd5e1, #334155);
   --bordure-orange: light-dark(#fed7aa, #5a3a22);
   --fond-orange-doux: light-dark(#ffede0, #3b2314);

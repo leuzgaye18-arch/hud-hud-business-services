@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
 import fleche from '../../assets/icones/fleche-marine-16.svg'
 import { zones } from '../../mise-en-page/zones'
 import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
@@ -151,14 +152,14 @@ export function EtapeNumero() {
             </p>
           )}
         </div>
-        <button type="submit" className={styles.envoyer} disabled={envoiEnCours}>
+        <Bouton type="submit" className={styles.envoyer} chargement={envoiEnCours}>
           {envoiEnCours
             ? 'Envoi en cours…'
             : serveurActif
               ? 'Envoyer ma demande'
               : 'Envoyer sur WhatsApp'}
           <img src={fleche} alt="" />
-        </button>
+        </Bouton>
       </div>
 
       {echec && (

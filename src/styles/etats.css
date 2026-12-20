@@ -1,0 +1,101 @@
+/*
+ * États d'interaction de la page Figma « Maquette de présentation » : survol, appui, désactivé.
+ * Durée commune : 0,15 s. Les classes etat-* sont reprises dans les modules avec `composes: … from global`.
+ * Le survol est réservé aux appareils à pointeur, sinon il reste collé après un appui du doigt.
+ */
+:where(a, button, input, select, textarea, summary, label) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, input, select, textarea, summary),
+:where(.etat-carte, .etat-carte-nue, .etat-choix, .etat-contour) {
+  transition:
+    color var(--duree-etat) ease-out,
+    background-color var(--duree-etat) ease-out,
+    border-color var(--duree-etat) ease-out,
+    box-shadow var(--duree-etat) ease-out,
+    opacity var(--duree-etat) ease-out;
+}
+
+/* Éléments cliquables sans style propre. */
+:where(a:active, button:active) {
+  opacity: 0.76;
+}
+
+:where(button:disabled) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Cartes ---------- */
+
+/* Appui ignoré si c'est un bouton ou un champ de la carte qui est pressé. */
+:is(.etat-carte, .etat-carte-nue):active:not(:has(:is(a, button, input, select, textarea, label, summary):active)) {
+  opacity: 0.92;
+}
+
+.etat-carte:active:not(:has(:is(a, button, input, select, textarea, label, summary):active), :has(input, select, textarea)) {
+  border-color: var(--action-orange);
+}
+
+/* ---------- Choix, dépôts, retours ---------- */
+
+.etat-choix {
+  opacity: 1;
+}
+
+.etat-choix:active:not(:disabled, :has(:disabled)) {
+  border-color: var(--action-orange);
+  opacity: 0.92;
+}
+
+.etat-choix:disabled,
+.etat-contour:disabled {
+  opacity: 0.45;
+}
+
+/* ---------- Boutons au contour ---------- */
+
+.etat-contour {
+  opacity: 1;
+}
+
+.etat-contour:active:not(:disabled) {
+  background-color: var(--fond-contour-appuye);
+}
+
+@media (hover: hover) {
+  :where(button:hover:not(:disabled, :active)) {
+    opacity: 0.88;
+  }
+
+  .etat-carte:hover {
+    box-shadow: var(--ombre-survol);
+  }
+
+  /* Une carte de formulaire ne prend que l'ombre ; un choix survolé à l'intérieur garde seul le bord orange. */
+  .etat-carte:hover:not(:has(input, select, textarea), :has(.etat-choix:hover)) {
+    border-color: var(--action-orange);
+  }
+
+  .etat-carte-nue:hover {
+    box-shadow:
+      inset 0 0 0 2px var(--action-orange),
+      var(--ombre-survol);
+  }
+
+  .etat-choix:hover:not(:disabled, :has(:disabled)) {
+    border-color: var(--action-orange);
+    box-shadow: var(--ombre-choix);
+  }
+
+  .etat-contour:hover:not(:disabled, :active) {
+    background-color: var(--fond-contour-survol);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duree-etat: 0s;
+  }
+}

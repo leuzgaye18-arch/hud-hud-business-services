@@ -19,6 +19,7 @@
 /* ---------- Carte marine ---------- */
 
 .recap {
+  composes: etat-carte-nue from global;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -214,6 +215,7 @@
 }
 
 .option {
+  composes: etat-choix from global;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -224,10 +226,6 @@
   background: var(--fond-carte);
   font: 400 13px/19px var(--police-corps);
   cursor: pointer;
-}
-
-.option:hover {
-  border-color: var(--action-orange);
 }
 
 .option:has(:checked) {
@@ -277,10 +275,6 @@
 .indisponible {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.indisponible:hover {
-  border-color: var(--bordure-forte);
 }
 
 .grille {
@@ -871,6 +865,7 @@
 }
 
 .courriel {
+  composes: etat-contour from global;
   display: inline-flex;
   align-items: center;
   min-height: 40px;
@@ -882,9 +877,6 @@
   font: var(--texte-bouton);
 }
 
-.courriel:hover {
-  border-color: var(--action-orange);
-}
 
 .somme,
 .sommeTotal {

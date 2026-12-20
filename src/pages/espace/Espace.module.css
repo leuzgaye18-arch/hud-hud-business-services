@@ -31,6 +31,7 @@
 }
 
 .dossier {
+  composes: etat-carte from global;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -65,6 +66,7 @@
 }
 
 .commande {
+  composes: etat-carte from global;
   display: grid;
   gap: 6px;
   padding: 14px;

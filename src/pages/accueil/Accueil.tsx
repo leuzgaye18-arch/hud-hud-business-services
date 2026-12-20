@@ -21,7 +21,7 @@ export function Accueil() {
         <Banniere />
         <ul className={styles.engagements} aria-label="Nos engagements">
           {engagements.map(({ chiffre, titre, texte }) => (
-            <li key={chiffre}>
+            <li key={chiffre} className="etat-carte">
               <p className={styles.chiffre}>{chiffre}</p>
               <p className={styles.engagementTitre}>{titre}</p>
               <p className={styles.engagementTexte}>{texte}</p>
@@ -49,7 +49,7 @@ export function Accueil() {
         <h2 className={styles.titreTemoignages}>Retours clients vérifiés</h2>
         <ul className={styles.temoignages}>
           {temoignages.map(({ citation, auteur, role }) => (
-            <li key={auteur}>
+            <li key={auteur} className="etat-carte">
               <blockquote>« {citation} »</blockquote>
               <p>
                 <strong>{auteur}</strong> · {role}
