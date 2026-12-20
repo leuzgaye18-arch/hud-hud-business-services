@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import cadreSombre from '../../assets/banniere/cadre-sombre.svg'
 import cadre from '../../assets/banniere/cadre.svg'
 import cocheSombre from '../../assets/banniere/coche-sombre.svg'
@@ -17,13 +17,41 @@ import { ImageTheme } from '../../theme/ImageTheme'
 import styles from './Banniere.module.css'
 import { diapos } from './contenu'
 
+/** Figma : changement toutes les 15 s, puis « Smart Animate » de 1,2 s. */
 const DUREE = 15_000
+
+type Cadre = { left: number; top: number; width: number; height: number }
 
 export function Banniere() {
   const [active, setActive] = useState(0)
   const [pause, setPause] = useState(false)
   // Les photos suivantes attendent la première, pour ne pas ralentir l'ouverture du site.
   const [premiereChargee, setPremiereChargee] = useState(false)
+
+  // Les pastilles sont communes aux trois diapos : elles glissent et s'étirent vers la suivante.
+  const pile = useRef<HTMLDivElement>(null)
+  const [cadres, setCadres] = useState<Cadre[][]>([])
+
+  useLayoutEffect(() => {
+    const zone = pile.current
+    if (!zone) return
+    const mesurer = () => {
+      const origine = zone.getBoundingClientRect()
+      setCadres(
+        [...zone.querySelectorAll('ul')].map((liste) =>
+          [...liste.children].map((point) => {
+            const { left, top, width, height } = point.getBoundingClientRect()
+            return { left: left - origine.left, top: top - origine.top, width, height }
+          }),
+        ),
+      )
+    }
+    mesurer()
+    const observateur = new ResizeObserver(mesurer)
+    observateur.observe(zone)
+    zone.querySelectorAll('li').forEach((point) => observateur.observe(point))
+    return () => observateur.disconnect()
+  }, [])
 
   useEffect(() => {
     if (pause || matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -36,9 +64,8 @@ export function Banniere() {
   return (
     <div
       className={styles.banniere}
-      onMouseEnter={() => setPause(true)}
-      onMouseLeave={() => setPause(false)}
-      onFocus={() => setPause(true)}
+      // Seule la navigation au clavier met en pause : la souris ne bloque pas le défilement.
+      onFocus={(e) => setPause(e.target.matches(':focus-visible'))}
       onBlur={() => setPause(false)}
     >
       <div className={styles.decor} aria-hidden="true">
@@ -48,7 +75,12 @@ export function Banniere() {
       </div>
 
       <div className={styles.contenu}>
-        <div className={styles.pile}>
+        <div className={styles.pile} ref={pile}>
+          {cadres[active]?.map((cadre, i) => (
+            <span key={i} className={styles.pastille} style={cadre} aria-hidden="true">
+              <img src={puce} alt="" />
+            </span>
+          ))}
           {diapos.map((d, i) => (
             <div key={d.surtitre} className={`${styles.diapo} ${etat(i)}`}>
               <p className={styles.surtitre}>{d.surtitre}</p>
@@ -61,10 +93,7 @@ export function Banniere() {
               <p className={styles.texte}>{d.texte}</p>
               <ul className={styles.points}>
                 {d.points.map((point) => (
-                  <li key={point}>
-                    <img src={puce} alt="" />
-                    {point}
-                  </li>
+                  <li key={point}>{point}</li>
                 ))}
               </ul>
             </div>
