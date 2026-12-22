@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>Pas de connexion · Hud Hud</title>
+    <script>
+      ;(function () {
+        var choix
+        try {
+          choix = localStorage.getItem('hudhud-theme')
+        } catch (e) {}
+        if (choix !== 'clair' && choix !== 'sombre')
+          choix = matchMedia('(prefers-color-scheme: dark)').matches ? 'sombre' : 'clair'
+        document.documentElement.dataset.theme = choix
+      })()
+      addEventListener('online', function () {
+        location.reload()
+      })
+    </script>
+    <style>
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        min-height: 100vh;
+        margin: 0;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #f8fafc;
+        color: #475569;
+        font: 400 16px/24px 'DM Sans Variable', system-ui, sans-serif;
+        text-align: center;
+      }
+      .logo {
+        width: 200px;
+        height: 161px;
+        background: url(/logo-vertical.svg) center / contain no-repeat;
+      }
+      h1 {
+        margin: 16px 0 0;
+        color: #0b2545;
+        font-size: 24px;
+        line-height: 32px;
+      }
+      p {
+        max-width: 420px;
+        margin: 0;
+      }
+      button {
+        min-height: 44px;
+        margin-top: 8px;
+        padding: 0 24px;
+        border: 0;
+        border-radius: 10px;
+        background: #f4792a;
+        color: #0b2545;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #0b2545;
+        outline-offset: 2px;
+      }
+      [data-theme='sombre'] body {
+        background: #0a1628;
+        color: #94a3b8;
+      }
+      [data-theme='sombre'] h1 {
+        color: #f1f5f9;
+      }
+      [data-theme='sombre'] .logo {
+        background-image: url(/logo-vertical-blanc.svg);
+      }
+      [data-theme='sombre'] button:focus-visible {
+        outline-color: #f1f5f9;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="logo" role="img" aria-label="Hud Hud Business Services"></div>
+    <h1>Pas de connexion Internet</h1>
+    <p>Vérifiez vos données mobiles ou votre Wi-Fi. La page s’ouvrira dès que la connexion reviendra.</p>
+    <button type="button" onclick="location.reload()">Réessayer</button>
+  </body>
+</html>

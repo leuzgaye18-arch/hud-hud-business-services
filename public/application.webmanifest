@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Hud Hud Business Services",
+  "short_name": "Hud Hud",
+  "description": "Réparation, matériel garanti et suivi de dossier à Dakar et sa région.",
+  "start_url": "/",
+  "scope": "/",
+  "background_color": "#f8fafc",
+  "theme_color": "#0b2545",
+  "lang": "fr",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/icones/client-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/client-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/client-masque-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

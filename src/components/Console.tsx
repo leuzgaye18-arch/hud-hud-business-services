@@ -6,6 +6,7 @@ import logoCouleur from '../assets/logo/horizontal-couleur.svg'
 import { BasculeTheme } from '../theme/BasculeTheme'
 import { ImageTheme } from '../theme/ImageTheme'
 import { Bouton } from './Bouton'
+import { InstallerApplication } from './InstallerApplication'
 import styles from './Console.module.css'
 
 export type LienConsole = { vers: string; icone: LucideIcon; nom: string; texte?: string; compteur?: number; exact?: boolean }
@@ -117,6 +118,7 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
 
       <footer className={styles.pied}>
         <span>{pied[0]}</span>
+        <InstallerApplication className={styles.installer} />
         <b>{pied[1]}</b>
       </footer>
     </div>

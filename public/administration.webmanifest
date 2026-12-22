@@ -1,0 +1,32 @@
+{
+  "id": "/admin",
+  "name": "Hud Hud Administration",
+  "short_name": "Hud Hud Admin",
+  "description": "Console d’administration Hud Hud.",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "background_color": "#0b2545",
+  "theme_color": "#0b2545",
+  "lang": "fr",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/icones/admin-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/admin-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/admin-masque-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -8,6 +8,7 @@ import message from '../assets/icones/message.svg'
 import telephone from '../assets/icones/telephone.svg'
 import tiktok from '../assets/icones/tiktok.svg'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
+import { InstallerApplication } from '../components/InstallerApplication'
 import { useSite } from '../donnees/site'
 import { contact } from './contact'
 import styles from './PiedDePage.module.css'
@@ -65,6 +66,7 @@ export function PiedDePage() {
             Réparation, maintenance, matériel et sécurité informatique pour particuliers, commerces
             et PME à Dakar et sa région.
           </p>
+          <InstallerApplication className={styles.installer} />
         </div>
 
         {colonnes.map(({ titre, liens }) => (

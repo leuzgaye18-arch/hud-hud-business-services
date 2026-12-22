@@ -251,6 +251,27 @@
   font: var(--texte-legende);
 }
 
+.installer {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  margin: 4px 0;
+  padding: 0 16px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: 10px;
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: 600 14px/18px var(--police-corps);
+  cursor: pointer;
+  transition: background var(--duree-etat);
+}
+
+.installer:hover {
+  background: var(--fond-contour-survol);
+}
+
 .pied b {
   font: var(--texte-fort);
 }

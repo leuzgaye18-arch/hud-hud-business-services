@@ -16,6 +16,17 @@
       content="Devis transparent en FCFA, suivi par code QR en 4 étapes, boutique garantie et maintenance TPE à Dakar."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/application.webmanifest" />
+    <link rel="apple-touch-icon" href="/icones/client-apple.png" />
+    <meta name="apple-mobile-web-app-title" content="Hud Hud" />
+    <script>
+      // L'administration s'installe comme une application à part.
+      if (/^\/admin(\/|$)/.test(location.pathname)) {
+        document.querySelector('link[rel=manifest]').href = '/administration.webmanifest'
+        document.querySelector('link[rel=apple-touch-icon]').href = '/icones/admin-apple.png'
+        document.querySelector('meta[name=apple-mobile-web-app-title]').content = 'Hud Hud Admin'
+      }
+    </script>
     <title>Hud Hud Business Services — La tech, en toute confiance</title>
     <script>
       // Avant le premier affichage, pour éviter un flash du mauvais thème.
