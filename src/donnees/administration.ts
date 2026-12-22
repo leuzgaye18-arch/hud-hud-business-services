@@ -23,12 +23,25 @@ import type {
  */
 
 type Acces = 'verification' | 'ferme' | 'panne' | 'ouvert'
+
+/** Compte ouvert avec Google par un client ou un prestataire (migration 0005). */
+export type CompteGoogle = {
+  id: string
+  role: 'client' | 'prestataire'
+  nom: string
+  telephone: string
+  courriel: string
+  prestataire_id: string | null
+  cree_le: string
+}
 type Etat = EtatConsole & {
   acces: Acces
   nomAdmin: string
   abonnements: Abonnement[]
   /** Faux tant que la migration 0004 n'est pas exécutée. */
   siteInstalle: boolean
+  /** Vide tant que la migration 0005 n'est pas exécutée. */
+  comptes: CompteGoogle[]
 }
 
 const vide: Etat = {
@@ -48,6 +61,7 @@ const vide: Etat = {
   horaires: [],
   abonnements: [],
   siteInstalle: false,
+  comptes: [],
 }
 
 let etat = vide
@@ -283,13 +297,18 @@ let tour = 0
 async function charger() {
   const moi = ++tour
   const supabase = await clientAdmin()
-  const [{ data, error }, site] = await Promise.all([supabase.rpc('admin_donnees'), supabase.rpc('admin_site')])
+  const [{ data, error }, site, comptes] = await Promise.all([
+    supabase.rpc('admin_donnees'),
+    supabase.rpc('admin_site'),
+    supabase.rpc('admin_comptes'),
+  ])
   if (error) throw error
   if (moi !== tour) return
   changer({
     ...traduire(data as Reponse),
     // Sans la migration 0004, le reste de l'administration fonctionne quand même.
     ...(!site.error && traduireSite(site.data as ReponseSite)),
+    comptes: comptes.error ? [] : (comptes.data as CompteGoogle[]).map((c) => ({ ...c, telephone: numero(c.telephone) })),
     acces: 'ouvert',
     adminConnecte: true,
   })
@@ -430,5 +449,9 @@ export const majAbonnement = (a: Abonnement, statut: Abonnement['statut']) =>
 export const lireAlertes = (ids: string[]) => (serveurActif ? changer({ alertesLues: ids }) : demo.ecrire({ alertesLues: ids }))
 
 /** Ouvre WhatsApp vers une personne, message déjà rédigé. */
+/** Relie un compte Google à un prestataire validé ; null retire l'accès. */
+export const autoriserCompte = (compte: CompteGoogle, prestataire: string | null) =>
+  agir('admin_autoriser_compte', { p_compte: compte.id, p_prestataire: prestataire })
+
 export const lienWhatsappVers = (telephone: string, texte: string) =>
   `https://wa.me/${telephone.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`

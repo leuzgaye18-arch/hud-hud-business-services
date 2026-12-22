@@ -2,6 +2,7 @@ import { ArrowRight, Lock } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { BoutonGoogle } from '../../components/BoutonGoogle'
 import { CarteConnexion, Ou, Renvoi } from '../../components/Connexion'
 import { Champ } from '../../components/ui'
 import { trouverCompte } from '../../donnees/magasin'
@@ -52,6 +53,7 @@ function FormulaireCompte({ oubli = false }: { oubli?: boolean }) {
             : 'Quelques informations suffisent pour suivre vos dossiers et passer commande.'
         }
       >
+        {!oubli && <BoutonGoogle role="client" />}
         <form onSubmit={soumettre} noValidate>
           {!oubli && (
             <Champ label="Nom complet" name="nom" autoComplete="name" placeholder="Prénom et nom" erreur={erreurs.nom} />

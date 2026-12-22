@@ -1,0 +1,57 @@
+.bloc {
+  display: grid;
+  gap: 8px;
+}
+
+/* Bouton neutre aux couleurs du site, avec le logo Google tel quel. */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: 600 14px/20px var(--police-corps);
+  cursor: pointer;
+  transition:
+    background var(--duree-etat),
+    box-shadow var(--duree-etat);
+}
+
+.bouton:hover:not(:disabled) {
+  background: var(--fond-contour-survol);
+  box-shadow: var(--ombre-choix);
+}
+
+.bouton:active:not(:disabled) {
+  background: var(--fond-contour-appuye);
+}
+
+.bouton:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 2px;
+}
+
+.bouton:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.bouton svg {
+  flex: none;
+  /* Le « G » garde un fond blanc en thème sombre, comme le demande Google. */
+  padding: 3px;
+  box-sizing: content-box;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.erreur {
+  color: var(--texte-erreur);
+  font: 500 13px/18px var(--police-corps);
+}

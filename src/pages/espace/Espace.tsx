@@ -9,7 +9,7 @@ import { fcfa } from '../../donnees/format'
 import { connecter, statuts, totalDe, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
 import { lienWhatsapp } from '../../mise-en-page/contact'
-import { envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
+import { deconnecterCompte, envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
 import styles from './Espace.module.css'
 
@@ -36,7 +36,10 @@ export function Espace() {
       <EnTetePage
         titre="Mon espace client & historique"
         actions={
-          <Bouton variante="contour" taille="large" onClick={() => connecter(null)}>
+          <Bouton variante="contour" taille="large" onClick={() => {
+            connecter(null)
+            void deconnecterCompte()
+          }}>
             Se déconnecter
           </Bouton>
         }

@@ -2,6 +2,7 @@ import { ArrowRight, Briefcase, Calendar, History, Lock, MessageSquare } from 'l
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { BoutonGoogle } from '../../components/BoutonGoogle'
 import { CarteConnexion, classesConnexion, Ou, PageConnexion, Renvoi } from '../../components/Connexion'
 import { Champ, Encart } from '../../components/ui'
 import { ecrire, useConsole } from '../../donnees/console'
@@ -44,6 +45,7 @@ export function ConnexionPrestataire() {
         titre="Connexion prestataire"
         intro="Utilisez l’identifiant communiqué par l’administration après la validation de votre profil."
       >
+        <BoutonGoogle role="prestataire" />
         <form onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
           {erreur && (
             <Encart ton="erreur" rond={false} role="alert">

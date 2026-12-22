@@ -8,7 +8,7 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole, Portrait } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Badge, Carte, Champ } from '../../components/ui'
-import { lienWhatsappVers, majAbonnement, repondreReclamation, useAdmin } from '../../donnees/administration'
+import { lienWhatsappVers, majAbonnement, repondreReclamation, useAdmin, type CompteGoogle } from '../../donnees/administration'
 import {
   statutsCommande,
   totalCommande,
@@ -22,7 +22,16 @@ import listes from '../commande/listes.module.css'
 import { serveurActif } from '../../serveur'
 import { AInstaller, alpha, EnTeteAdmin, Tri, useAction } from './commun'
 
-type Client = { nom: string; photo: string; societe: string; telephone: string; zone: string; abonne: boolean | 'demande' }
+type Client = {
+  nom: string
+  photo: string
+  societe: string
+  telephone: string
+  zone: string
+  abonne: boolean | 'demande'
+  /** Courriel du compte Google, quand le client en a ouvert un. */
+  courriel?: string
+}
 
 const clientsFictifs: Client[] = [
   { nom: 'Awa Mbaye', photo: awa, societe: 'Cabinet Teranga Conseil', telephone: '+221 77 410 33 90', zone: 'Plateau', abonne: false },
@@ -31,7 +40,7 @@ const clientsFictifs: Client[] = [
 ]
 
 /** Un client réel est reconnu à son numéro de téléphone. */
-function clientsDe(dossiers: DossierConsole[], commandes: CommandeConsole[], abonnements: Abonnement[]) {
+function clientsDe(dossiers: DossierConsole[], commandes: CommandeConsole[], abonnements: Abonnement[], comptes: CompteGoogle[]) {
   const parNumero = new Map<string, Client>()
   for (const { client, telephone, zone } of [...dossiers, ...commandes.map((c) => ({ ...c, zone: c.adresse }))])
     if (!parNumero.has(telephone)) parNumero.set(telephone, { nom: client, photo: '', societe: '', telephone, zone, abonne: false })
@@ -39,6 +48,16 @@ function clientsDe(dossiers: DossierConsole[], commandes: CommandeConsole[], abo
     if (a.statut === 'resilie') continue
     const c = parNumero.get(a.telephone) ?? { nom: a.nom || a.entreprise, photo: '', telephone: a.telephone, zone: '', abonne: false }
     parNumero.set(a.telephone, { ...c, societe: a.entreprise, abonne: a.statut === 'actif' || c.abonne === true || 'demande' })
+  }
+  for (const { role, nom, telephone, courriel } of comptes) {
+    if (role !== 'client') continue
+    const c = parNumero.get(telephone)
+    parNumero.set(
+      telephone,
+      c
+        ? { ...c, courriel, nom: c.nom === 'Nom non renseigné' ? nom : c.nom }
+        : { nom, photo: '', societe: '', telephone, zone: '', abonne: false, courriel },
+    )
   }
   return [...parNumero.values()]
 }
@@ -72,7 +91,7 @@ const comparerFactures: Record<keyof typeof trisFactures, (a: CommandeConsole, b
 
 /** Figma : « Admin Clients & factures » (1325:171998). */
 export function Clients() {
-  const { dossiers, commandes, reclamations, abonnements = [], siteInstalle } = useAdmin()
+  const { dossiers, commandes, reclamations, abonnements = [], siteInstalle, comptes = [] } = useAdmin()
   const [triClients, setTriClients] = useState<keyof typeof trisClients>('nom')
   const [triFactures, setTriFactures] = useState<keyof typeof trisFactures>('recentes')
   const [triPlaintes, setTriPlaintes] = useState<keyof typeof trisPlaintes>('ouvertes')
@@ -81,7 +100,7 @@ export function Clients() {
     serveurActif ? x.telephone === c.telephone : x.client === c.nom
   const colonnes = ['Client', 'Téléphone', 'Commune', 'Demandes', 'Commandes', ...(complet ? ['Abonnement TPE'] : [])]
   const actives = commandes.filter((c) => c.statut !== 'annulee')
-  const clients = (serveurActif ? clientsDe(dossiers, commandes, abonnements) : clientsFictifs)
+  const clients = (serveurActif ? clientsDe(dossiers, commandes, abonnements, comptes) : clientsFictifs)
     .map((c) => ({
       ...c,
       demandes: dossiers.filter((d) => meme(c, d)).length,
@@ -122,6 +141,7 @@ export function Clients() {
                     <span>
                       <b>{c.nom}</b>
                       {c.societe && <small>{c.societe}</small>}
+                      {c.courriel && <small>Google : {c.courriel}</small>}
                     </span>
                   </span>
                 </td>

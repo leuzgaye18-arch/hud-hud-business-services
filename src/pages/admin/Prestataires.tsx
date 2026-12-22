@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, MessageSquare, Pause, Phone, RotateCcw, Send, Users } from 'lucide-react'
+import { CircleCheck, CircleX, KeyRound, MessageSquare, Pause, Phone, RotateCcw, Send, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -6,7 +6,7 @@ import { BadgeDispo, BadgePrestataire, PageConsole, Portrait, versDetail } from 
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, EtatVide, Filtres, Modale } from '../../components/ui'
-import { deciderPrestataire, lienWhatsappVers, useAdmin } from '../../donnees/administration'
+import { autoriserCompte, deciderPrestataire, lienWhatsappVers, useAdmin, type CompteGoogle } from '../../donnees/administration'
 import { envoyerMessage, experience, type Prestataire } from '../../donnees/console'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
@@ -78,6 +78,55 @@ export function Prestataires() {
   )
 }
 
+const memeNumero = (a = '', b = '') => a.replace(/\D/g, '') === b.replace(/\D/g, '')
+
+/** Connexion Google du prestataire : l'équipe relie le compte au profil validé qui porte le même numéro. */
+function AccesGoogle({ p }: { p: Prestataire }) {
+  const { comptes = [] } = useAdmin()
+  const agir = useAction()
+  const relie = comptes.find((c) => c.prestataire_id === p.id)
+  const enAttente = comptes.filter((c) => !c.prestataire_id && c.role === 'prestataire' && memeNumero(c.telephone, p.telephone))
+  if (!relie && (!enAttente.length || p.statut !== 'valide')) return null
+
+  const lier = (c: CompteGoogle, oui: boolean) =>
+    void agir(
+      () => autoriserCompte(c, oui ? p.id : null),
+      oui ? 'Accès autorisé' : 'Accès retiré',
+      oui ? `${p.nom} peut se connecter avec ${c.courriel}.` : `${c.courriel} ne peut plus ouvrir l’espace prestataire.`,
+    )
+
+  return (
+    <div className={styles.gris}>
+      <p className={styles.avecIcone}>
+        <KeyRound size={14} aria-hidden="true" />
+        Connexion avec Google
+      </p>
+      {relie ? (
+        <div className={styles.groupe}>
+          <p>
+            Autorisée pour <b>{relie.courriel}</b>
+          </p>
+          <Bouton variante="contour" taille="petit" onClick={() => lier(relie, false)}>
+            Retirer l’accès
+          </Bouton>
+        </div>
+      ) : (
+        enAttente.map((c) => (
+          <div key={c.id} className={styles.groupe}>
+            <p>
+              {c.nom} · <b>{c.courriel}</b> · même numéro ({c.telephone})
+            </p>
+            <Bouton variante="succes" taille="petit" onClick={() => lier(c, true)}>
+              Autoriser ce compte
+            </Bouton>
+          </div>
+        ))
+      )}
+      <p className={styles.petit}>Vérifiez par un appel que ce compte appartient bien au prestataire avant de l’autoriser.</p>
+    </div>
+  )
+}
+
 const decisions = {
   valide: {
     icone: CircleCheck,
@@ -145,6 +194,7 @@ function Profil({ p }: { p: Prestataire }) {
         </div>
       </div>
       {serveurActif && p.statut !== 'refuse' && p.telephone && <MissionsWhatsapp p={p} telephone={p.telephone} />}
+      {serveurActif && <AccesGoogle p={p} />}
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
           <>

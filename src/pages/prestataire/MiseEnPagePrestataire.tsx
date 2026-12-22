@@ -3,9 +3,10 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Console } from '../../components/Console'
 import { ecrire, estActive } from '../../donnees/console'
 import { contact } from '../../mise-en-page/contact'
+import { deconnecterCompte } from '../../serveur'
 import { useMoi } from './moi'
 
-const publiques = ['/prestataire/connexion', '/prestataire/devenir', '/prestataire/candidature']
+const publiques = ['/prestataire/connexion', '/prestataire/google', '/prestataire/devenir', '/prestataire/candidature']
 
 /** Figma : cadre « Prestataire ». La connexion et la candidature s'ouvrent sans compte. */
 export function MiseEnPagePrestataire() {
@@ -15,7 +16,7 @@ export function MiseEnPagePrestataire() {
   if (!prestataireConnecte && !publique)
     return <Navigate to="/prestataire/connexion" state={{ vers: pathname }} replace />
 
-  const avecMenu = prestataireConnecte && !pathname.startsWith('/prestataire/connexion')
+  const avecMenu = prestataireConnecte && !['/prestataire/connexion', '/prestataire/google'].some((p) => pathname.startsWith(p))
   return (
     <Console
       accueil={prestataireConnecte ? '/prestataire' : '/client'}
@@ -44,7 +45,10 @@ export function MiseEnPagePrestataire() {
                 nom: moi.nom,
                 texte: moi.statut === 'suspendu' ? 'Prestataire suspendu' : 'Prestataire validé',
               },
-              onQuitter: () => ecrire({ prestataireConnecte: false }),
+              onQuitter: () => {
+                ecrire({ prestataireConnecte: false })
+                void deconnecterCompte()
+              },
             }
           : undefined
       }

@@ -2,6 +2,7 @@ import { ArrowRight, Lock } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { BoutonGoogle } from '../../components/BoutonGoogle'
 import { CarteConnexion, classesConnexion, Ou, Renvoi } from '../../components/Connexion'
 import { Case, Champ, Encart } from '../../components/ui'
 import { compteDemo, connecter, trouverCompte } from '../../donnees/magasin'
@@ -31,6 +32,7 @@ export function Connexion() {
         titre="Connexion client"
         intro="Entrez votre téléphone ou votre courriel pour retrouver vos dossiers, commandes et factures."
       >
+        <BoutonGoogle role="client" />
         <form onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
           {erreur && (
             <Encart ton="erreur" rond={false} role="alert">

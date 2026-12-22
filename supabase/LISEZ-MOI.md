@@ -7,7 +7,8 @@
 3. Ensuite, dans une nouvelle requête SQL, coller tout le contenu de
    `migrations/0002_plateforme.sql`, puis **Run** (ajoute le suivi, les avis, le catalogue, les commandes et les candidatures).
    Faire de même avec `migrations/0003_administration.sql` (accès et décisions de l'équipe),
-   puis avec `migrations/0004_contenu.sql` (textes du site, services, messages et abonnements).
+   puis avec `migrations/0004_contenu.sql` (textes du site, services, messages et abonnements),
+   puis avec `migrations/0005_comptes.sql` (comptes clients et prestataires ouverts avec Google).
 4. Dans les réglages du projet, page **API Keys** : copier l'adresse du projet et la clé **publishable**.
    Ne jamais copier la clé « secret » ou « service_role » dans le site.
 5. À la racine du site, copier `.env.example` sous le nom `.env.local` et y coller les deux valeurs.
@@ -33,5 +34,35 @@ Si un prix, un appareil ou un produit change, le modifier aux deux endroits :
 3. La personne se connecte sur `/admin/connexion`.
 
 Pour retirer l'accès : supprimer sa ligne dans **Table Editor** > `administrateurs`.
-Désactiver aussi les inscriptions publiques : **Authentication** > **Sign In / Providers** > **Allow new users to sign up**.
 Un compte absent de `administrateurs` ne voit rien, même s'il se connecte.
+Sans la connexion Google, désactiver les inscriptions publiques : **Authentication** > **Sign In / Providers** > **Allow new users to sign up**.
+Avec la connexion Google, ce réglage doit rester **activé**, sinon aucun nouveau client ne peut entrer (voir ci-dessous).
+
+## Connexion avec Google (clients et prestataires)
+
+Le bouton « Continuer avec Google » n'apparaît sur le site qu'une fois ces étapes faites.
+Google donne le nom et le courriel ; le site exige ensuite le téléphone avant d'ouvrir l'espace.
+
+1. Exécuter `migrations/0005_comptes.sql` dans **SQL Editor**, comme les précédentes.
+2. Sur https://console.cloud.google.com avec le compte Google de l'entreprise :
+   - créer un projet « Hud Hud » ;
+   - **APIs & Services** > **OAuth consent screen** : type **External**, nom « Hud Hud Business Services »,
+     courriel d'assistance, logo, puis **Publish app** (sinon seuls les comptes de test peuvent entrer) ;
+   - **Credentials** > **Create credentials** > **OAuth client ID** > **Web application** ;
+   - **Authorized JavaScript origins** : `https://hud-hud-business.vercel.app` ;
+   - **Authorized redirect URIs** : `https://vbjmzgfwtoosclfdnqic.supabase.co/auth/v1/callback` ;
+   - copier le **Client ID** et le **Client secret**.
+3. Dans Supabase : **Authentication** > **Sign In / Providers** > **Google** : activer, coller le Client ID
+   et le Client secret, enregistrer. Le Client secret reste dans Supabase, jamais dans le site ni dans git.
+4. **Authentication** > **URL Configuration** :
+   - **Site URL** : `https://hud-hud-business.vercel.app` ;
+   - **Redirect URLs** : ajouter `https://hud-hud-business.vercel.app/client/google`
+     et `https://hud-hud-business.vercel.app/prestataire/google`.
+     Pour essayer sur l'ordinateur, ajouter aussi `http://localhost:5173/**`.
+5. **Allow new users to sign up** doit rester activé : les comptes ainsi créés ne voient que leur propre profil.
+
+Côté prestataire, le numéro saisi n'est pas vérifié par SMS. L'espace prestataire ne s'ouvre donc qu'après
+l'accord de l'équipe : **Administration** > **Prestataires** > profil validé > « Autoriser ce compte »,
+après un appel pour vérifier que le compte est bien le sien.
+Les clients inscrits avec Google apparaissent dans **Clients & factures**, avec leur courriel.
+

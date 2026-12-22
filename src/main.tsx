@@ -40,6 +40,7 @@ const FactureDossier = lazy(() => import('./pages/commande/Facture').then((m) =>
 const Connexion = lazy(() => import('./pages/compte/Connexion').then((m) => ({ default: m.Connexion })))
 const Inscription = lazy(() => import('./pages/compte/Inscription').then((m) => ({ default: m.Inscription })))
 const MotDePasseOublie = lazy(() => import('./pages/compte/Inscription').then((m) => ({ default: m.MotDePasseOublie })))
+const RetourGoogle = lazy(() => import('./pages/compte/RetourGoogle').then((m) => ({ default: m.RetourGoogle })))
 const VerificationCode = lazy(() => import('./pages/compte/VerificationCode').then((m) => ({ default: m.VerificationCode })))
 const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m.Suivi })))
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
@@ -119,6 +120,7 @@ const routeur = createBrowserRouter([
           { path: 'inscription', element: charger(<Inscription />) },
           { path: 'mot-de-passe-oublie', element: charger(<MotDePasseOublie />) },
           { path: 'verification', element: charger(<VerificationCode />) },
+          { path: 'google', element: charger(<RetourGoogle />) },
           { path: 'suivi', element: charger(<Suivi />) },
           { path: 'suivi/:code', element: charger(<Suivi />) },
           { path: 'abonnements', element: charger(<Abonnements />) },
@@ -137,6 +139,7 @@ const routeur = createBrowserRouter([
         children: [
           { index: true, element: charger(<TableauDeBord />) },
           { path: 'connexion', element: charger(<ConnexionPrestataire />) },
+          { path: 'google', element: charger(<RetourGoogle />) },
           { path: 'missions', element: charger(<Missions />) },
           { path: 'missions/liste', element: charger(<ListeMissions />) },
           { path: 'missions/:code', element: charger(<MissionEnCours />) },

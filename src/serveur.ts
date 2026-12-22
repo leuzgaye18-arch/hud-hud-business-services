@@ -208,3 +208,83 @@ async function reduire(photo: File) {
     toile.toBlob((b) => (b ? ok(b) : echec(new Error('Conversion impossible'))), 'image/jpeg', 0.82),
   )
 }
+
+/* ---------- Comptes Google des clients et des prestataires ---------- */
+
+export type Role = 'client' | 'prestataire'
+export type Profil = {
+  role: Role
+  nom: string
+  telephone: string
+  courriel: string
+  acces_prestataire: boolean
+  prestataire: string | null
+}
+
+let compte: ReturnType<typeof ouvrirCompte> | undefined
+
+async function ouvrirCompte() {
+  const { createClient } = await import('@supabase/supabase-js')
+  // PKCE : Google renvoie un code à usage unique, échangé une seule fois par la page de retour.
+  return createClient(url, cle, { auth: { storageKey: 'hudhud-compte', flowType: 'pkce', detectSessionInUrl: false } })
+}
+
+const clientCompte = () => (compte ??= ouvrirCompte())
+
+let google: Promise<boolean> | undefined
+
+/** Vrai seulement quand Google est activé dans Supabase : sinon le bouton n'apparaît pas. */
+export const googleDisponible = () =>
+  (google ??= !serveurActif
+    ? Promise.resolve(false)
+    : fetch(`${url}/auth/v1/settings`, { headers: { apikey: cle } })
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((r: { external?: { google?: boolean } }) => Boolean(r.external?.google))
+        .catch(() => false))
+
+/** Part vers Google ; le retour arrive sur /client/google ou /prestataire/google. */
+export async function connecterGoogle(role: Role) {
+  const supabase = await clientCompte()
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: `${location.origin}/${role}/google`, queryParams: { prompt: 'select_account' } },
+  })
+  if (error) throw error
+}
+
+/** Termine le retour de Google. Rend le nom et le courriel du compte, ou null sans session. */
+export async function terminerGoogle(code: string | null) {
+  const supabase = await clientCompte()
+  if (code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    // Un code déjà utilisé (page rechargée) n'empêche pas une session déjà ouverte.
+    if (error && !(await supabase.auth.getSession()).data.session) throw error
+  }
+  const { data } = await supabase.auth.getSession()
+  const u = data.session?.user
+  if (!u) return null
+  const nom = String(u.user_metadata?.full_name ?? u.user_metadata?.name ?? '')
+  return { nom, courriel: u.email ?? '' }
+}
+
+export async function lireProfil() {
+  const { data, error } = await (await clientCompte()).rpc('mon_profil')
+  if (error) throw error
+  return (data as Profil | null) ?? null
+}
+
+export async function enregistrerProfil(role: Role, nom: string, telephone: string) {
+  const { data, error } = await (await clientCompte()).rpc('enregistrer_profil', {
+    p_role: role,
+    p_nom: nom,
+    p_telephone: telephone,
+  })
+  if (error) throw error
+  return data as Profil
+}
+
+/** Ferme la session Google sur cet appareil (sans effet si elle n'existe pas). */
+export async function deconnecterCompte() {
+  if (!serveurActif || !localStorage.getItem('hudhud-compte')) return
+  await (await clientCompte()).auth.signOut({ scope: 'local' }).catch(() => {})
+}
