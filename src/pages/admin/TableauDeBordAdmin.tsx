@@ -5,6 +5,7 @@ import { Carte } from '../../components/ui'
 import { useAdmin } from '../../donnees/administration'
 import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
+import { AlertesTelephone } from './AlertesTelephone'
 import { EnTeteAdmin, useAlertes } from './commun'
 
 const semainesFictives: [string, number][] = [
@@ -76,6 +77,7 @@ export function TableauDeBordAdmin() {
           </p>
         ))}
       </div>
+      <AlertesTelephone />
       <div className={styles.duo}>
         <Carte>
           <h2 className={styles.fort}>{serveurActif ? 'Demandes reçues par semaine' : 'Volume et évolution des interventions par période'}</h2>
