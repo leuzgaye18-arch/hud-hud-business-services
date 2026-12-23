@@ -6,6 +6,7 @@ import { CarteConnexion, classesConnexion, PageConnexion } from '../../component
 import { Champ, Encart } from '../../components/ui'
 import { ecrire } from '../../donnees/console'
 import { oublierEspace } from '../../donnees/espaceClient'
+import { oublierMissions } from '../../donnees/espacePrestataire'
 import { connecter } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte, enregistrerProfil, lireProfil, terminerGoogle, type Profil, type Role } from '../../serveur'
@@ -53,7 +54,8 @@ export function RetourGoogle() {
       return setEtape({ quoi: 'entree', vers: '/client/espace' })
     }
     if (!profil.acces_prestataire) return setEtape({ quoi: 'attente', profil })
-    ecrire({ prestataireConnecte: true })
+    oublierMissions()
+    ecrire({ prestataireConnecte: true, prestataireGoogle: profil.prestataire ?? profil.nom })
     setEtape({ quoi: 'entree', vers: '/prestataire' })
   }
 

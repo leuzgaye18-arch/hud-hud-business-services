@@ -2,15 +2,25 @@ import { BadgeDispo, BadgePrestataire, Portrait } from '../../components/espaces
 import styles from '../../components/espaces.module.css'
 import { Encart } from '../../components/ui'
 import { experience, useConsole, type DossierConsole } from '../../donnees/console'
+import { useEspacePrestataire } from '../../donnees/espacePrestataire'
 
-/** Compte d'essai de l'espace Prestataire, tant qu'il n'y a pas de vrais comptes. */
+/** Compte de démonstration (identifiant et mot de passe) : Moussa Diop et ses missions d'exemple. */
 export const MOI = 'moussa'
 
+/**
+ * Le prestataire et ses missions. Connecté avec Google : ses vraies missions (reel non nul).
+ * Sinon : la démonstration de console.ts.
+ */
 export function useMoi() {
   const etat = useConsole()
+  const reel = useEspacePrestataire()
+  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, reel }
   const moi = etat.prestataires.find((p) => p.id === MOI)!
-  return { ...etat, moi, missions: etat.dossiers.filter((d) => d.prestataire === MOI) }
+  return { ...etat, moi, missions: etat.dossiers.filter((d) => d.prestataire === MOI), reel: null }
 }
+
+/** « Zone (adresse) » quand l'adresse est connue ; les vraies missions ne donnent que la zone. */
+export const lieu = (d: DossierConsole) => (d.adresse ? `${d.adresse}, ${d.zone}` : d.zone)
 
 /** 1 Réponse, 2 Déplacement, 3 Intervention, 4 Rapport. */
 export const etapeDe = (d: DossierConsole) =>
@@ -31,7 +41,7 @@ export function EnTeteProfil({ page }: { page: string }) {
             <BadgeDispo dispo={moi.dispo} />
           </div>
           <p className={styles.moyen}>
-            {moi.specialite} · {moi.zone} · {experience(moi)}
+            {[moi.specialite, moi.zone, experience(moi)].filter(Boolean).join(' · ')}
           </p>
         </div>
       </div>

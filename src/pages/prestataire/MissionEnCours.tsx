@@ -7,7 +7,8 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
 import { heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
-import { etapeDe, MOI, useMoi } from './moi'
+import { agir } from '../../donnees/espacePrestataire'
+import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 
 const minutes = (h: string) => {
@@ -41,15 +42,23 @@ const fil = (code: string, ...suite: { libelle: string }[]) => [
 /** Figma : « Prestataire Mission en cours » (1325:173046). */
 export function MissionEnCours() {
   const mission = useMission('cours')
+  const { reel } = useMoi()
   const notifier = useNotifier()
   if ('ailleurs' in mission) return mission.ailleurs
   const { d } = mission
+
+  async function cocher(i: number) {
+    const taches = d.taches.map((t, j): [string, boolean] => (j === i ? [t[0], !t[1]] : t))
+    if (!reel) return majDossier(d.code, { taches })
+    const probleme = await agir(d.code, 'taches', { taches })
+    if (probleme) notifier('Action impossible', probleme, 'erreur')
+  }
 
   return (
     <PageConsole>
       <EnTetePage fil={fil(d.code)} titre={`Mission ${d.code}`}>
         <p>
-          {d.appareil}, {d.adresse} · {d.zone} · {d.creneau}
+          {[d.appareil, d.adresse, d.zone, d.creneau].filter(Boolean).join(' · ')}
         </p>
         <BadgeDossier statut={d.statut} />
       </EnTetePage>
@@ -60,7 +69,7 @@ export function MissionEnCours() {
               <Case
                 key={nom}
                 checked={faite}
-                onChange={() => majDossier(d.code, { taches: d.taches.map((t, j) => (j === i ? [t[0], !t[1]] : t)) })}
+                onChange={() => void cocher(i)}
               >
                 {nom}
               </Case>
@@ -75,7 +84,7 @@ export function MissionEnCours() {
             <Lignes
               lignes={[
                 { nom: 'Téléphone', valeur: d.telephoneAutorise ? d.telephone : 'Sur autorisation' },
-                { nom: 'Adresse', valeur: `${d.adresse}, ${d.zone}` },
+                { nom: d.adresse ? 'Adresse' : 'Zone', valeur: lieu(d) },
                 { nom: 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
               ]}
             />
@@ -107,16 +116,17 @@ export function MissionEnCours() {
 /** Figma : « Prestataire Rapport d’intervention » (1325:173118). */
 export function Rapport() {
   const mission = useMission('cours')
-  const { moi } = useMoi()
+  const { moi, reel } = useMoi()
   const naviguer = useNavigate()
   const notifier = useNotifier()
   const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const [depart] = useState(heure)
   if ('ailleurs' in mission) return mission.ailleurs
   const { d } = mission
   const duree = d.rapport?.duree || (d.arrivee ? dureeEntre(d.arrivee, depart) : '')
 
-  function soumettre(e: FormEvent<HTMLFormElement>) {
+  async function soumettre(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const champs = new FormData(e.currentTarget)
     const texte = (nom: string) => String(champs.get(nom) ?? '').trim()
@@ -128,13 +138,21 @@ export function Rapport() {
       valide: champs.has('valide'),
     }
     const brouillon = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'brouillon'
+    if (!brouillon && (!rapport.travaux || !rapport.duree)) {
+      setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
+      return
+    }
+    if (reel) {
+      setEnvoi(true)
+      const probleme = await agir(d.code, brouillon ? 'brouillon' : 'terminer', rapport)
+      setEnvoi(false)
+      if (probleme) return setErreur(probleme)
+      if (brouillon) return notifier('Brouillon enregistré', 'Vous pourrez le compléter plus tard.')
+      return naviguer(`/prestataire/missions/${d.code}/terminee`, { replace: true })
+    }
     if (brouillon) {
       majDossier(d.code, { rapport })
       notifier('Brouillon enregistré', 'Vous pourrez le compléter plus tard.')
-      return
-    }
-    if (!rapport.travaux || !rapport.duree) {
-      setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
       return
     }
     majDossier(
@@ -152,7 +170,7 @@ export function Rapport() {
       <EnTetePage fil={fil(d.code, { libelle: 'Rapport' })} titre="Rapport d’intervention">
         Résumez ce qui a été fait. Le rapport est transmis à Hud Hud et au client.
       </EnTetePage>
-      <form className={styles.principal} onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
+      <form className={styles.principal} onSubmit={(e) => void soumettre(e)} onChange={() => setErreur('')} noValidate>
         <div className={styles.colonne}>
           <Carte titre="Compte rendu">
             <Zone
@@ -200,10 +218,10 @@ export function Rapport() {
               </Encart>
             )}
             <div className={styles.actions}>
-              <Bouton type="submit" taille="large">
+              <Bouton type="submit" taille="large" chargement={envoi}>
                 Envoyer le rapport
               </Bouton>
-              <Bouton type="submit" name="action" value="brouillon" variante="contour" taille="large">
+              <Bouton type="submit" name="action" value="brouillon" variante="contour" taille="large" disabled={envoi}>
                 Enregistrer le brouillon
               </Bouton>
               <Bouton to={`/prestataire/missions/${d.code}`} variante="contour" taille="large">

@@ -30,7 +30,7 @@ export function ConnexionPrestataire() {
       setErreur('Saisissez votre identifiant et votre mot de passe.')
       return
     }
-    ecrire({ prestataireConnecte: true })
+    ecrire({ prestataireConnecte: true, prestataireGoogle: '' })
   }
 
   return (

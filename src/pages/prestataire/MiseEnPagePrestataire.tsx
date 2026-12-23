@@ -1,7 +1,13 @@
 import { Briefcase, Calendar, History, LayoutDashboard, MessageSquare, UserPlus } from 'lucide-react'
+import { useEffect } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Bouton } from '../../components/Bouton'
+import { Chargement } from '../../components/Chargement'
 import { Console } from '../../components/Console'
+import { PageConsole } from '../../components/espaces'
+import { Encart } from '../../components/ui'
 import { ecrire, estActive } from '../../donnees/console'
+import { oublierMissions, rechargerMissions } from '../../donnees/espacePrestataire'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte } from '../../serveur'
 import { useMoi } from './moi'
@@ -11,8 +17,26 @@ const publiques = ['/prestataire/connexion', '/prestataire/google', '/prestatair
 /** Figma : cadre « Prestataire ». La connexion et la candidature s'ouvrent sans compte. */
 export function MiseEnPagePrestataire() {
   const { pathname } = useLocation()
-  const { prestataireConnecte, moi, missions } = useMoi()
+  const { prestataireConnecte, moi, missions, reel } = useMoi()
   const publique = publiques.some((p) => pathname.startsWith(p))
+  const actif = Boolean(reel)
+
+  // Vraies missions : relues à l'ouverture, à chaque écran et au retour sur l'application.
+  useEffect(() => {
+    if (actif) void rechargerMissions()
+  }, [actif, pathname])
+  useEffect(() => {
+    if (!actif) return
+    const relire = () => document.visibilityState === 'visible' && void rechargerMissions()
+    document.addEventListener('visibilitychange', relire)
+    return () => document.removeEventListener('visibilitychange', relire)
+  }, [actif])
+
+  const quitter = () => {
+    ecrire({ prestataireConnecte: false, prestataireGoogle: '' })
+    oublierMissions()
+    void deconnecterCompte()
+  }
   if (!prestataireConnecte && !publique)
     return <Navigate to="/prestataire/connexion" state={{ vers: pathname }} replace />
 
@@ -20,6 +44,7 @@ export function MiseEnPagePrestataire() {
   return (
     <Console
       accueil={prestataireConnecte ? '/prestataire' : '/client'}
+      reel={Boolean(reel)}
       pied={['Hud Hud Prestataires · Espace de travail terrain', `Support prestataires : ${contact.whatsapp}`]}
       menu={
         avecMenu
@@ -45,15 +70,34 @@ export function MiseEnPagePrestataire() {
                 nom: moi.nom,
                 texte: moi.statut === 'suspendu' ? 'Prestataire suspendu' : 'Prestataire validé',
               },
-              onQuitter: () => {
-                ecrire({ prestataireConnecte: false })
-                void deconnecterCompte()
-              },
+              onQuitter: quitter,
             }
           : undefined
       }
     >
-      <Outlet />
+      {!reel || publique || reel.etat === 'pret' ? (
+        <Outlet />
+      ) : reel.etat === 'chargement' ? (
+        <Chargement />
+      ) : (
+        <PageConsole>
+          <h1 className="visuellement-cache">Espace prestataire</h1>
+          <Encart ton={reel.etat === 'ferme' ? 'attente' : 'erreur'} rond={false} role="alert">
+            {reel.etat === 'ferme'
+              ? 'Votre accès à l’espace prestataire n’est plus ouvert. Contactez la coordination Hud Hud.'
+              : 'Vos missions n’ont pas pu être chargées. Vérifiez votre connexion.'}
+          </Encart>
+          <div>
+            {reel.etat === 'erreur' ? (
+              <Bouton onClick={() => void rechargerMissions()}>Réessayer</Bouton>
+            ) : (
+              <Bouton variante="contour" to="/prestataire/connexion" onClick={quitter}>
+                Se déconnecter
+              </Bouton>
+            )}
+          </div>
+        </PageConsole>
+      )}
     </Console>
   )
 }

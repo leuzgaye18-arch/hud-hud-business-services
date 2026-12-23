@@ -1,6 +1,7 @@
 import { Camera } from 'lucide-react'
 import { useState } from 'react'
 import styles from '../../components/espaces.module.css'
+import { missionsReelles } from '../../donnees/espacePrestataire'
 
 /** Photos gardées en mémoire le temps de la visite : rien n'est envoyé. */
 const parMission = new Map<string, string[]>()
@@ -25,6 +26,9 @@ export function Photos({ code, lecture }: { code: string; lecture?: boolean }) {
           <span key={i}>Photo {photos.length + i + 1}</span>
         ))}
       </div>
+      {!lecture && missionsReelles() && (
+        <p className={styles.petit}>Ces photos restent sur cet appareil : elles ne sont pas encore envoyées à Hud Hud.</p>
+      )}
       {!lecture && (
         <label className={styles.fichier}>
           <Camera size={16} aria-hidden="true" />

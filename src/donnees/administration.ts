@@ -48,6 +48,7 @@ const vide: Etat = {
   acces: 'verification',
   nomAdmin: '',
   prestataireConnecte: false,
+  prestataireGoogle: '',
   adminConnecte: false,
   alertesLues: [],
   dossiers: [],
@@ -143,6 +144,12 @@ type Reponse = {
     restitue: boolean
     note: number | null
     commentaire: string | null
+    /** Migration 0008 : ce que le prestataire envoie depuis son espace. */
+    en_route?: boolean
+    arrivee_le?: string | null
+    taches?: [string, boolean][]
+    rapport?: DossierConsole['rapport'] | null
+    rapport_le?: string | null
   }[]
   commandes: {
     numero: string
@@ -168,11 +175,21 @@ type Reponse = {
     zones: string[]
     presentation: string
     statut: string
+    dispo?: StatutDispo
     terminees: number
     volume: number
     note: number | null
   }[]
   journal: { cree_le: string; acteur: string; action: string; cible: string; details: string }[]
+}
+
+type StatutDispo = Prestataire['dispo']
+
+const deux = (n: number) => String(n).padStart(2, '0')
+/** Même forme que l'espace prestataire : « 14 h 05 ». */
+const heureDe = (iso: string) => {
+  const d = new Date(iso)
+  return `${deux(d.getHours())} h ${deux(d.getMinutes())}`
 }
 
 /** +221771234567 -> « +221 77 123 45 67 » */
@@ -197,7 +214,12 @@ function traduire(r: Reponse) {
     instructions: d.instructions,
     prestataire: d.prestataire_id ?? undefined,
     statut: versStatut[d.statut],
-    taches: [],
+    taches: d.taches ?? [],
+    enRoute: d.en_route,
+    arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
+    rapport: d.rapport ?? undefined,
+    rapportEnvoye: Boolean(d.rapport_le),
+    depart: d.rapport_le ? heureDe(d.rapport_le) : undefined,
     publicationBloquee: d.publication_bloquee,
     restitue: d.restitue,
     creeLe: d.creee_le,
@@ -225,8 +247,15 @@ function traduire(r: Reponse) {
       zones: p.zones,
       annees: 0,
       statut,
-      // Déduite des missions : le prestataire n'a pas encore de compte pour l'indiquer lui-même.
-      dispo: statut === 'refuse' || statut === 'suspendu' ? 'indisponible' : occupes.has(p.id) ? 'intervention' : 'disponible',
+      // Celle que le prestataire indique (migration 0008), sinon déduite de ses missions.
+      dispo:
+        statut === 'refuse' || statut === 'suspendu'
+          ? 'indisponible'
+          : occupes.has(p.id)
+            ? 'intervention'
+            : p.dispo && p.dispo !== 'intervention'
+              ? p.dispo
+              : 'disponible',
       telephone: numero(p.telephone),
       competences: p.specialites.join(', '),
       appareils: p.presentation,

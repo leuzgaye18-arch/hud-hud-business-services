@@ -6,6 +6,7 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Encart, PastilleIcone } from '../../components/ui'
 import { disponibilites, ecrire, majPrestataire, zonesPrestataire, type Disponibilite } from '../../donnees/console'
+import { changerDisponibilite } from '../../donnees/espacePrestataire'
 import { EnTeteProfil, MOI, useMoi } from './moi'
 
 const icones: Record<Disponibilite, LucideIcon> = {
@@ -28,7 +29,7 @@ const Etape = ({ n, icone, children }: { n: number; icone: LucideIcon; children:
 
 /** Figma : « Prestataire Disponibilités » (1325:171378). */
 export function Disponibilites() {
-  const { moi, horaires: enregistres } = useMoi()
+  const { moi, horaires: enregistres, reel } = useMoi()
   const notifier = useNotifier()
   const [horaires, setHoraires] = useState(enregistres)
   const [zones, setZones] = useState(moi.zones)
@@ -39,7 +40,14 @@ export function Disponibilites() {
     setHoraires(horaires.map((h, j) => (i === j ? { ...h, ...changement } : h)))
   }
 
-  function enregistrer() {
+  /** Vrai compte : le statut et les zones vont au serveur, l'administration les voit. Les horaires restent sur cet appareil. */
+  async function statut(dispo: Disponibilite) {
+    if (!reel) return majPrestataire(MOI, { dispo })
+    const probleme = await changerDisponibilite(dispo, moi.zones)
+    if (probleme) notifier('Action impossible', probleme, 'erreur')
+  }
+
+  async function enregistrer() {
     const faux = horaires.find((h) => {
       const [debut, fin] = h.heures.split(' - ')
       return h.actif && !(debut && fin && debut < fin)
@@ -47,8 +55,16 @@ export function Disponibilites() {
     if (faux) return setErreur(`Vérifiez les horaires du ${faux.jour}. : l’heure de fin doit suivre l’heure de début.`)
     if (!zones.length) return setErreur('Choisissez au moins une zone.')
     ecrire({ horaires })
-    majPrestataire(MOI, { zones })
-    notifier('Disponibilités synchronisées', 'L’administration voit vos horaires et vos zones à jour.')
+    if (reel) {
+      const probleme = await changerDisponibilite(moi.dispo, zones)
+      if (probleme) return setErreur(probleme)
+    } else majPrestataire(MOI, { zones })
+    notifier(
+      'Disponibilités synchronisées',
+      reel
+        ? 'L’administration voit votre statut et vos zones à jour. Vos horaires sont gardés sur cet appareil.'
+        : 'L’administration voit vos horaires et vos zones à jour.',
+    )
   }
 
   return (
@@ -69,7 +85,7 @@ export function Disponibilites() {
                 data-vert={dispo === 'disponible' || undefined}
                 aria-pressed={moi.dispo === dispo}
                 disabled={moi.statut !== 'valide'}
-                onClick={() => majPrestataire(MOI, { dispo })}
+                onClick={() => void statut(dispo)}
               >
                 <Icone size={14} aria-hidden="true" />
                 {disponibilites[dispo].nom}
@@ -124,7 +140,7 @@ export function Disponibilites() {
         </Encart>
       )}
       <div className={styles.groupe}>
-        <Bouton taille="large" onClick={enregistrer}>
+        <Bouton taille="large" onClick={() => void enregistrer()}>
           <RefreshCw size={16} aria-hidden="true" />
           Synchroniser mes disponibilités
         </Bouton>

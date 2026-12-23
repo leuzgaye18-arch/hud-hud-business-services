@@ -6,6 +6,7 @@ import logoCouleur from '../assets/logo/horizontal-couleur.svg'
 import { BasculeTheme } from '../theme/BasculeTheme'
 import { ImageTheme } from '../theme/ImageTheme'
 import { Bouton } from './Bouton'
+import { Portrait } from './espaces'
 import { InstallerApplication } from './InstallerApplication'
 import styles from './Console.module.css'
 
@@ -101,7 +102,7 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
             {menu.alertes}
             <div className={styles.profil}>
               <p>
-                <img src={menu.profil.photo} alt="" />
+                <Portrait photo={menu.profil.photo} nom={menu.profil.nom} />
                 <span>
                   <b>{menu.profil.nom}</b>
                   {menu.profil.texte}

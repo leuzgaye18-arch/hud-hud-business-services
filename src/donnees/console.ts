@@ -145,7 +145,7 @@ export type Abonnement = {
 
 /* ---------- Données de la maquette ---------- */
 
-const tachesDe = (appareil: string): [string, boolean][] => [
+export const tachesDe = (appareil: string): [string, boolean][] => [
   [`Diagnostic : ${appareil.toLowerCase()}`, false],
   ['Intervention et tests', false],
   ['Explication au client', false],
@@ -440,6 +440,8 @@ const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']
 
 const initial = {
   prestataireConnecte: false,
+  /** Nom du prestataire connecté avec Google (vraies missions) ; vide pour le compte de démonstration. */
+  prestataireGoogle: '',
   adminConnecte: false,
   alertesLues: [] as string[],
   dossiers: dossiersMaquette,

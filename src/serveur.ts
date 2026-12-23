@@ -313,6 +313,25 @@ export async function lireEspace() {
   return data as unknown
 }
 
+/** Profil et missions du prestataire connecté (migration 0008). */
+export async function lireMissions() {
+  const { data, error } = await (await clientCompte()).rpc('mes_missions')
+  if (error) throw error
+  return data as unknown
+}
+
+export type ActionMission = 'accepter' | 'refuser' | 'en_route' | 'arrivee' | 'taches' | 'brouillon' | 'terminer'
+
+export async function agirMission(code: string, action: ActionMission, valeurs: Record<string, unknown> = {}) {
+  const { error } = await (await clientCompte()).rpc('prestataire_agir', { p_code: code, p_action: action, p_valeurs: valeurs })
+  if (error) throw error
+}
+
+export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
+  const { error } = await (await clientCompte()).rpc('prestataire_disponibilite', { p_dispo: dispo, p_zones: zones })
+  if (error) throw error
+}
+
 /** Adresse publique d'une photo de matériel (bucket photos-produits, migration 0007). */
 export const urlPhotoProduit = (nom: string) => `${url}/storage/v1/object/public/photos-produits/${nom}`
 

@@ -11,6 +11,8 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, EnTetePage, EtatVide, Filtres, Modale, Zone } from '../../components/ui'
 import { envoyerMessage, estActive, heure, majDossier, majPrestataire, statutsDossier, type DossierConsole } from '../../donnees/console'
+import { agir } from '../../donnees/espacePrestataire'
+import type { ActionMission } from '../../serveur'
 import { Tableau } from '../commande/Commandes'
 import { EnTeteProfil, etapeDe, MOI, useMoi } from './moi'
 
@@ -88,33 +90,57 @@ export function Missions() {
 }
 
 function DetailMission({ d }: { d: DossierConsole }) {
-  const { moi } = useMoi()
+  const { moi, reel } = useMoi()
   const notifier = useNotifier()
   const [refus, setRefus] = useState(false)
   const [motif, setMotif] = useState('')
   const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
   const etape = etapeDe(d)
 
-  function accepter() {
-    majDossier(d.code, { statut: 'acceptee' }, 'Mission acceptée par le prestataire.', moi.nom)
-    notifier('Mission acceptée', `Vous pouvez préparer votre déplacement pour ${d.code}.`)
+  /** Vraie mission : l'action part au serveur ; démonstration : elle reste dans ce navigateur. Rend vrai si elle a réussi. */
+  async function lancer(action: ActionMission, valeurs: Record<string, unknown>, demo: () => void) {
+    if (!reel) {
+      demo()
+      return true
+    }
+    setEnvoi(true)
+    const probleme = await agir(d.code, action, valeurs)
+    setEnvoi(false)
+    if (probleme) notifier('Action impossible', probleme, 'erreur')
+    return !probleme
   }
 
-  function refuser() {
-    if (motif.trim().length < 5) {
+  async function accepter() {
+    const fait = await lancer('accepter', {}, () =>
+      majDossier(d.code, { statut: 'acceptee' }, 'Mission acceptée par le prestataire.', moi.nom),
+    )
+    if (fait) notifier('Mission acceptée', `Vous pouvez préparer votre déplacement pour ${d.code}.`)
+  }
+
+  async function refuser() {
+    const texte = motif.trim()
+    if (texte.length < 5) {
       setErreur('Indiquez le motif de votre refus.')
       return
     }
-    majDossier(d.code, { statut: 'attente', prestataire: undefined }, `Mission refusée. Motif : ${motif.trim()}`, moi.nom)
-    envoyerMessage({ prestataire: MOI, de: 'prestataire', code: d.code, texte: `Mission refusée. Motif : ${motif.trim()}` })
+    const fait = await lancer('refuser', { motif: texte }, () => {
+      majDossier(d.code, { statut: 'attente', prestataire: undefined }, `Mission refusée. Motif : ${texte}`, moi.nom)
+      envoyerMessage({ prestataire: MOI, de: 'prestataire', code: d.code, texte: `Mission refusée. Motif : ${texte}` })
+    })
+    if (!fait) return
     setRefus(false)
     notifier('Refus transmis', 'L’administration proposera la mission à un autre prestataire.', 'info')
   }
 
-  function arriver() {
-    majDossier(d.code, { statut: 'cours', arrivee: heure() }, 'Arrivée sur site confirmée.', moi.nom)
-    majPrestataire(MOI, { dispo: 'intervention' })
-  }
+  const enRoute = () =>
+    lancer('en_route', {}, () => majDossier(d.code, { enRoute: true }, 'Prestataire en route vers le client.', moi.nom))
+
+  const arriver = () =>
+    lancer('arrivee', {}, () => {
+      majDossier(d.code, { statut: 'cours', arrivee: heure() }, 'Arrivée sur site confirmée.', moi.nom)
+      majPrestataire(MOI, { dispo: 'intervention' })
+    })
 
   return (
     <div id="detail" className={styles.detail}>
@@ -130,7 +156,7 @@ function DetailMission({ d }: { d: DossierConsole }) {
             </h2>
             <p className={styles.repere}>
               <MapPin size={14} aria-hidden="true" />
-              {d.zone} ({d.adresse}) · Créneau : {d.creneau}
+              {d.adresse ? `${d.zone} (${d.adresse})` : d.zone} · Créneau : {d.creneau}
             </p>
           </div>
           <img src={photoDe(d)} alt="" className={styles.vignette} />
@@ -167,7 +193,7 @@ function DetailMission({ d }: { d: DossierConsole }) {
                 <Inbox size={16} aria-hidden="true" /> Étape 1 · Confirmer votre prise en charge
               </p>
               <div className={styles.groupe}>
-                <Bouton variante="succes" onClick={accepter}>
+                <Bouton variante="succes" chargement={envoi} onClick={() => void accepter()}>
                   Accepter la mission
                 </Bouton>
                 <Bouton variante="contour" className={styles.danger} onClick={() => setRefus(true)}>
@@ -182,11 +208,11 @@ function DetailMission({ d }: { d: DossierConsole }) {
                 <Navigation size={16} aria-hidden="true" /> Étape 2 · {d.enRoute ? 'Confirmer votre arrivée' : 'Signaler votre départ'}
               </p>
               {d.enRoute ? (
-                <Bouton variante="succes" onClick={arriver}>
+                <Bouton variante="succes" chargement={envoi} onClick={() => void arriver()}>
                   Je suis arrivé sur site
                 </Bouton>
               ) : (
-                <Bouton onClick={() => majDossier(d.code, { enRoute: true }, 'Prestataire en route vers le client.', moi.nom)}>
+                <Bouton chargement={envoi} onClick={() => void enRoute()}>
                   Je suis en route
                 </Bouton>
               )}
@@ -212,7 +238,7 @@ function DetailMission({ d }: { d: DossierConsole }) {
               <Bouton variante="contour" onClick={() => setRefus(false)}>
                 Annuler
               </Bouton>
-              <Bouton variante="marine" onClick={refuser}>
+              <Bouton variante="marine" chargement={envoi} onClick={() => void refuser()}>
                 Confirmer le refus
               </Bouton>
             </>
@@ -279,7 +305,7 @@ export function ListeMissions() {
                   : `/prestataire/missions?dossier=${d.code}`,
             action: d.statut === 'terminee' ? 'Voir le résumé' : 'Ouvrir la mission',
             code: d.code,
-            cellules: [`${d.appareil}, ${d.adresse}`, d.zone, d.creneau],
+            cellules: [d.adresse ? `${d.appareil}, ${d.adresse}` : d.appareil, d.zone, d.creneau],
             badge: [statutsDossier[d.statut].nom, statutsDossier[d.statut].ton],
           }))}
         />
