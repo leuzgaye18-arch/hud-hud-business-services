@@ -20,7 +20,7 @@ export function RecuCommande() {
 
   return (
     <Page serre>
-      <EnTetePage fil={[{ libelle: 'Boutique', vers: '/client/materiel' }, { libelle: 'Reçu' }]} titre="Reçu de paiement">
+      <EnTetePage fil={[{ libelle: 'Boutiques', vers: '/client/boutique' }, { libelle: 'Reçu' }]} titre="Reçu de paiement">
         Reçu {commande.recu} · {dateLongue(commande.date)}
       </EnTetePage>
 

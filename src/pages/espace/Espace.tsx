@@ -189,7 +189,7 @@ export function Espace() {
             ))}
             {espace && actives.length + anciennes.length === 0 && (
               <p>
-                Aucune commande pour l’instant. <Link to="/client/materiel">Voir le matériel</Link>
+                Aucune commande pour l’instant. <Link to="/client/boutique">Voir la boutique</Link>
               </p>
             )}
           </Carte>

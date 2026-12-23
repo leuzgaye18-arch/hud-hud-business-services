@@ -6,7 +6,7 @@ import styles from './PageIntrouvable.module.css'
 const liens = [
   [Wrench, 'Nos services', '/client'],
   [Search, 'Suivre un dossier', '/client/suivi'],
-  [ShoppingCart, 'Boutique et commandes', '/client/materiel'],
+  [ShoppingCart, 'Boutiques et commandes', '/client/boutique'],
   [ShieldCheck, 'Abonnements TPE', '/client/abonnements'],
   [Phone, 'Nous contacter', '/client/aide'],
 ] as const

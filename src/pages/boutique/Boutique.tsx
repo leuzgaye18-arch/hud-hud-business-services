@@ -1,5 +1,5 @@
 import { ShoppingCart, Trash2 } from 'lucide-react'
-import { type FormEvent } from 'react'
+import { type FormEvent, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
@@ -7,6 +7,7 @@ import { Carte, Champ, EnTetePage, Liste, Page } from '../../components/ui'
 import { fcfa } from '../../donnees/format'
 import { ajouter, modifierLivraison, retirer, useMagasin } from '../../donnees/magasin'
 import { produits, trouverProduit } from '../../donnees/produits'
+import { rubriques, trouverSousRubrique } from '../../donnees/rubriques'
 import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import styles from './boutique.module.css'
@@ -17,66 +18,128 @@ const filtres = [
   ['reconditionne', 'Reconditionné'],
 ] as const
 
-/** Figma : « Client Matériel », panier vide et rempli. Le filtre reste dans l'adresse (?etat=neuf). */
-export function Materiel() {
+const sansAccents = (texte: string) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Figma : « Boutiques », panier vide et rempli. Les filtres restent dans l'adresse (?etat=neuf&sous=cameras). */
+export function Boutique() {
   useSite()
   const [parametres, setParametres] = useSearchParams()
+  const [recherche, setRecherche] = useState('')
   const notifier = useNotifier()
   const etat = parametres.get('etat') ?? 'tous'
+  const sous = parametres.get('sous')
   const nomEtat = filtres.find(([v]) => v === etat)?.[1]
-  const visibles = nomEtat && etat !== 'tous' ? produits.filter((p) => p.etat === nomEtat) : produits
+  const cible = trouverSousRubrique(sous ?? '')
+  const motRecherche = sansAccents(recherche.trim())
+
+  const visibles = produits.filter(
+    (p) =>
+      (!nomEtat || etat === 'tous' || p.etat === nomEtat) &&
+      (!sous || p.sousRubrique === sous) &&
+      (!motRecherche || sansAccents(`${p.nom} ${p.detail}`).includes(motRecherche)),
+  )
 
   return (
     <Page>
       <div className={styles.entete}>
-        <EnTetePage titre="Matériel neuf & reconditionné garanti">
-          Équipements testés en atelier à Dakar avec facture conforme et garantie écrite de 6 à 12 mois.
+        <EnTetePage titre={cible ? cible.sousRubrique.nom : 'Boutiques'}>
+          {cible
+            ? cible.rubrique.nom
+            : 'Équipements testés en atelier à Dakar avec facture conforme et garantie écrite de 6 à 12 mois.'}
         </EnTetePage>
+        <nav className={styles.rubriques} aria-label="Rubriques de la boutique">
+          {rubriques.map((r) => (
+            <section key={r.id} className={styles.rubrique}>
+              <h2>{r.nom}</h2>
+              <ul>
+                {r.sousRubriques.map((s) => (
+                  <li key={s.id}>
+                    <Link to={`/client/boutique?sous=${s.id}`}>{s.nom}</Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+        <Champ
+          type="search"
+          label="Rechercher dans la boutique"
+          masquerLabel
+          placeholder="Rechercher un produit"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+        />
+      </div>
+
+      {sous && (
         <div className={styles.onglets} role="group" aria-label="Filtrer par état">
           {filtres.map(([valeur, libelle]) => (
             <button
               key={valeur}
               type="button"
               aria-pressed={valeur === etat}
-              onClick={() => setParametres(valeur === 'tous' ? {} : { etat: valeur }, { replace: true, preventScrollReset: true })}
+              onClick={() => setParametres(valeur === 'tous' ? { sous } : { etat: valeur, sous }, { replace: true, preventScrollReset: true })}
             >
               {libelle}
             </button>
           ))}
         </div>
-      </div>
+      )}
 
       <div className={styles.catalogue}>
         <div className={styles.produits}>
-          {visibles.map((p) => (
-            <article key={p.id} className={styles.produit}>
-              <Link to={`/client/materiel/${p.id}`}>
-                <img src={p.photos[0]} alt="" loading="lazy" />
+          {visibles.length === 0 && (
+            <p className={styles.vide}>
+              Aucun produit dans cette rubrique pour l'instant.{' '}
+              <Link to="/client/devis">Demander un devis</Link>
+            </p>
+          )}
+          {visibles.map((p) => {
+            const disponible = p.stock > 0
+            const contenu = (
+              <>
+                {p.photos[0] ? (
+                  <img src={p.photos[0]} alt="" loading="lazy" />
+                ) : (
+                  <div className={styles.sansPhoto} aria-hidden="true">Photo à venir</div>
+                )}
                 <div className={styles.texte}>
-                  <p>
-                    {p.etat} · Garantie {p.garantie} · {p.stock} en stock
-                  </p>
+                  <p>{disponible ? `${p.etat} · Garantie ${p.garantie} · ${p.stock} en stock` : `${p.etat} · Bientôt disponible`}</p>
                   <h2>{p.nom}</h2>
                   <p>{p.detail}</p>
                 </div>
-              </Link>
-              <div className={styles.achat}>
-                <strong>{fcfa(p.prix)}</strong>
-                <Bouton
-                  variante="marine"
-                  taille="large"
-                  aria-label={`Ajouter au panier : ${p.nomCourt}`}
-                  onClick={() => {
-                    ajouter(p.id)
-                    notifier('Ajouté au panier', p.nomCourt)
-                  }}
-                >
-                  <ShoppingCart size={14} aria-hidden="true" />
-                  Ajouter au panier
-                </Bouton>
-              </div>
-            </article>
-          ))}
+              </>
+            )
+            return (
+              <article key={p.id} className={styles.produit}>
+                {disponible ? <Link to={`/client/boutique/${p.id}`}>{contenu}</Link> : <div>{contenu}</div>}
+                <div className={styles.achat}>
+                  {disponible ? (
+                    <>
+                      <strong>{fcfa(p.prix)}</strong>
+                      <Bouton
+                        variante="marine"
+                        taille="large"
+                        aria-label={`Ajouter au panier : ${p.nomCourt}`}
+                        onClick={() => {
+                          ajouter(p.id)
+                          notifier('Ajouté au panier', p.nomCourt)
+                        }}
+                      >
+                        <ShoppingCart size={14} aria-hidden="true" />
+                        Ajouter au panier
+                      </Bouton>
+                    </>
+                  ) : (
+                    <>
+                      <strong>Prix à venir</strong>
+                      <Link to="/client/devis">Demander un devis</Link>
+                    </>
+                  )}
+                </div>
+              </article>
+            )
+          })}
         </div>
         <MiniPanier />
       </div>
@@ -108,7 +171,7 @@ function MiniPanier() {
           <ul>
             {lignes.map(({ id, qte, produit }) => (
               <li key={id}>
-                <Link to={`/client/materiel/${id}`}>
+                <Link to={`/client/boutique/${id}`}>
                   <b>{produit.nom}</b>
                   <span>
                     {qte} × {fcfa(produit.prix)}

@@ -38,8 +38,8 @@ function Fiche({ produit: p }: { produit: Produit }) {
   return (
     <Page serre>
       <nav aria-label="Fil d’Ariane">
-        <Link to="/client/materiel">Matériel</Link> ›{' '}
-        <Link to={`/client/materiel?etat=${p.etat === 'Neuf' ? 'neuf' : 'reconditionne'}`}>Matériel {p.etat.toLowerCase()}</Link> ›{' '}
+        <Link to="/client/boutique">Boutiques</Link> ›{' '}
+        <Link to={`/client/boutique?etat=${p.etat === 'Neuf' ? 'neuf' : 'reconditionne'}`}>{p.etat}</Link> ›{' '}
         {p.nomCourt.replace(' Reconditionné', '')}
       </nav>
 
@@ -151,7 +151,7 @@ function Fiche({ produit: p }: { produit: Produit }) {
       <div className={styles.associes}>
         {associes.map((a) => (
           <Carte key={a.id} className={styles.associe}>
-            <Link to={`/client/materiel/${a.id}`}>
+            <Link to={`/client/boutique/${a.id}`}>
               <img src={a.photos[0]} alt="" loading="lazy" />
               <h3>{a.nom}</h3>
               <p>{a.detailCourt}</p>

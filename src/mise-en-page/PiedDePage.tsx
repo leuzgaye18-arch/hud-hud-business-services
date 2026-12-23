@@ -27,10 +27,10 @@ const colonnes = [
     ],
   },
   {
-    titre: 'Boutique et commandes',
+    titre: 'Boutiques et commandes',
     liens: [
-      ['Matériel neuf', '/client/materiel'],
-      ['Matériel reconditionné', '/client/materiel'],
+      ['Neuf', '/client/boutique?etat=neuf'],
+      ['Reconditionné', '/client/boutique?etat=reconditionne'],
       ['Suivi de commande', '/client/commandes'],
       ['Abonnements TPE', '/client/abonnements'],
     ],

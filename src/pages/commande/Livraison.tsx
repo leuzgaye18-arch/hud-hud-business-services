@@ -50,7 +50,7 @@ export function Livraison() {
   return (
     <Page serre>
       <EnTetePage
-        fil={[{ libelle: 'Matériel', vers: '/client/materiel' }, { libelle: 'Panier', vers: '/client/panier' }, { libelle: 'Livraison' }]}
+        fil={[{ libelle: 'Boutiques', vers: '/client/boutique' }, { libelle: 'Panier', vers: '/client/panier' }, { libelle: 'Livraison' }]}
         titre="Livraison ou retrait"
       >
         Choisissez comment recevoir votre matériel à Dakar et dans sa région.

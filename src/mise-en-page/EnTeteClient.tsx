@@ -20,7 +20,7 @@ import styles from './EnTeteClient.module.css'
 const liens = [
   { libelle: 'Services', vers: '/client', exact: true },
   { libelle: 'Suivi', vers: '/client/suivi' },
-  { libelle: 'Matériel', vers: '/client/materiel' },
+  { libelle: 'Boutiques', vers: '/client/boutique' },
   { libelle: 'Abonnements', vers: '/client/abonnements' },
   { libelle: 'Mon Espace', vers: '/client/espace' },
 ]

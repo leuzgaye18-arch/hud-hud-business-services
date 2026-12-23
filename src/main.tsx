@@ -16,13 +16,15 @@ import { Accueil } from './pages/accueil/Accueil'
 import { ChoixDuSite } from './pages/ChoixDuSite'
 import { EnConstruction } from './pages/EnConstruction'
 import { PageIntrouvable } from './pages/PageIntrouvable'
+import { remplacerProduits } from './donnees/produits'
+import { chargerBoutique } from './serveur'
 
 const Devis = lazy(() => import('./pages/devis/Devis').then((m) => ({ default: m.Devis })))
 const EtapeAppareil = lazy(() => import('./pages/devis/EtapeAppareil').then((m) => ({ default: m.EtapeAppareil })))
 const EtapePhoto = lazy(() => import('./pages/devis/EtapePhoto').then((m) => ({ default: m.EtapePhoto })))
 const EtapeNumero = lazy(() => import('./pages/devis/EtapeNumero').then((m) => ({ default: m.EtapeNumero })))
 const Confirmation = lazy(() => import('./pages/devis/Confirmation').then((m) => ({ default: m.Confirmation })))
-const Materiel = lazy(() => import('./pages/boutique/Materiel').then((m) => ({ default: m.Materiel })))
+const Boutique = lazy(() => import('./pages/boutique/Boutique').then((m) => ({ default: m.Boutique })))
 const FicheProduit = lazy(() => import('./pages/boutique/FicheProduit').then((m) => ({ default: m.FicheProduit })))
 const Panier = lazy(() => import('./pages/commande/Panier').then((m) => ({ default: m.Panier })))
 const Livraison = lazy(() => import('./pages/commande/Livraison').then((m) => ({ default: m.Livraison })))
@@ -70,6 +72,7 @@ const DetailMissionAdmin = lazy(() => import('./pages/admin/Dossiers').then((m) 
 const Affectations = lazy(() => import('./pages/admin/Affectations').then((m) => ({ default: m.Affectations })))
 const Prestataires = lazy(() => import('./pages/admin/Prestataires').then((m) => ({ default: m.Prestataires })))
 const Catalogue = lazy(() => import('./pages/admin/Catalogue').then((m) => ({ default: m.Catalogue })))
+const Materiels = lazy(() => import('./pages/admin/Materiels').then((m) => ({ default: m.Materiels })))
 const Clients = lazy(() => import('./pages/admin/Clients').then((m) => ({ default: m.Clients })))
 const CommandesAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.CommandesAdmin })))
 const DetailCommandeAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailCommandeAdmin })))
@@ -103,7 +106,7 @@ const routeur = createBrowserRouter([
               { path: 'confirmation', element: charger(<Confirmation />) },
             ],
           },
-          { path: 'materiel', element: charger(<Materiel />) },
+          { path: 'boutique', element: charger(<Boutique />) },
           { path: 'materiel/:id', element: charger(<FicheProduit />) },
           { path: 'panier', element: charger(<Panier />) },
           { path: 'commande/livraison', element: charger(<Livraison />) },
@@ -166,6 +169,7 @@ const routeur = createBrowserRouter([
           { path: 'affectations', element: charger(<Affectations />) },
           { path: 'prestataires', element: charger(<Prestataires />) },
           { path: 'catalogue', element: charger(<Catalogue />) },
+          { path: 'materiels', element: charger(<Materiels />) },
           { path: 'clients', element: charger(<Clients />) },
           { path: 'commandes', element: charger(<CommandesAdmin />) },
           { path: 'commandes/:numero', element: charger(<DetailCommandeAdmin />) },
@@ -179,6 +183,10 @@ const routeur = createBrowserRouter([
     ],
   },
 ])
+
+// Matériels publiés depuis l'administration. Sans réponse de Supabase, la liste de secours du code reste affichée.
+const materiels = await chargerBoutique().catch(() => null)
+if (materiels) remplacerProduits(materiels)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

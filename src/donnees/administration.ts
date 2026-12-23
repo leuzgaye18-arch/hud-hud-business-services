@@ -455,3 +455,60 @@ export const autoriserCompte = (compte: CompteGoogle, prestataire: string | null
 
 export const lienWhatsappVers = (telephone: string, texte: string) =>
   `https://wa.me/${telephone.replace(/\D/g, '')}?text=${encodeURIComponent(texte)}`
+
+/* ---------- Boutique : matériels publiés (migration 0007) ---------- */
+
+export type MaterielAdmin = {
+  id: string
+  nom: string
+  nomCourt: string
+  sousRubrique: string
+  etat: 'Neuf' | 'Reconditionné'
+  prix: number
+  stock: number
+  garantie: string
+  detail: string
+  detailCourt: string
+  qualite: string
+  caracteristiques: [string, string][]
+  /** Noms des fichiers dans le bucket photos-produits. */
+  photos: string[]
+  actif: boolean
+}
+
+export async function lireMateriels(): Promise<MaterielAdmin[]> {
+  const { data, error } = await (await clientAdmin()).rpc('admin_produits')
+  if (error) throw error
+  return data as MaterielAdmin[]
+}
+
+/** Crée un matériel (id nul) ou modifie celui-ci. Retirer de la boutique = actif à faux. */
+export async function enregistrerMateriel(id: string | null, m: Omit<MaterielAdmin, 'id'>) {
+  const { data, error } = await (await clientAdmin()).rpc('admin_enregistrer_produit', {
+    p_id: id,
+    p_nom: m.nom,
+    p_nom_court: m.nomCourt,
+    p_sous_rubrique: m.sousRubrique,
+    p_etat: m.etat,
+    p_prix: m.prix,
+    p_stock: m.stock,
+    p_garantie: m.garantie,
+    p_detail: m.detail,
+    p_detail_court: m.detailCourt,
+    p_qualite: m.qualite,
+    p_caracteristiques: m.caracteristiques,
+    p_photos: m.photos,
+    p_actif: m.actif,
+  })
+  if (error) throw error
+  return data as string
+}
+
+/** Dépose une photo de matériel et rend son nom dans le bucket. */
+export async function envoyerPhotoMateriel(fichier: File) {
+  const extension = fichier.type === 'image/png' ? 'png' : fichier.type === 'image/webp' ? 'webp' : 'jpg'
+  const nom = `${crypto.randomUUID()}.${extension}`
+  const { error } = await (await clientAdmin()).storage.from('photos-produits').upload(nom, fichier, { contentType: fichier.type })
+  if (error) throw error
+  return nom
+}

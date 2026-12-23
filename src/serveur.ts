@@ -1,5 +1,6 @@
 import type { Dossier } from './donnees/dossiers'
 import { fcfa } from './donnees/format'
+import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
 
@@ -310,4 +311,24 @@ export async function lireEspace() {
   const { data, error } = await (await clientCompte()).rpc('mon_espace')
   if (error) throw error
   return data as unknown
+}
+
+/** Adresse publique d'une photo de matériel (bucket photos-produits, migration 0007). */
+export const urlPhotoProduit = (nom: string) => `${url}/storage/v1/object/public/photos-produits/${nom}`
+
+type MaterielPublic = Omit<Produit, 'photos'> & { photos: string[] }
+
+/**
+ * Matériels publiés depuis l'administration. Rend null si Supabase ne répond pas : le site garde alors sa liste de secours.
+ * Les matériels d'origine sans photo ajoutée gardent les photos du code.
+ */
+export async function chargerBoutique(): Promise<Produit[] | null> {
+  if (!serveurActif) return null
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('boutique_public')
+  if (error || !Array.isArray(data)) return null
+  return (data as MaterielPublic[]).map((m) => ({
+    ...m,
+    photos: m.photos.length ? m.photos.map(urlPhotoProduit) : (photosDeSecours[m.id] ?? []),
+  }))
 }
