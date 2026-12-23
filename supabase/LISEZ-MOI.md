@@ -79,12 +79,14 @@ Une notification arrive sur chaque appareil de l'équipe qui a activé les alert
 Chemin : nouvelle demande → déclencheur de la base (`migrations/0012_alertes_telephone.sql`)
 → fonction Edge `alerte-equipe` (`functions/alerte-equipe/index.ts`) → téléphones abonnés.
 
-1. Exécuter `migrations/0012_alertes_telephone.sql` dans **SQL Editor**, comme les précédentes.
+1. Exécuter `migrations/0012_alertes_telephone.sql` puis `migrations/0013_alerte_cle_publique.sql` dans
+   **SQL Editor**, comme les précédentes. La 0013 ajoute la clé publique du site à l'appel de la base :
+   Supabase la demande désormais sur chaque appel de fonction.
 2. **Edge Functions** > **Secrets** : ajouter `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY` (paire de clés créée
    pour Hud Hud). La clé privée reste dans Supabase, jamais dans le site ni dans git.
    La clé publique est aussi écrite dans `src/donnees/alertesTelephone.ts` : les deux doivent aller ensemble.
 3. **Edge Functions** > **Deploy a new function** > **Via Editor** : nom `alerte-equipe`, coller tout le contenu
-   de `functions/alerte-equipe/index.ts`, puis **Deploy**.
+   de `functions/alerte-equipe/index.ts` à la place de l'exemple proposé, puis **Deploy**.
 4. Dans les réglages de la fonction, désactiver **Verify JWT with legacy secret** (ou « Enforce JWT verification ») :
    la base l'appelle sans jeton. La fonction ne fait confiance qu'à la base (demande de moins de 10 minutes,
    jamais signalée deux fois) ; l'alerte d'essai exige un administrateur connecté.
