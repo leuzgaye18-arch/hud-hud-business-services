@@ -87,7 +87,7 @@ export function Paiement() {
   return (
     <Page serre>
       <EnTetePage
-        fil={[{ libelle: 'Matériel', vers: '/client/materiel' }, { libelle: 'Panier', vers: '/client/panier' }, { libelle: 'Paiement' }]}
+        fil={[{ libelle: 'Boutiques', vers: '/client/boutique' }, { libelle: 'Panier', vers: '/client/panier' }, { libelle: 'Paiement' }]}
         titre="Paiement"
       >
         {intros[l.mode]}

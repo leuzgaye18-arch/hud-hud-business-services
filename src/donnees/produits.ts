@@ -8,6 +8,7 @@ import ssd from '../assets/boutique/ssd.webp'
 export type Produit = {
   id: string
   etat: 'Neuf' | 'Reconditionné'
+  sousRubrique: string
   /** Nom complet dans le catalogue, nom court dans le panier et la commande. */
   nom: string
   nomCourt: string
@@ -21,10 +22,11 @@ export type Produit = {
   caracteristiques: [string, string][]
 }
 
-/** Figma : « Client Matériel » et « Client Fiche produit ». */
-export const produits: Produit[] = [
+/** Figma : « Client Boutiques » et « Client Fiche produit ». Sert de secours quand Supabase ne répond pas. */
+const produitsDeSecours: Produit[] = [
   {
     id: 'dell-latitude-7420',
+    sousRubrique: 'ordinateurs-portables',
     etat: 'Reconditionné',
     nom: 'Dell Latitude 7420 Reconditionné Qualité A',
     nomCourt: 'Dell Latitude 7420 Reconditionné',
@@ -43,6 +45,7 @@ export const produits: Produit[] = [
   },
   {
     id: 'kit-videosurveillance',
+    sousRubrique: 'kits-videosurveillance',
     etat: 'Neuf',
     nom: 'Kit Vidéosurveillance IP 4 Caméras + NVR 2 To',
     nomCourt: 'Kit Vidéosurveillance IP 4 Caméras',
@@ -61,6 +64,7 @@ export const produits: Produit[] = [
   },
   {
     id: 'hp-elitebook-840',
+    sousRubrique: 'ordinateurs-portables',
     etat: 'Reconditionné',
     nom: 'HP EliteBook 840 G8 Reconditionné Entreprise',
     nomCourt: 'HP EliteBook 840 G8 Reconditionné',
@@ -80,6 +84,7 @@ export const produits: Produit[] = [
   },
   {
     id: 'routeur-wifi-6',
+    sousRubrique: 'box-routeurs',
     etat: 'Neuf',
     nom: 'Routeur Wi-Fi 6 Entreprise Double Bande AX3000',
     nomCourt: 'Routeur Wi-Fi 6 Entreprise AX3000',
@@ -98,6 +103,7 @@ export const produits: Produit[] = [
   },
   {
     id: 'onduleur-1200va',
+    sousRubrique: 'accessoires-informatiques',
     etat: 'Neuf',
     nom: 'Onduleur interactif 1200VA anti-coupures',
     nomCourt: 'Onduleur interactif 1200VA',
@@ -116,6 +122,7 @@ export const produits: Produit[] = [
   },
   {
     id: 'ssd-nvme-512',
+    sousRubrique: 'accessoires-informatiques',
     etat: 'Neuf',
     nom: 'Forfait mise à niveau SSD NVMe 512 Go + pose atelier',
     nomCourt: 'Forfait SSD NVMe 512 Go + pose',
@@ -131,6 +138,170 @@ export const produits: Produit[] = [
       ['Inclus', 'Clonage système, sauvegarde et pose en atelier'],
     ],
   },
+  {
+    id: 'a-venir-telephones',
+    etat: 'Neuf',
+    sousRubrique: 'telephones',
+    nom: 'Téléphones & accessoires — article à venir',
+    nomCourt: 'Téléphones & accessoires — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-ordinateurs-bureau',
+    etat: 'Neuf',
+    sousRubrique: 'ordinateurs-bureau',
+    nom: 'Ordinateurs de bureau — article à venir',
+    nomCourt: 'Ordinateurs de bureau — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-petit-electromenager',
+    etat: 'Neuf',
+    sousRubrique: 'petit-electromenager',
+    nom: 'Petit électroménager — article à venir',
+    nomCourt: 'Petit électroménager — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-gros-electromenager',
+    etat: 'Neuf',
+    sousRubrique: 'gros-electromenager',
+    nom: 'Gros électroménager — article à venir',
+    nomCourt: 'Gros électroménager — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-accessoires-electromenager',
+    etat: 'Neuf',
+    sousRubrique: 'accessoires-electromenager',
+    nom: 'Accessoires électroménager — article à venir',
+    nomCourt: 'Accessoires électroménager — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-switches-cablage',
+    etat: 'Neuf',
+    sousRubrique: 'switches-cablage',
+    nom: 'Switches, câblage & accessoires réseau — article à venir',
+    nomCourt: 'Switches, câblage & accessoires réseau — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-alarmes',
+    etat: 'Neuf',
+    sousRubrique: 'alarmes',
+    nom: "Alarmes, contrôle d'accès & accessoires sécurité — article à venir",
+    nomCourt: "Alarmes, contrôle d'accès & accessoires sécurité — à venir",
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-ampoules-prises',
+    etat: 'Neuf',
+    sousRubrique: 'ampoules-prises',
+    nom: 'Ampoules & prises connectées — article à venir',
+    nomCourt: 'Ampoules & prises connectées — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-thermostats-capteurs',
+    etat: 'Neuf',
+    sousRubrique: 'thermostats-capteurs',
+    nom: 'Thermostats & capteurs — article à venir',
+    nomCourt: 'Thermostats & capteurs — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-assistants-vocaux',
+    etat: 'Neuf',
+    sousRubrique: 'assistants-vocaux',
+    nom: 'Assistants vocaux — article à venir',
+    nomCourt: 'Assistants vocaux — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
+  {
+    id: 'a-venir-accessoires-domotique',
+    etat: 'Neuf',
+    sousRubrique: 'accessoires-domotique',
+    nom: 'Accessoires domotique — article à venir',
+    nomCourt: 'Accessoires domotique — à venir',
+    detail: 'Fiche à compléter',
+    detailCourt: 'Fiche à compléter',
+    garantie: 'À définir',
+    stock: 0,
+    prix: 0,
+    photos: [],
+    caracteristiques: [],
+  },
 ]
 
 export const trouverProduit = (id: string) => produits.find((p) => p.id === id)
+
+/** Matériels affichés : ceux de Supabase une fois chargés (voir chargerBoutique), sinon la liste de secours. */
+export let produits: Produit[] = produitsDeSecours
+
+export const remplacerProduits = (liste: Produit[]) => {
+  produits = liste
+}
+
+/** Photos du code, pour les matériels d'origine tant qu'aucune photo n'est ajoutée dans l'administration. */
+export const photosDeSecours: Record<string, string[]> = Object.fromEntries(produitsDeSecours.map((p) => [p.id, p.photos]))

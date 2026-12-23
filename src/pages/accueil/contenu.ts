@@ -26,7 +26,7 @@ export const diapos = [
     validation: { titre: 'Garantie active', texte: 'Rapport technique remis' },
   },
   {
-    surtitre: 'MATÉRIEL & ÉQUIPEMENTS',
+    surtitre: 'BOUTIQUES & ÉQUIPEMENTS',
     titre: ['Du matériel ', 'fiable', 'prêt à travailler.'],
     texte:
       'Ordinateurs, téléphones, tablettes et accessoires, neufs ou reconditionnés, vérifiés par nos techniciens.',

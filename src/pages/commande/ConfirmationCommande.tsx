@@ -87,7 +87,7 @@ export function ConfirmationCommande() {
               Suivre ma commande
               <ArrowRight size={16} aria-hidden="true" />
             </Bouton>
-            <Bouton variante="contour" taille="large" to="/client/materiel">
+            <Bouton variante="contour" taille="large" to="/client/boutique">
               Retour à la boutique
             </Bouton>
           </div>

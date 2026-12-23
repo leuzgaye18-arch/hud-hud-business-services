@@ -26,7 +26,7 @@ export function Panier() {
 
   return (
     <Page serre>
-      <EnTetePage fil={[{ libelle: 'Matériel', vers: '/client/materiel' }, { libelle: 'Panier' }]} titre="Votre panier">
+      <EnTetePage fil={[{ libelle: 'Boutiques', vers: '/client/boutique' }, { libelle: 'Panier' }]} titre="Votre panier">
         {nombre > 0
           ? `${nombre} article${nombre > 1 ? 's' : ''}. Vérifiez vos produits avant de choisir la livraison ou le retrait.`
           : 'Aucun article pour le moment.'}
@@ -38,8 +38,8 @@ export function Panier() {
           icone={ShoppingCart}
           titre="Votre panier est vide"
           action={
-            <Bouton variante="marine" to="/client/materiel">
-              Voir le matériel
+            <Bouton variante="marine" to="/client/boutique">
+              Voir la boutique
             </Bouton>
           }
         >
@@ -55,7 +55,7 @@ export function Panier() {
                   <img src={p.photos[0]} alt="" />
                   <div className={styles.articleTexte}>
                     <h2>
-                      <Link to={`/client/materiel/${id}`}>{p.nomCourt}</Link>
+                      <Link to={`/client/boutique/${id}`}>{p.nomCourt}</Link>
                     </h2>
                     <p>
                       {p.detailCourt}
@@ -95,7 +95,7 @@ export function Panier() {
                 </Bouton>
               </form>
             </Carte>
-            <Link to="/client/materiel" className={styles.retour}>
+            <Link to="/client/boutique" className={styles.retour}>
               <ArrowLeft size={16} aria-hidden="true" />
               Continuer mes achats
             </Link>

@@ -72,7 +72,7 @@ export function PaiementMobile() {
 
   return (
     <Page serre>
-      <EnTetePage fil={[{ libelle: 'Boutique', vers: '/client/materiel' }, { libelle: 'Paiement' }]} titre="Paiement">
+      <EnTetePage fil={[{ libelle: 'Boutiques', vers: '/client/boutique' }, { libelle: 'Paiement' }]} titre="Paiement">
         {payee ? `Étape 4 sur 4 · Paiement reçu avec ${nom}` : `Étape 3 sur 4 · Paiement sécurisé avec ${nom}`}
       </EnTetePage>
       <EtapesCommande courante={payee ? 4 : 3} />
