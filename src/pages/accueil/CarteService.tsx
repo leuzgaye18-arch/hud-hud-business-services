@@ -8,12 +8,20 @@ export type Service = {
   titre: string
   texte: string
   prix: string
+  /** Partie de la photo gardée dans le cadre (CSS object-position), si le centre ne convient pas. */
+  cadrage?: string
 }
 
-export function CarteService({ photo, meta, titre, texte, prix }: Service) {
+export function CarteService({ photo, meta, titre, texte, prix, cadrage }: Service) {
   return (
     <li className={styles.carte}>
-      <img src={photo} alt="" className={styles.photo} loading="lazy" />
+      <img
+        src={photo}
+        alt=""
+        className={styles.photo}
+        style={cadrage ? { objectPosition: cadrage } : undefined}
+        loading="lazy"
+      />
       <div className={styles.texte}>
         <p className={styles.meta}>{meta}</p>
         <h3>{titre}</h3>

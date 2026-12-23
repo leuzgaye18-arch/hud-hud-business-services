@@ -4,13 +4,13 @@ import materielMobile from '../../assets/banniere/materiel-mobile.webp'
 import materiel from '../../assets/banniere/materiel.webp'
 import reseauBanniereMobile from '../../assets/banniere/reseau-mobile.webp'
 import reseauBanniere from '../../assets/banniere/reseau.webp'
-import cameras from '../../assets/photos/cameras.png'
-import domotique from '../../assets/photos/domotique.png'
-import maintenanceTpe from '../../assets/photos/maintenance-tpe.png'
-import maintenance from '../../assets/photos/maintenance.png'
-import reparationInformatique from '../../assets/photos/reparation-informatique.png'
-import reparationTelephones from '../../assets/photos/reparation-telephones.png'
-import reseau from '../../assets/photos/reseau.png'
+import cameras from '../../assets/photos/cameras.webp'
+import domotique from '../../assets/photos/domotique.webp'
+import maintenanceTpe from '../../assets/photos/maintenance-tpe.webp'
+import maintenance from '../../assets/photos/maintenance.webp'
+import reparationInformatique from '../../assets/photos/reparation-informatique.webp'
+import reparationTelephones from '../../assets/photos/reparation-telephones.webp'
+import reseau from '../../assets/photos/reseau.webp'
 import type { Service } from './CarteService'
 
 export const diapos = [
@@ -107,6 +107,7 @@ export const services: Service[] = [
   },
   {
     photo: cameras,
+    cadrage: '50% 12%',
     meta: '05. 1 jour · Garantie 12 mois matériel & pose',
     titre: 'Caméras de surveillance',
     texte:
@@ -133,6 +134,7 @@ export const services: Service[] = [
 
 /** Un service ajouté depuis l'administration prend la photo d'atelier. */
 export const photoDe = (nom: string) => services.find((s) => s.titre === nom)?.photo ?? maintenance
+export const cadrageDe = (nom: string) => services.find((s) => s.titre === nom)?.cadrage
 
 export const temoignages = [
   {

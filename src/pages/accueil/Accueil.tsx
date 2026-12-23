@@ -5,7 +5,7 @@ import styles from './Accueil.module.css'
 import { Banniere } from './Banniere'
 import { CarteReseau } from './CarteReseau'
 import { CarteService } from './CarteService'
-import { engagements, photoDe, services, temoignages } from './contenu'
+import { cadrageDe, engagements, photoDe, services, temoignages } from './contenu'
 
 /** Figma : « Hud Hud Accueil Espace Client » (1325:169234) et « 01 · Accueil » (1325:196329). */
 export function Accueil() {
@@ -13,6 +13,7 @@ export function Accueil() {
   const cartes = publies.length
     ? publies.map((s, i) => ({
         photo: photoDe(s.nom),
+        cadrage: cadrageDe(s.nom),
         meta: `${String(i + 1).padStart(2, '0')}. ${s.delai} · Garantie ${s.garantie}`,
         titre: s.nom,
         texte: s.description,
