@@ -293,7 +293,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Écran 10,1" · Étui et stylet inclus',
     garantie: neuf,
     stock: 5,
-    prix: 120000,
+    prix: 75000,
     photos: photos('tablette-android-stylet'),
     caracteristiques: [
       ['Écran', '10,1 pouces'],
@@ -433,7 +433,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Core i7 · 16 Go RAM · 512 Go SSD · Tactile',
     garantie: atelier,
     stock: 2,
-    prix: 420000,
+    prix: 350000,
     photos: photos('hp-spectre-x360-reconditionne'),
     qualite: 'Qualité A',
     caracteristiques: [
@@ -543,7 +543,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Puce M4 · 16 Go · 256 Go SSD',
     garantie: neuf,
     stock: 3,
-    prix: 700000,
+    prix: 790000,
     photos: photos('macbook-air-m4'),
     caracteristiques: [
       ['Puce', 'Apple M4'],
@@ -565,7 +565,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'M1 Pro · 16 Go · 512 Go SSD',
     garantie: atelier,
     stock: 2,
-    prix: 950000,
+    prix: 850000,
     photos: photos('macbook-pro-16-reconditionne'),
     qualite: 'Qualité A',
     caracteristiques: [
@@ -958,7 +958,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Tactile 8" · Teams',
     garantie: neuf,
     stock: 1,
-    prix: 700000,
+    prix: 950000,
     photos: photos('crestron-flex-tactile'),
     caracteristiques: [
       ['Écran', '8 pouces tactile'],
@@ -1446,7 +1446,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Fibre · 4 ports · Wi-Fi',
     garantie: neuf,
     stock: 4,
-    prix: 85000,
+    prix: 55000,
     photos: photos('huawei-terminal-fibre-wifi'),
     caracteristiques: [
       ['Ports', '4 ports Ethernet'],
@@ -1465,7 +1465,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Fibre · Wi-Fi · 4 LAN',
     garantie: neuf,
     stock: 5,
-    prix: 45000,
+    prix: 35000,
     photos: photos('box-fibre-huawei-echolife'),
     caracteristiques: [
       ['Type', 'Terminal fibre optique (ONT)'],
@@ -1985,7 +1985,7 @@ export const catalogue: Produit[] = [
     detailCourt: 'Avec sac · Silencieux',
     garantie: neuf,
     stock: 3,
-    prix: 120000,
+    prix: 150000,
     photos: photos('aspirateur-electrolux-ultraone'),
     caracteristiques: [
       ['Type', 'Traîneau avec sac'],
@@ -2065,7 +2065,7 @@ export const catalogue: Produit[] = [
     detailCourt: '4 portes · Écran · Distributeur',
     garantie: neuf,
     stock: 1,
-    prix: 950000,
+    prix: 1450000,
     photos: photos('refrigerateur-multiportes-ecran'),
     caracteristiques: [
       ['Format', 'Multiportes, 4 portes'],
