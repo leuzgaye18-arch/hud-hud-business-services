@@ -36,7 +36,7 @@ export type Commande = {
 }
 
 /** Compte local de démonstration : aucun mot de passe n'est enregistré. */
-export type Session = { nom: string; contact: string }
+export type Session = { nom: string; contact: string; /** Compte Google réel (sinon démonstration). */ google?: boolean }
 
 type Etat = {
   panier: { id: string; qte: number }[]
@@ -102,6 +102,9 @@ const commandesMaquette: Commande[] = [
     statut: 'annulee',
   },
 ]
+
+/** Numéros des commandes d'exemple : un compte Google ne les voit pas. */
+export const numerosMaquette = new Set(commandesMaquette.map((c) => c.numero))
 
 const initial: Etat = { panier: [], livraison: livraisonVide, commandes: commandesMaquette, session: null, comptes: [], avis: {} }
 

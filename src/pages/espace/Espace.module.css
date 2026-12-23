@@ -135,3 +135,42 @@
     align-items: start;
   }
 }
+
+/* Données réelles du compte Google */
+.attente {
+  color: var(--texte-secondaire);
+}
+
+.relire {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.reponses {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reponses li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--rayon-puce);
+  background: var(--fond-gris);
+}
+
+.reponses small {
+  color: var(--texte-secondaire);
+}

@@ -4,7 +4,9 @@ import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
 import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, EnTetePage, Page, type Ton } from '../../components/ui'
 import { dateLongue, fcfa, milliers } from '../../donnees/format'
-import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe, useMagasin } from '../../donnees/magasin'
+import { Chargement } from '../../components/Chargement'
+import { useCommandesClient } from '../../donnees/espaceClient'
+import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
 import { PageIntrouvable } from '../PageIntrouvable'
@@ -14,8 +16,9 @@ import { NoteDemo } from './NoteDemo'
 /** Figma : « Client Facture » (1325:170123) et ses variantes retrait, installation, à la remise. */
 export function FactureCommande() {
   const { numero = '' } = useParams()
-  const c = useMagasin().commandes.find((x) => x.numero === numero)
-  if (!c) return <PageIntrouvable />
+  const { commandes, chargement } = useCommandesClient()
+  const c = commandes.find((x) => x.numero === numero)
+  if (!c) return chargement ? <Chargement /> : <PageIntrouvable />
 
   const { livraison: l, articles } = c
   const { nom, frais, total: nomTotal } = libelles[l.mode]

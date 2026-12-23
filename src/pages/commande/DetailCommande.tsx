@@ -5,7 +5,9 @@ import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Chronologie, EnTetePage, Lignes, LigneTotal, Modale, Page, type Jalon } from '../../components/ui'
 import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
-import { annulerCommande, libelles, lieuDe, nomMoyen, statuts, totalDe, useMagasin, type Commande } from '../../donnees/magasin'
+import { Chargement } from '../../components/Chargement'
+import { useCommandesClient } from '../../donnees/espaceClient'
+import { annulerCommande, libelles, lieuDe, nomMoyen, statuts, totalDe, type Commande } from '../../donnees/magasin'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -44,10 +46,11 @@ function jalonsDe(c: Commande): Jalon[] {
 /** Figma : « Client Détail commande » (1325:172762), ses variantes et la modale d'annulation (1325:172783). */
 export function DetailCommande() {
   const { numero = '' } = useParams()
-  const commande = useMagasin().commandes.find((c) => c.numero === numero)
+  const { commandes, chargement } = useCommandesClient()
+  const commande = commandes.find((c) => c.numero === numero)
   const notifier = useNotifier()
   const [annulation, setAnnulation] = useState(false)
-  if (!commande) return <PageIntrouvable />
+  if (!commande) return chargement ? <Chargement /> : <PageIntrouvable />
 
   const { livraison: l, articles } = commande
   const statut = statuts[commande.statut]

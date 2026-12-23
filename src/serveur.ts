@@ -40,7 +40,7 @@ export const clientAdmin = () => (administration ??= ouvrirAdministration())
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
 export async function envoyerDemande({ appareil, zone, numero, detail, photo }: Demande) {
   const image = await reduire(photo!)
-  const supabase = await client()
+  const supabase = await clientEnvoi()
 
   const nom = `${crypto.randomUUID()}.jpg`
   const depot = await supabase.storage
@@ -128,7 +128,7 @@ export async function creerCommandeServeur(
   moyen: Moyen,
   articles: { id: string; qte: number }[],
 ) {
-  const supabase = await client()
+  const supabase = await clientEnvoi()
   const { data, error } = await supabase.rpc('creer_commande', {
     p_nom: livraison.nom,
     p_telephone: livraison.telephone,
@@ -168,7 +168,7 @@ export async function deposerCandidatureServeur(candidature: {
 
 /** Transmet un message ou une réclamation à l'administration. */
 export async function envoyerMessageServeur(m: { nom: string; telephone: string; message: string; objet?: string; dossier?: string }) {
-  const supabase = await client()
+  const supabase = await clientEnvoi()
   const { error } = await supabase.rpc('envoyer_message', {
     p_nom: m.nom,
     p_telephone: m.telephone,
@@ -181,7 +181,7 @@ export async function envoyerMessageServeur(m: { nom: string; telephone: string;
 
 /** Enregistre une demande d'abonnement ; l'équipe l'active ensuite. */
 export async function demanderAbonnementServeur(a: { formule: string; entreprise: string; nom: string; telephone: string }) {
-  const supabase = await client()
+  const supabase = await clientEnvoi()
   const { error } = await supabase.rpc('demander_abonnement', {
     p_formule: a.formule,
     p_entreprise: a.entreprise,
@@ -230,6 +230,22 @@ async function ouvrirCompte() {
 }
 
 const clientCompte = () => (compte ??= ouvrirCompte())
+
+/** Vrai quand une session Google a été ouverte sur cet appareil (sans la vérifier). */
+export const compteOuvert = () => serveurActif && Boolean(localStorage.getItem('hudhud-compte'))
+
+/**
+ * Client des envois publics. Avec une session Google valide, la demande, la commande, le message ou
+ * l'abonnement est relié au compte (migration 0006) ; sinon l'envoi part sans compte, comme avant.
+ */
+async function clientEnvoi() {
+  if (compteOuvert()) {
+    const supabase = await clientCompte()
+    const { data } = await supabase.auth.getSession().catch(() => ({ data: { session: null } }))
+    if (data.session) return supabase
+  }
+  return client()
+}
 
 let google: Promise<boolean> | undefined
 
@@ -287,4 +303,11 @@ export async function enregistrerProfil(role: Role, nom: string, telephone: stri
 export async function deconnecterCompte() {
   if (!serveurActif || !localStorage.getItem('hudhud-compte')) return
   await (await clientCompte()).auth.signOut({ scope: 'local' }).catch(() => {})
+}
+
+/** Demandes, commandes, abonnements et réponses du client connecté (migration 0006). */
+export async function lireEspace() {
+  const { data, error } = await (await clientCompte()).rpc('mon_espace')
+  if (error) throw error
+  return data as unknown
 }

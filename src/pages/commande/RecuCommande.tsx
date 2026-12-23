@@ -2,7 +2,9 @@ import { Navigate, useParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { Badge, Carte, EnTetePage, Lignes, LigneTotal, Page } from '../../components/ui'
 import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
-import { totalDe, useMagasin } from '../../donnees/magasin'
+import { Chargement } from '../../components/Chargement'
+import { useCommandesClient } from '../../donnees/espaceClient'
+import { totalDe } from '../../donnees/magasin'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -11,8 +13,9 @@ import { NoteDemo } from './NoteDemo'
 /** Figma : « Client Reçu de paiement » (1325:172711). Pas de reçu tant que la commande n'est pas payée. */
 export function RecuCommande() {
   const { numero = '' } = useParams()
-  const commande = useMagasin().commandes.find((c) => c.numero === numero)
-  if (!commande) return <PageIntrouvable />
+  const { commandes, chargement } = useCommandesClient()
+  const commande = commandes.find((c) => c.numero === numero)
+  if (!commande) return chargement ? <Chargement /> : <PageIntrouvable />
   if (commande.moyen === 'remise') return <Navigate to={`/client/commandes/${numero}`} replace />
 
   return (

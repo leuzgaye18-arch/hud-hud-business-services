@@ -3,7 +3,8 @@ import { useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Badge, Carte, Encart, EnTetePage, EtatVide, Filtres, Page, type Ton } from '../../components/ui'
 import { dateLongue, fcfa } from '../../donnees/format'
-import { statuts, totalDe, useMagasin, type Commande, type Statut } from '../../donnees/magasin'
+import { useCommandesClient } from '../../donnees/espaceClient'
+import { statuts, totalDe, type Commande, type Statut } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import styles from './listes.module.css'
 
@@ -27,7 +28,7 @@ function Onglets({ commandes }: { commandes: Commande[] }) {
 
 /** Figma : « Client Mes commandes » (1325:172727). */
 export function Commandes() {
-  const { commandes } = useMagasin()
+  const { commandes } = useCommandesClient()
   const [filtre, setFiltre] = useState<Filtre>('toutes')
   const visibles = commandes.filter((c) => filtre === 'toutes' || c.statut === filtre)
 
@@ -90,7 +91,7 @@ const facturesDe = (commandes: Commande[]): LigneFacture[] =>
 
 /** Figma : « Client Mes factures » (1325:172747). */
 export function Factures() {
-  const { commandes } = useMagasin()
+  const { commandes } = useCommandesClient()
   return (
     <Page serre>
       <EnTetePage fil={[{ libelle: 'Mon Espace', vers: '/client/espace' }, { libelle: 'Factures' }]} titre="Mes factures">

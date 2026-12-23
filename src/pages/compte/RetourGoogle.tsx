@@ -5,6 +5,7 @@ import { Bouton } from '../../components/Bouton'
 import { CarteConnexion, classesConnexion, PageConnexion } from '../../components/Connexion'
 import { Champ, Encart } from '../../components/ui'
 import { ecrire } from '../../donnees/console'
+import { oublierEspace } from '../../donnees/espaceClient'
 import { connecter } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte, enregistrerProfil, lireProfil, terminerGoogle, type Profil, type Role } from '../../serveur'
@@ -47,7 +48,8 @@ export function RetourGoogle() {
 
   function entrer(profil: Profil) {
     if (role === 'client') {
-      connecter({ nom: profil.nom, contact: lisible(profil.telephone) })
+      oublierEspace()
+      connecter({ nom: profil.nom, contact: lisible(profil.telephone), google: true })
       return setEtape({ quoi: 'entree', vers: '/client/espace' })
     }
     if (!profil.acces_prestataire) return setEtape({ quoi: 'attente', profil })

@@ -1,0 +1,194 @@
+import { useEffect, useSyncExternalStore } from 'react'
+import { compteOuvert, lireEspace } from '../serveur'
+import { fcfa } from './format'
+import { numerosMaquette, useMagasin, type Commande, type Mode, type Moyen, type Statut } from './magasin'
+
+/**
+ * Espace réel du client connecté avec Google (migration 0006).
+ * « complet » : créé une fois connecté, tout est visible.
+ * Sinon : retrouvé par son numéro, seulement le code, l'appareil et le statut.
+ */
+type DemandeLue = {
+  complet: boolean
+  code: string
+  appareil: string
+  statut: string
+  creee_le: string
+  zone?: string
+  estimation_min?: number
+  estimation_max?: number
+  montant?: number | null
+  creneau?: string | null
+}
+
+/** Statuts de la migration 0003 ; le site client n'en connaît que quatre. */
+type StatutServeur = Statut | 'a_preparer' | 'prete'
+
+const statutDe = (s: StatutServeur, mode?: Mode): Statut =>
+  s === 'a_preparer' ? 'preparation' : s === 'prete' ? (mode && mode !== 'retrait' ? 'livraison' : 'preparation') : s
+
+type CommandeLue =
+  | { complet: false; numero: string; statut: StatutServeur; creee_le: string }
+  | {
+      complet: true
+      numero: string
+      facture: string
+      recu: string
+      statut: StatutServeur
+      creee_le: string
+      nom: string
+      telephone: string
+      mode: Mode
+      zone: string
+      adresse: string
+      creneau: string
+      note: string
+      moyen: Moyen
+      frais: number
+      total: number
+      lignes: { nom: string; prix: number; qte: number }[]
+    }
+
+export type AbonnementClient = { complet: boolean; formule: string; statut: 'demande' | 'actif' | 'resilie'; cree_le: string; entreprise?: string | null }
+export type MessageClient = { objet: string; dossier: string; message: string; cree_le: string; reponse: string | null; repondu_le: string | null }
+
+export type DemandeClient = {
+  code: string
+  complet: boolean
+  groupe: 'attente' | 'cours' | 'termine'
+  badge: string
+  objet: string
+  resume: string
+}
+
+export type ResumeCommande = { numero: string; statut: Statut; date: string }
+
+export type EspaceClient = {
+  demandes: DemandeClient[]
+  commandes: Commande[]
+  anciennesCommandes: ResumeCommande[]
+  abonnements: AbonnementClient[]
+  messages: MessageClient[]
+}
+
+/** Statuts de la migration 0003, regroupés comme les filtres de l'espace client. */
+const etats: Record<string, [DemandeClient['groupe'], string]> = {
+  recue: ['attente', 'Demande reçue'],
+  attente: ['attente', 'En attente d’affectation'],
+  sollicite: ['attente', 'Technicien sollicité'],
+  affectee: ['cours', 'Technicien affecté'],
+  diagnostic: ['cours', 'Diagnostic en cours'],
+  en_cours: ['cours', 'En cours'],
+  suspendue: ['cours', 'Suspendue'],
+  terminee: ['termine', 'Terminée'],
+  annulee: ['termine', 'Annulée'],
+}
+
+const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
+
+function demande(d: DemandeLue): DemandeClient {
+  const [groupe, badge] = etats[d.statut] ?? ['attente', 'Demande reçue']
+  const prix =
+    d.montant != null
+      ? `Montant confirmé ${fcfa(d.montant)}`
+      : d.estimation_min != null && d.estimation_max != null
+        ? `Estimation ${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`
+        : ''
+  const resume = d.complet
+    ? [d.zone, d.creneau || 'Créneau à confirmer', prix].filter(Boolean).join(' · ')
+    : `Demande du ${jour(d.creee_le)}, faite avec votre numéro avant la connexion.`
+  return { code: d.code, complet: d.complet, groupe, badge, objet: d.appareil, resume }
+}
+
+function commande(c: Extract<CommandeLue, { complet: true }>): Commande {
+  return {
+    numero: c.numero,
+    facture: c.facture,
+    recu: c.recu,
+    date: c.creee_le,
+    articles: c.lignes.map((l) => ({ nom: l.nom, detail: '', prix: l.prix, qte: l.qte })),
+    livraison: { mode: c.mode, nom: c.nom, telephone: c.telephone.replace(/^\+221(\d{2})(\d{3})(\d{2})(\d{2})$/, '+221 $1 $2 $3 $4'), zone: c.zone, adresse: c.adresse, creneau: c.creneau, note: c.note },
+    moyen: c.moyen,
+    statut: statutDe(c.statut, c.mode),
+    transmise: true,
+  }
+}
+
+function lire(brut: unknown): EspaceClient {
+  const r = (brut ?? {}) as { demandes?: DemandeLue[]; commandes?: CommandeLue[]; abonnements?: AbonnementClient[]; messages?: MessageClient[] }
+  const commandes = r.commandes ?? []
+  return {
+    demandes: (r.demandes ?? []).map(demande),
+    commandes: commandes.flatMap((c) => (c.complet ? [commande(c)] : [])),
+    anciennesCommandes: commandes.flatMap((c) => (c.complet ? [] : [{ numero: c.numero, statut: statutDe(c.statut), date: c.creee_le }])),
+    abonnements: r.abonnements ?? [],
+    messages: r.messages ?? [],
+  }
+}
+
+/* ---------- Mémoire partagée par l'espace et les pages de commandes ---------- */
+
+type Etat = { etat: 'chargement' } | { etat: 'pret'; espace: EspaceClient } | { etat: 'erreur' }
+
+let etat: Etat = { etat: 'chargement' }
+let enCours: Promise<void> | undefined
+const abonnes = new Set<() => void>()
+const publier = (e: Etat) => {
+  etat = e
+  abonnes.forEach((f) => f())
+}
+
+/** Relit l'espace sur le serveur ; les pages abonnées se mettent à jour. */
+export function rechargerEspace() {
+  enCours = lireEspace()
+    .then((brut) => publier({ etat: 'pret', espace: lire(brut) }))
+    .catch(() => publier({ etat: 'erreur' }))
+  return enCours
+}
+
+/** À chaque retour sur l'espace : relit seulement si une lecture a déjà eu lieu. */
+export function rafraichirEspace() {
+  if (etat.etat !== 'chargement') void rechargerEspace()
+}
+
+/** À la connexion et à la déconnexion : rien de l'ancien compte ne reste affiché. */
+export function oublierEspace() {
+  enCours = undefined
+  publier({ etat: 'chargement' })
+}
+
+/** null pour un compte de démonstration ; sinon l'état de l'espace réel. */
+export function useEspaceClient(): Etat | null {
+  const google = Boolean(useMagasin().session?.google)
+  const actif = google && compteOuvert()
+  const lu = useSyncExternalStore(
+    (f) => {
+      abonnes.add(f)
+      return () => abonnes.delete(f)
+    },
+    () => etat,
+  )
+  useEffect(() => {
+    if (actif && !enCours) void rechargerEspace()
+  }, [actif])
+  return actif ? lu : null
+}
+
+/**
+ * Commandes à montrer au client. Compte Google : celles du serveur, plus les commandes de ce navigateur
+ * que le serveur ne connaît pas (paiement mobile de démonstration), sans les exemples de la maquette.
+ */
+export function useCommandesClient(): { commandes: Commande[]; chargement: boolean } {
+  const { commandes: locales } = useMagasin()
+  const espace = useEspaceClient()
+  if (!espace) return { commandes: locales, chargement: false }
+  if (espace.etat !== 'pret') return { commandes: locales.filter((c) => !numerosMaquette.has(c.numero)), chargement: espace.etat === 'chargement' }
+  const serveur = espace.espace.commandes.map((c) => {
+    // Même commande passée dans ce navigateur : on garde ses photos, le serveur donne le statut.
+    const ici = locales.find((l) => l.numero === c.numero)
+    return ici ? { ...ici, statut: c.statut, transmise: true } : c
+  })
+  const connus = new Set(serveur.map((c) => c.numero))
+  const autres = locales.filter((c) => !connus.has(c.numero) && !numerosMaquette.has(c.numero))
+  return { commandes: [...serveur, ...autres].sort((a, b) => b.date.localeCompare(a.date)), chargement: false }
+}

@@ -1,10 +1,11 @@
-import { Bell, FileText, Printer, Send } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { Bell, FileText, Printer, RefreshCw, Send } from 'lucide-react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
-import { Badge, Carte, Champ, EnTetePage, EtatVide, Filtres, Page, Zone } from '../../components/ui'
+import { Badge, Carte, Champ, EnTetePage, Encart, EtatVide, Filtres, Page, Zone } from '../../components/ui'
 import { dossiers } from '../../donnees/dossiers'
+import { oublierEspace, rafraichirEspace, rechargerEspace, useCommandesClient, useEspaceClient, type DemandeClient } from '../../donnees/espaceClient'
 import { fcfa } from '../../donnees/format'
 import { connecter, statuts, totalDe, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
@@ -22,14 +23,34 @@ const filtres = [
 
 const tonDossier = { attente: 'attente', cours: 'orange', termine: 'succes' } as const
 
+/** Compte de démonstration : les dossiers de la maquette. */
+const dossiersDemo: DemandeClient[] = dossiers.map((d) => ({ code: d.code, complet: true, groupe: d.statut, badge: d.badge, objet: d.objet, resume: d.resume }))
+
+const etatAbonnement = { demande: ['Demande reçue', 'attente'], actif: ['Actif', 'succes'], resilie: ['Arrêté', 'neutre'] } as const
+
+const dateCourte = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
+
 /** Figma : « Client Mon Espace » (1325:170284). */
 export function Espace() {
-  const { session, commandes } = useMagasin()
+  const { session } = useMagasin()
+  const espace = useEspaceClient()
+  const { commandes } = useCommandesClient()
   const [filtre, setFiltre] = useState<(typeof filtres)[number]['valeur']>('toutes')
+  const actif = espace !== null
+  // Statuts à jour à chaque visite de l'espace.
+  useEffect(() => {
+    if (actif) rafraichirEspace()
+  }, [actif])
   if (!session) return <Navigate to="/client/connexion" replace />
 
-  const visibles = dossiers.filter((d) => filtre === 'toutes' || d.statut === filtre)
+  // espace nul : compte de démonstration. Sinon les vraies données du compte Google.
+  const reel = espace?.etat === 'pret' ? espace.espace : null
+  const demandes = espace ? (reel?.demandes ?? []) : dossiersDemo
+  const visibles = demandes.filter((d) => filtre === 'toutes' || d.groupe === filtre)
   const actives = commandes.filter((c) => c.statut !== 'annulee')
+  const anciennes = reel?.anciennesCommandes ?? []
+  const abonnements = reel?.abonnements ?? []
+  const reponses = (reel?.messages ?? []).filter((m) => m.reponse).slice(0, 3)
 
   return (
     <Page>
@@ -38,6 +59,7 @@ export function Espace() {
         actions={
           <Bouton variante="contour" taille="large" onClick={() => {
             connecter(null)
+            oublierEspace()
             void deconnecterCompte()
           }}>
             Se déconnecter
@@ -57,16 +79,53 @@ export function Espace() {
           </span>
         }
       >
-        <p>Aucune notification récente.</p>
+        {espace?.etat === 'erreur' && (
+          <Encart ton="erreur" rond={false} role="alert">
+            Vos données n’ont pas pu être chargées.{' '}
+            <button type="button" className={styles.relire} onClick={() => void rechargerEspace()}>
+              <RefreshCw size={14} aria-hidden="true" />
+              Réessayer
+            </button>
+          </Encart>
+        )}
+        {reponses.length ? (
+          <ul className={styles.reponses}>
+            {reponses.map((m) => (
+              <li key={m.cree_le}>
+                <b>Réponse de l’équipe{m.objet ? ` · ${m.objet}` : ''}</b>
+                <span>{m.reponse}</span>
+                {m.repondu_le && <small>{dateCourte(m.repondu_le)}</small>}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p>{espace?.etat === 'chargement' ? 'Chargement de vos données…' : 'Aucune notification récente.'}</p>
+        )}
       </Carte>
 
       <div className={styles.colonnes}>
-        <Carte titre={`Mes demandes de réparation (${dossiers.length})`}>
+        <Carte titre={`Mes demandes de réparation (${demandes.length})`}>
           <Filtres label="Filtrer les demandes" options={filtres} valeur={filtre} onChange={setFiltre} />
-          {visibles.length === 0 ? (
-            <EtatVide icone={FileText} titre="Aucune demande">
-              Aucune demande ne correspond à ce filtre.
-            </EtatVide>
+          {espace?.etat === 'chargement' ? (
+            <p className={styles.attente}>Chargement de vos demandes…</p>
+          ) : visibles.length === 0 ? (
+            demandes.length === 0 ? (
+              <EtatVide
+                icone={FileText}
+                titre="Aucune demande pour l’instant"
+                action={
+                  <Bouton variante="marine" to="/client/devis">
+                    Demander un devis
+                  </Bouton>
+                }
+              >
+                Vos demandes de réparation apparaîtront ici avec leur code de suivi.
+              </EtatVide>
+            ) : (
+              <EtatVide icone={FileText} titre="Aucune demande">
+                Aucune demande ne correspond à ce filtre.
+              </EtatVide>
+            )
           ) : (
             <ul className={styles.liste}>
               {visibles.map((d) => (
@@ -74,7 +133,7 @@ export function Espace() {
                   <div>
                     <p className={styles.haut}>
                       <b className={styles.code}>{d.code}</b>
-                      <Badge ton={tonDossier[d.statut]}>{d.badge}</Badge>
+                      <Badge ton={d.badge === 'Annulée' ? 'neutre' : tonDossier[d.groupe]}>{d.badge}</Badge>
                     </p>
                     <p className={styles.objet}>{d.objet}</p>
                     <p>{d.resume}</p>
@@ -119,11 +178,42 @@ export function Espace() {
                 </div>
               )
             })}
+            {anciennes.slice(0, 3).map((c) => (
+              <div key={c.numero} className={styles.commande}>
+                <p>
+                  <b>{c.numero}</b>
+                  <span className={c.statut === 'livree' ? styles.livree : styles.encours}>{statuts[c.statut].nom}</span>
+                </p>
+                <p>Passée le {dateCourte(c.date)} avec votre numéro, avant la connexion.</p>
+              </div>
+            ))}
+            {espace && actives.length + anciennes.length === 0 && (
+              <p>
+                Aucune commande pour l’instant. <Link to="/client/materiel">Voir le matériel</Link>
+              </p>
+            )}
           </Carte>
-          <Carte titre="Abonnements maintenance (0)">
-            <p>
-              Aucun abonnement TPE actif sur ce compte. <Link to="/client/abonnements">Voir les formules</Link>
-            </p>
+          <Carte titre={`Abonnements maintenance (${abonnements.filter((b) => b.statut === 'actif').length})`}>
+            {abonnements.length ? (
+              abonnements.map((b) => {
+                const [nom, ton] = etatAbonnement[b.statut]
+                return (
+                  <div key={b.cree_le} className={styles.commande}>
+                    <p>
+                      <b>{b.formule}</b>
+                      <Badge ton={ton}>{nom}</Badge>
+                    </p>
+                    <p>
+                      {b.entreprise ? `${b.entreprise} · ` : ''}Demandé le {dateCourte(b.cree_le)}
+                    </p>
+                  </div>
+                )
+              })
+            ) : (
+              <p>
+                Aucun abonnement TPE actif sur ce compte. <Link to="/client/abonnements">Voir les formules</Link>
+              </p>
+            )}
           </Carte>
         </div>
       </div>
@@ -136,6 +226,7 @@ export function Espace() {
 function Assistance({ nom, contact }: { nom: string; contact: string }) {
   const notifier = useNotifier()
   const { installe } = useSite()
+  const espaceActif = useEspaceClient() !== null
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
 
@@ -162,6 +253,7 @@ function Assistance({ nom, contact }: { nom: string; contact: string }) {
         })
         notifier('Message envoyé', 'Votre message a bien été transmis à l’équipe Hud Hud.')
         form.reset()
+        if (espaceActif) void rechargerEspace()
       } catch (cause) {
         setErreur(cause instanceof ErreurEnvoi ? cause.message : 'Le message n’est pas parti. Réessayez, ou écrivez-nous sur WhatsApp.')
       }
