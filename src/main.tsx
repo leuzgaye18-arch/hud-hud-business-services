@@ -2,7 +2,7 @@ import './donnees/site'
 import './application'
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration } from 'react-router-dom'
+import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useParams } from 'react-router-dom'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/jetbrains-mono'
 import '@fontsource-variable/plus-jakarta-sans'
@@ -81,6 +81,12 @@ const Contenu = lazy(() => import('./pages/admin/Contenu').then((m) => ({ defaul
 
 const charger = (element: ReactNode) => <Suspense fallback={<Chargement />}>{element}</Suspense>
 
+/** Anciennes adresses /client/materiel/… : redirigées vers la fiche de la boutique. */
+function AncienneFiche() {
+  const { id = '' } = useParams()
+  return <Navigate to={`/client/boutique/${id}`} replace />
+}
+
 const routeur = createBrowserRouter([
   {
     element: (
@@ -107,7 +113,9 @@ const routeur = createBrowserRouter([
             ],
           },
           { path: 'boutique', element: charger(<Boutique />) },
-          { path: 'materiel/:id', element: charger(<FicheProduit />) },
+          { path: 'boutique/:id', element: charger(<FicheProduit />) },
+          { path: 'materiel', element: <Navigate to="/client/boutique" replace /> },
+          { path: 'materiel/:id', element: <AncienneFiche /> },
           { path: 'panier', element: charger(<Panier />) },
           { path: 'commande/livraison', element: charger(<Livraison />) },
           { path: 'commande/paiement', element: charger(<Paiement />) },
@@ -185,8 +193,13 @@ const routeur = createBrowserRouter([
 ])
 
 // Matériels publiés depuis l'administration. Sans réponse de Supabase, la liste de secours du code reste affichée.
-const materiels = await chargerBoutique().catch(() => null)
-if (materiels) remplacerProduits(materiels)
+// On attend la boutique au plus 2 secondes ; plus tard, elle remplace la liste de secours pour les pages suivantes.
+const boutique = chargerBoutique()
+  .then((materiels) => {
+    if (materiels) remplacerProduits(materiels)
+  })
+  .catch(() => undefined)
+await Promise.race([boutique, new Promise((fini) => setTimeout(fini, 2000))])
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
