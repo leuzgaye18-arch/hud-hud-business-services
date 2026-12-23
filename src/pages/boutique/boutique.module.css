@@ -27,18 +27,15 @@
   color: #ffffff;
 }
 
-.catalogue,
 .produits {
   display: grid;
   gap: 20px;
 }
 
-.catalogue {
-  gap: 32px;
-}
 
 .produit {
   composes: etat-carte from global;
+  position: relative;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -94,82 +91,19 @@
   font: var(--texte-montant);
 }
 
-.mini {
-  height: fit-content;
-  gap: 20px;
-  padding: 24px;
-}
 
-.mini h2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: var(--texte-titre);
-  font: 700 16px/22px var(--police-corps);
-}
 
-.mini h2 span {
-  color: var(--texte-secondaire);
-  font: 700 12px/16px var(--police-chiffres);
-}
 
-.mini li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 10px 0;
-  font: 400 12px/16px var(--police-chiffres);
-}
 
-.mini li + li,
-.miniTotal {
-  border-top: 1px solid var(--bordure-defaut);
-}
 
-.mini li a {
-  flex: 1;
-  color: var(--texte-titre);
-}
 
-.mini li a b {
-  display: block;
-  margin-bottom: 2px;
-  font: var(--texte-bouton-petit);
-}
 
-.mini li a span {
-  color: var(--texte-secondaire);
-}
 
-.mini li button {
-  padding: 4px;
-}
 
-.mini li button:hover {
-  color: var(--texte-erreur);
-}
 
-.miniTotal {
-  display: flex;
-  justify-content: space-between;
-  padding-top: 12px;
-  color: var(--texte-titre);
-  font: var(--texte-fort);
-}
 
-.miniTotal strong {
-  color: var(--texte-orange);
-  font: 700 18px/24px var(--police-chiffres);
-}
 
-.mini form {
-  display: grid;
-  gap: 10px;
-}
 
-.mini form > button {
-  margin-top: 10px;
-}
 
 /* ---------- Fiche produit ---------- */
 
@@ -442,13 +376,13 @@
     align-self: end;
   }
 
-  .catalogue {
-    grid-template-columns: 640px 384px;
-    align-items: start;
+
+  .produits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .produit img {
-    height: 292px;
+    height: 240px;
   }
 
   .achat {
@@ -541,45 +475,6 @@
   }
 }
 
-/* ---------- Rubriques ---------- */
-
-.rubriques {
-  display: grid;
-  width: 100%;
-  gap: 20px 32px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-@media (min-width: 1104px) {
-  .rubriques {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.rubrique {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-
-.rubrique h2 {
-  color: var(--texte-titre);
-  font: 700 15px/22px var(--police-corps);
-}
-
-.rubrique ul {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rubrique a {
-  color: var(--texte-orange);
-  font: var(--texte-legende);
-  text-decoration: underline;
-}
 
 .vide {
   font: var(--texte-legende);
@@ -600,5 +495,198 @@
 }
 
 .plus {
+  grid-column: 1 / -1;
   justify-self: center;
+}
+
+/* ---------- Résultats et filtres ---------- */
+
+.barreFiltres {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.barreFiltres > p {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.barreFiltres .onglets {
+  width: auto;
+}
+
+/* ---------- Favoris ---------- */
+
+.favori {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 999px;
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 18%);
+}
+
+.favoriTexte {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  color: var(--texte-titre);
+  font: var(--texte-bouton-petit);
+}
+
+.favori:hover,
+.favoriTexte:hover,
+.favoriActif {
+  color: var(--texte-erreur);
+}
+
+.favoriActif.favoriTexte {
+  border-color: currentColor;
+}
+
+/* ---------- Barre des rubriques et panneau déroulant ---------- */
+
+.categories {
+  position: relative;
+  z-index: 5;
+}
+
+.barreCategories {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.barreCategories ul {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.barreCategories ul::-webkit-scrollbar {
+  display: none;
+}
+
+.categorie {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--texte-titre);
+  font: 500 14px/20px var(--police-corps);
+  white-space: nowrap;
+}
+
+.categorie:hover,
+.categorie[aria-expanded='true'] {
+  background: var(--fond-gris);
+  color: var(--texte-orange);
+}
+
+.categorie[aria-current] {
+  color: var(--texte-orange);
+  font-weight: 700;
+}
+
+.fleche {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 999px;
+  color: var(--texte-titre);
+}
+
+.fleche:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.listeSous {
+  position: absolute;
+  top: calc(100% + 6px);
+  width: min(300px, 100%);
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 28%);
+  list-style: none;
+}
+
+.listeSous a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--texte-courant);
+  font: 500 14px/20px var(--police-corps);
+}
+
+.listeSous li + li a {
+  border-top: 1px solid var(--bordure-defaut);
+  border-radius: 0;
+}
+
+.listeSous a:hover,
+.listeSous a:focus-visible {
+  background: var(--fond-gris);
+  color: var(--texte-orange);
+}
+
+.listeSous span {
+  flex: none;
+  color: var(--texte-discret);
+  font: var(--texte-legende);
+}
+
+.listeSous .sousTout {
+  color: var(--texte-orange);
+  font-weight: 700;
+}
+
+.favorisVides {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 48px 16px;
+  border: 2px dashed var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+  text-align: center;
 }

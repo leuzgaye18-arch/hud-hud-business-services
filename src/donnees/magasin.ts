@@ -45,6 +45,8 @@ type Etat = {
   session: (Session & { courte?: boolean }) | null
   comptes: Session[]
   avis: Record<string, number>
+  /** Identifiants des matériels mis en favoris, du plus récent au plus ancien. */
+  favoris: string[]
 }
 
 export const FRAIS_LIVRAISON = 2500
@@ -106,7 +108,7 @@ const commandesMaquette: Commande[] = [
 /** Numéros des commandes d'exemple : un compte Google ne les voit pas. */
 export const numerosMaquette = new Set(commandesMaquette.map((c) => c.numero))
 
-const initial: Etat = { panier: [], livraison: livraisonVide, commandes: commandesMaquette, session: null, comptes: [], avis: {} }
+const initial: Etat = { panier: [], livraison: livraisonVide, commandes: commandesMaquette, session: null, comptes: [], avis: {}, favoris: [] }
 
 const CLE = 'hudhud-client-v1'
 const CLE_COURTE = 'hudhud-session'
@@ -157,6 +159,13 @@ export const changerQuantite = (id: string, qte: number) => {
 }
 
 export const retirer = (id: string) => ecrire({ panier: etat.panier.filter((l) => l.id !== id) })
+
+/** Ajoute le matériel aux favoris, ou l'en retire s'il y est déjà. Renvoie vrai s'il vient d'être ajouté. */
+export function basculerFavori(id: string) {
+  const present = etat.favoris.includes(id)
+  ecrire({ favoris: present ? etat.favoris.filter((f) => f !== id) : [id, ...etat.favoris] })
+  return !present
+}
 
 export const modifierLivraison = (l: Partial<Livraison>) => ecrire({ livraison: { ...etat.livraison, ...l } })
 

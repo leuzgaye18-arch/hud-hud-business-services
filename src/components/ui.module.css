@@ -612,6 +612,10 @@
     margin-top: -2px;
   }
 
+  .titre + .sousTitreLarge {
+    max-width: none;
+  }
+
   .grandTitre {
     font: var(--texte-h1);
   }

@@ -1,0 +1,23 @@
+-- Accessoires électroménager : 5 matériels (beauté, soin et fraîcheur).
+-- À exécuter une seule fois après 0009_catalogue.sql, une fois le site mis en ligne (photos dans public/produits).
+-- Mêmes valeurs que src/donnees/catalogue.ts. Prix indicatifs : modifiables ensuite dans l'administration.
+
+insert into public.produits (id, nom, nom_court, sous_rubrique, etat, prix, stock, garantie, detail, detail_court,
+  qualite, caracteristiques, photos, description, cree_le) values
+  ('seche-cheveux-xenia-infrarouge', 'Sèche-cheveux professionnel Xenia Infra Red', 'Sèche-cheveux Xenia Infra Red', 'accessoires-electromenager', 'Neuf', 45000, 6, '12 mois constructeur', 'Technologie infrarouge · 2 vitesses et plusieurs températures · Touche air froid · Concentrateur', 'Infrarouge · Air froid · Pro', '', '[["Technologie","Infrarouge, séchage doux qui préserve le cheveu"],["Réglages","2 vitesses, plusieurs températures, touche air froid"],["Accessoire","Embout concentrateur"],["Usage","Maison et salon de coiffure"]]'::jsonb, array['/produits/seche-cheveux-xenia-infrarouge.webp']::text[], 'Un sèche-cheveux de salon qui sèche vite sans abîmer : la chaleur infrarouge limite les frisottis et protège les cheveux colorés ou défrisés.
+
+Assez robuste pour un usage quotidien en salon de coiffure.', now() + interval '1 seconds'),
+  ('sauna-facial-secura', 'Sauna facial à vapeur Secura', 'Sauna facial Secura', 'accessoires-electromenager', 'Neuf', 25000, 5, '12 mois constructeur', 'Vapeur chaude nano-ionique · Coupelle orientable · Réservoir d’eau · Arrêt automatique', 'Vapeur chaude · Arrêt auto', '', '[["Vapeur","Chaude, fine et continue"],["Coupelle","Ajustable au visage"],["Sécurité","Arrêt automatique quand le réservoir est vide"],["Usage","Soin du visage, hydratation, nez bouché"]]'::jsonb, array['/produits/sauna-facial-secura.webp']::text[], 'Ouvre les pores et prépare la peau aux soins, comme en institut. Aussi apprécié pour dégager le nez en cas de rhume.
+
+Simple à utiliser : un peu d’eau, un bouton, et la vapeur arrive en quelques minutes.', now() + interval '2 seconds'),
+  ('ventilateur-main-brumisateur', 'Ventilateur à main rechargeable avec brumisateur', 'Ventilateur à main brumisateur', 'accessoires-electromenager', 'Neuf', 7000, 30, '3 mois', 'Rechargeable USB · Brumisation d’eau · 3 vitesses · Rose, crème ou noir', 'Rechargeable · Brumisateur · 3 vitesses', '', '[["Alimentation","Batterie rechargeable par USB"],["Fraîcheur","Brumisation d’eau"],["Vitesses","3"],["Coloris","Rose, crème ou noir"]]'::jsonb, array['/produits/ventilateur-main-brumisateur.webp']::text[], 'De l’air frais et une fine brume partout avec soi : dans les embouteillages, au marché ou pendant les coupures de courant.
+
+Précisez la couleur souhaitée à la commande.', now() + interval '3 seconds'),
+  ('kit-rasage-kemei-3-pieces', 'Kit coiffure Kemei : tondeuse, rasoir KM-2024 et tondeuse de finition', 'Kit Kemei tondeuse + rasoir + finition', 'accessoires-electromenager', 'Neuf', 30000, 8, '12 mois constructeur', 'Tondeuse à écran LED · Rasoir à grille KM-2024 · Tondeuse de finition en T · Sans fil, rechargeables', '3 appareils · Sans fil · Rechargeables', '', '[["Tondeuse","Coupe réglable, écran LED de batterie"],["Rasoir","Kemei KM-2024 à grille, finition nette"],["Finition","Tondeuse à lame en T pour les contours"],["Alimentation","Sans fil, rechargeables par USB"]]'::jsonb, array['/produits/kit-rasage-kemei-3-pieces.webp']::text[], 'Le kit complet des barbiers : la tondeuse pour la coupe, la tondeuse en T pour les contours et le rasoir pour une peau nette.
+
+Aussi pratique à la maison que dans un salon.', now() + interval '4 seconds'),
+  ('ventilateur-brumisateur-ecran', 'Ventilateur brumisateur portable avec réservoir et écran', 'Ventilateur brumisateur à écran', 'accessoires-electromenager', 'Neuf', 15000, 15, '3 mois', 'Réservoir d’eau transparent · Brume puissante · Écran de batterie · Recharge USB-C', 'Réservoir · Écran · USB-C', '', '[["Fraîcheur","Ventilation et brumisation d’eau"],["Réservoir","Transparent, grande contenance"],["Affichage","Niveau de batterie en pourcentage"],["Recharge","USB-C, câble inclus"]]'::jsonb, array['/produits/ventilateur-brumisateur-ecran.webp']::text[], 'Plus puissant qu’un petit ventilateur à main : son grand réservoir brumise longtemps, idéal au bureau, en voiture ou au lit pendant les nuits chaudes.', now() + interval '5 seconds')
+on conflict (id) do nothing;
+
+-- La sous-rubrique est remplie : son emplacement « à venir » quitte la boutique.
+update public.produits set actif = false where id = 'a-venir-accessoires-electromenager';

@@ -16,6 +16,52 @@
   font: var(--texte-legende);
 }
 
+.defilement {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
+
+.piste {
+  display: flex;
+  width: max-content;
+  animation: defiler 28s linear infinite;
+}
+
+.piste p {
+  padding-right: 64px;
+  white-space: nowrap;
+}
+
+/* Une souris posée dessus met l'annonce en pause pour la lire. */
+.defilement:hover .piste {
+  animation-play-state: paused;
+}
+
+@keyframes defiler {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Mouvement réduit demandé par l'appareil : texte fixe, sur plusieurs lignes si besoin. */
+@media (prefers-reduced-motion: reduce) {
+  .piste {
+    width: auto;
+    animation: none;
+  }
+
+  .piste p {
+    padding-right: 0;
+    white-space: normal;
+  }
+
+  .piste p[aria-hidden] {
+    display: none;
+  }
+}
+
 .annonce a {
   flex-shrink: 0;
   color: var(--peche);

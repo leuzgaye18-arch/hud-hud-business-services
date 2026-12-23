@@ -26,11 +26,14 @@ export function EnTetePage({
   titre,
   children,
   actions,
+  sousTitreLarge,
 }: {
   fil?: Fil[]
   titre: string
   children?: ReactNode
   actions?: ReactNode
+  /** Le sous-titre prend toute la largeur au lieu de la colonne de lecture habituelle. */
+  sousTitreLarge?: boolean
 }) {
   return (
     <header className={styles.entete}>
@@ -46,7 +49,7 @@ export function EnTetePage({
           </nav>
         )}
         <h1 className={fil ? styles.grandTitre : styles.titre}>{titre}</h1>
-        {children && <div className={styles.sousTitre}>{children}</div>}
+        {children && <div className={`${styles.sousTitre} ${sousTitreLarge ? styles.sousTitreLarge : ''}`}>{children}</div>}
       </div>
       {actions && <div className={styles.actions}>{actions}</div>}
     </header>

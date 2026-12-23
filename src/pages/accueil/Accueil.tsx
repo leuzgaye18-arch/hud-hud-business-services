@@ -22,7 +22,13 @@ export function Accueil() {
   return (
     <div className={styles.page}>
       <div className={styles.annonce}>
-        <p>{contenu.bandeau}</p>
+        {/* Défilement continu : le texte est doublé pour boucler sans saut ; la copie est ignorée des lecteurs d'écran. */}
+        <div className={styles.defilement}>
+          <div className={styles.piste}>
+            <p>{contenu.bandeau}</p>
+            <p aria-hidden="true">{contenu.bandeau}</p>
+          </div>
+        </div>
         <a href={contact.telephoneLien}>{contact.telephone}</a>
       </div>
 

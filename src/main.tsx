@@ -25,6 +25,7 @@ const EtapePhoto = lazy(() => import('./pages/devis/EtapePhoto').then((m) => ({ 
 const EtapeNumero = lazy(() => import('./pages/devis/EtapeNumero').then((m) => ({ default: m.EtapeNumero })))
 const Confirmation = lazy(() => import('./pages/devis/Confirmation').then((m) => ({ default: m.Confirmation })))
 const Boutique = lazy(() => import('./pages/boutique/Boutique').then((m) => ({ default: m.Boutique })))
+const Favoris = lazy(() => import('./pages/boutique/Favoris').then((m) => ({ default: m.Favoris })))
 const FicheProduit = lazy(() => import('./pages/boutique/FicheProduit').then((m) => ({ default: m.FicheProduit })))
 const Panier = lazy(() => import('./pages/commande/Panier').then((m) => ({ default: m.Panier })))
 const Livraison = lazy(() => import('./pages/commande/Livraison').then((m) => ({ default: m.Livraison })))
@@ -113,6 +114,7 @@ const routeur = createBrowserRouter([
             ],
           },
           { path: 'boutique', element: charger(<Boutique />) },
+          { path: 'favoris', element: charger(<Favoris />) },
           { path: 'boutique/:id', element: charger(<FicheProduit />) },
           { path: 'materiel', element: <Navigate to="/client/boutique" replace /> },
           { path: 'materiel/:id', element: <AncienneFiche /> },

@@ -1,3 +1,4 @@
+import { Heart } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import bulle from '../assets/icones/bulle.svg'
@@ -29,7 +30,9 @@ export function EnTeteClient() {
   useSite()
   const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
-  const nombrePanier = useMagasin().panier.reduce((s, l) => s + l.qte, 0)
+  const magasin = useMagasin()
+  const nombrePanier = magasin.panier.reduce((s, l) => s + l.qte, 0)
+  const nombreFavoris = magasin.favoris.length
 
   // Le devis fait partie des services : le lien reste actif pendant le parcours.
   const actif = (vers: string, isActive: boolean) =>
@@ -69,6 +72,18 @@ export function EnTeteClient() {
 
         <div className={styles.controles}>
           <BasculeTheme />
+          <Link
+            to="/client/favoris"
+            className={styles.panier}
+            aria-label={nombreFavoris > 0 ? `Favoris (${nombreFavoris})` : 'Favoris'}
+          >
+            <Heart size={18} aria-hidden="true" className={styles.coeur} />
+            {nombreFavoris > 0 && (
+              <span className={styles.compteurPanier} aria-hidden="true">
+                {nombreFavoris > 99 ? '99+' : nombreFavoris}
+              </span>
+            )}
+          </Link>
           <Link
             to="/client/panier"
             className={styles.panier}

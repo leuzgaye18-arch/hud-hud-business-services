@@ -10,6 +10,7 @@ import { produits, trouverProduit, type Produit } from '../../donnees/produits'
 import { trouverSousRubrique } from '../../donnees/rubriques'
 import { contact } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
+import { BoutonFavori } from './BoutonFavori'
 import styles from './boutique.module.css'
 import { Quantite } from './Quantite'
 
@@ -96,6 +97,7 @@ function Fiche({ produit: p }: { produit: Produit }) {
             <p className={styles.sousTotal}>
               {qte} × {fcfa(p.prix)} <strong>Total : {fcfa(p.prix * qte)}</strong>
             </p>
+            <BoutonFavori produit={p} avecTexte />
           </div>
           <div className={styles.autres}>
             <Bouton variante="contour" taille="large" to="/client/devis">
