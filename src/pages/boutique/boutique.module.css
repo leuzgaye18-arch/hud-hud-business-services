@@ -594,3 +594,11 @@
   color: var(--texte-secondaire);
   font: var(--texte-legende);
 }
+
+.panneau > p + p {
+  padding-top: 0;
+}
+
+.plus {
+  justify-self: center;
+}

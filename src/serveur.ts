@@ -333,9 +333,11 @@ export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
 }
 
 /** Adresse publique d'une photo de matériel (bucket photos-produits, migration 0007). */
-export const urlPhotoProduit = (nom: string) => `${url}/storage/v1/object/public/photos-produits/${nom}`
+/** Nom d'un fichier du bucket photos-produits, ou chemin d'une photo livrée avec le site (« /produits/… »). */
+export const urlPhotoProduit = (nom: string) =>
+  /^(\/|https?:)/.test(nom) ? nom : `${url}/storage/v1/object/public/photos-produits/${nom}`
 
-type MaterielPublic = Omit<Produit, 'photos'> & { photos: string[] }
+type MaterielPublic = Omit<Produit, 'photos' | 'description'> & { photos: string[]; description?: string | null }
 
 /**
  * Matériels publiés depuis l'administration. Rend null si Supabase ne répond pas : le site garde alors sa liste de secours.
@@ -349,5 +351,6 @@ export async function chargerBoutique(): Promise<Produit[] | null> {
   return (data as MaterielPublic[]).map((m) => ({
     ...m,
     photos: m.photos.length ? m.photos.map(urlPhotoProduit) : (photosDeSecours[m.id] ?? []),
+    description: m.description ?? undefined,
   }))
 }

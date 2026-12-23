@@ -1,4 +1,4 @@
-import { ArrowRight, Briefcase, Calendar, Clock, History, MessageSquare, Phone } from 'lucide-react'
+import { ArrowRight, Briefcase, Calendar, Clock, History, MessageSquare, Phone, RefreshCw } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -46,6 +46,8 @@ export function RetourGoogle() {
   const [etape, setEtape] = useState<Etape>({ quoi: 'chargement' })
   const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string; envoi?: string }>({})
   const [envoi, setEnvoi] = useState(false)
+  /** Résultat du bouton « Vérifier mon accès » sur l'écran d'attente. */
+  const [verification, setVerification] = useState<{ ton: 'attente' | 'erreur'; texte: string; expiree?: boolean } | null>(null)
 
   function entrer(profil: Profil) {
     if (role === 'client') {
@@ -58,6 +60,40 @@ export function RetourGoogle() {
     ecrire({ prestataireConnecte: true, prestataireGoogle: profil.prestataire ?? profil.nom })
     setEtape({ quoi: 'entree', vers: '/prestataire' })
   }
+
+  /** Relit l'accord de l'administration sans repasser par Google. */
+  async function verifierAcces(discret = false) {
+    if (!discret) setEnvoi(true)
+    try {
+      const profil = await lireProfil()
+      if (!profil) {
+        setVerification({ ton: 'erreur', texte: 'Votre session a expiré. Reconnectez-vous avec Google.', expiree: true })
+        return
+      }
+      if (profil.acces_prestataire) return entrer(profil)
+      const maintenant = new Date()
+      const h = `${String(maintenant.getHours()).padStart(2, '0')} h ${String(maintenant.getMinutes()).padStart(2, '0')}`
+      if (!discret)
+        setVerification({
+          ton: 'attente',
+          texte: `Vérifié à ${h} : votre accès n’est pas encore ouvert. Réessayez après l’accord de l’administration.`,
+        })
+    } catch {
+      if (!discret) setVerification({ ton: 'erreur', texte: 'Vérification impossible pour le moment. Vérifiez votre connexion et réessayez.' })
+    } finally {
+      setEnvoi(false)
+    }
+  }
+
+  // En attente : nouvelle vérification, sans message, quand le prestataire revient sur l'application.
+  const enAttente = etape.quoi === 'attente'
+  useEffect(() => {
+    if (!enAttente) return
+    const relire = () => document.visibilityState === 'visible' && void verifierAcces(true)
+    document.addEventListener('visibilitychange', relire)
+    return () => document.removeEventListener('visibilitychange', relire)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enAttente])
 
   useEffect(() => {
     let vivant = true
@@ -202,11 +238,26 @@ export function RetourGoogle() {
           <Encart ton="attente" rond={false} role="status">
             <Clock size={16} aria-hidden="true" /> Numéro enregistré : {lisible(etape.profil.telephone)}. Vous serez prévenu à ce numéro.
           </Encart>
-          <Bouton to="/prestataire/candidature" variante="marine" taille="large">
+          {verification && (
+            <Encart ton={verification.ton} rond={false} role="alert">
+              {verification.texte}
+            </Encart>
+          )}
+          {verification?.expiree ? (
+            <Bouton to="/prestataire/connexion" variante="marine" taille="large" onClick={() => void deconnecterCompte()}>
+              Se reconnecter
+            </Bouton>
+          ) : (
+            <Bouton variante="marine" taille="large" chargement={envoi} onClick={() => void verifierAcces()}>
+              <RefreshCw size={16} aria-hidden="true" />
+              Vérifier mon accès
+            </Bouton>
+          )}
+          <Bouton to="/prestataire/candidature" variante="contour" taille="large">
             Pas encore de candidature ? Déposer mon profil
           </Bouton>
           <p>
-            Déjà validé ? Appelez le {contact.telephone}.{' '}
+            Toujours en attente ? Appelez le {contact.telephone}.{' '}
             <Link to="/client" className={classesConnexion.lien} onClick={() => void deconnecterCompte()}>
               Revenir au site
             </Link>

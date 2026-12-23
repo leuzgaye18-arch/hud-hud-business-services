@@ -92,6 +92,7 @@ export function Materiels() {
       detailCourt: lire('detailCourt') || lire('detail'),
       qualite: lire('qualite'),
       caracteristiques,
+      description: lire('description'),
       photos,
       actif: champs.get('actif') === 'on',
     }
@@ -168,6 +169,13 @@ export function Materiels() {
             name="caracteristiques"
             rows={4}
             defaultValue={enEdition?.caracteristiques.map(([c, v]) => `${c} : ${v}`).join('\n') ?? ''}
+          />
+          <Zone
+            label="Description de la fiche (paragraphes séparés par une ligne vide)"
+            name="description"
+            rows={5}
+            maxLength={2000}
+            defaultValue={enEdition?.description ?? ''}
           />
           <div className={styles.colonne}>
             <span className={styles.petit}>Photos (JPG, PNG ou WebP, 5 Mo max)</span>

@@ -4,6 +4,7 @@ import latitude from '../assets/boutique/latitude.webp'
 import onduleur from '../assets/boutique/onduleur.webp'
 import routeur from '../assets/boutique/routeur.webp'
 import ssd from '../assets/boutique/ssd.webp'
+import { catalogue } from './catalogue'
 
 export type Produit = {
   id: string
@@ -20,6 +21,8 @@ export type Produit = {
   photos: string[]
   qualite?: string
   caracteristiques: [string, string][]
+  /** Description longue de l'onglet « Description » ; paragraphes séparés par une ligne vide. */
+  description?: string
 }
 
 /** Figma : « Client Boutiques » et « Client Fiche produit ». Sert de secours quand Supabase ne répond pas. */
@@ -294,10 +297,18 @@ const produitsDeSecours: Produit[] = [
   },
 ]
 
+/** Les emplacements « à venir » disparaissent des sous-rubriques qui ont désormais des matériels. */
+const remplies = new Set(catalogue.map((p) => p.sousRubrique))
+const listeDeSecours = [
+  ...produitsDeSecours.filter((p) => !p.id.startsWith('a-venir-')),
+  ...catalogue,
+  ...produitsDeSecours.filter((p) => p.id.startsWith('a-venir-') && !remplies.has(p.sousRubrique)),
+]
+
 export const trouverProduit = (id: string) => produits.find((p) => p.id === id)
 
 /** Matériels affichés : ceux de Supabase une fois chargés (voir chargerBoutique), sinon la liste de secours. */
-export let produits: Produit[] = produitsDeSecours
+export let produits: Produit[] = listeDeSecours
 
 export const remplacerProduits = (liste: Produit[]) => {
   produits = liste

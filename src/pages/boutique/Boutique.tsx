@@ -18,6 +18,9 @@ const filtres = [
   ['reconditionne', 'Reconditionné'],
 ] as const
 
+/** Sans rubrique ni recherche, la boutique affiche les matériels par paquets. */
+const PAR_PAGE = 12
+
 const sansAccents = (texte: string) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 /** Figma : « Boutiques », panier vide et rempli. Les filtres restent dans l'adresse (?etat=neuf&sous=cameras). */
@@ -31,6 +34,7 @@ export function Boutique() {
   const nomEtat = filtres.find(([v]) => v === etat)?.[1]
   const cible = trouverSousRubrique(sous ?? '')
   const motRecherche = sansAccents(recherche.trim())
+  const [limite, setLimite] = useState(PAR_PAGE)
 
   const visibles = produits.filter(
     (p) =>
@@ -38,6 +42,8 @@ export function Boutique() {
       (!sous || p.sousRubrique === sous) &&
       (!motRecherche || sansAccents(`${p.nom} ${p.detail}`).includes(motRecherche)),
   )
+    // Les emplacements « à venir » (sans prix) passent après les matériels en vente ; sort est stable.
+    .sort((x, y) => Number(!x.prix) - Number(!y.prix))
 
   return (
     <Page>
@@ -45,7 +51,7 @@ export function Boutique() {
         <EnTetePage titre={cible ? cible.sousRubrique.nom : 'Boutiques'}>
           {cible
             ? cible.rubrique.nom
-            : 'Équipements testés en atelier à Dakar avec facture conforme et garantie écrite de 6 à 12 mois.'}
+            : 'Équipements testés en atelier à Dakar avec facture conforme et garantie écrite de 3 à 12 mois.'}
         </EnTetePage>
         <nav className={styles.rubriques} aria-label="Rubriques de la boutique">
           {rubriques.map((r) => (
@@ -94,7 +100,7 @@ export function Boutique() {
               <Link to="/client/devis">Demander un devis</Link>
             </p>
           )}
-          {visibles.map((p) => {
+          {(sous || motRecherche ? visibles : visibles.slice(0, limite)).map((p) => {
             const disponible = p.stock > 0
             const contenu = (
               <>
@@ -140,6 +146,11 @@ export function Boutique() {
               </article>
             )
           })}
+          {!sous && !motRecherche && visibles.length > limite && (
+            <Bouton variante="contour" taille="large" className={styles.plus} onClick={() => setLimite((n) => n + PAR_PAGE)}>
+              Voir plus de produits ({visibles.length - limite} restants)
+            </Bouton>
+          )}
         </div>
         <MiniPanier />
       </div>

@@ -500,7 +500,9 @@ export type MaterielAdmin = {
   detailCourt: string
   qualite: string
   caracteristiques: [string, string][]
-  /** Noms des fichiers dans le bucket photos-produits. */
+  /** Description longue de la fiche ; paragraphes séparés par une ligne vide. */
+  description: string
+  /** Noms des fichiers dans le bucket photos-produits, ou chemins des photos livrées avec le site. */
   photos: string[]
   actif: boolean
 }
@@ -526,6 +528,7 @@ export async function enregistrerMateriel(id: string | null, m: Omit<MaterielAdm
     p_detail_court: m.detailCourt,
     p_qualite: m.qualite,
     p_caracteristiques: m.caracteristiques,
+    p_description: m.description,
     p_photos: m.photos,
     p_actif: m.actif,
   })

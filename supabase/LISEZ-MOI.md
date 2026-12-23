@@ -11,7 +11,8 @@
    puis avec `migrations/0005_comptes.sql` (comptes clients et prestataires ouverts avec Google),
    puis avec `migrations/0006_espace_client.sql` (vraies données dans l’espace client),
    puis avec `migrations/0007_boutique.sql` (matériels de la boutique gérés depuis l’administration),
-   puis avec `migrations/0008_espace_prestataire.sql` (vraies missions dans l’espace prestataire).
+   puis avec `migrations/0008_espace_prestataire.sql` (vraies missions dans l’espace prestataire),
+   puis avec `migrations/0009_catalogue.sql` (description des fiches et 102 matériels du catalogue élargi ; leurs photos sont dans `public/produits`).
 4. Dans les réglages du projet, page **API Keys** : copier l'adresse du projet et la clé **publishable**.
    Ne jamais copier la clé « secret » ou « service_role » dans le site.
 5. À la racine du site, copier `.env.example` sous le nom `.env.local` et y coller les deux valeurs.
