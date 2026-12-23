@@ -1,0 +1,17 @@
+.corps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.corps textarea {
+  min-height: 180px;
+  resize: vertical;
+}
+
+.aide {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 12px;
+  line-height: 1.5;
+}

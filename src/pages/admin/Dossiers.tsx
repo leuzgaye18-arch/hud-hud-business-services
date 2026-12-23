@@ -1,17 +1,18 @@
 import { Ban, CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Bouton, BoutonExterne } from '../../components/Bouton'
+import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
-import { lienWhatsappVers, majDossier, useAdmin } from '../../donnees/administration'
+import { majDossier, useAdmin } from '../../donnees/administration'
 import { statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, PhotoDemande, useAction } from './commun'
+import { MessageWhatsapp } from './MessageWhatsapp'
+import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
 const cles = Object.keys(statutsDossier) as StatutDossier[]
 /** Sur une vraie demande, l'équipe peut aussi intervenir elle-même : seul « sollicité » exige un prestataire. */
@@ -324,7 +325,6 @@ export function DetailMissionAdmin() {
   const { code = '' } = useParams()
   const { dossiers } = useAdmin()
   const naviguer = useNavigate()
-  const notifier = useNotifier()
   const trouver = useNomDe()
   const d = dossiers.find((x) => x.code === code)
   if (!d) return <PageIntrouvable />
@@ -405,26 +405,12 @@ export function DetailMissionAdmin() {
               <p>Aucun prestataire affecté.</p>
             )}
           </Carte>
+          <MessageWhatsapp telephone={d.telephone} modeles={modelesDossier(d)} conseille={conseilPourDossier(d)} />
           <Carte>
             <div className={styles.actions}>
               {!finie && (
                 <Bouton to={`/admin/affectations?dossier=${d.code}`} variante="contour" taille="large">
                   {p ? 'Réaffecter la mission' : 'Affecter la mission'}
-                </Bouton>
-              )}
-              {serveurActif ? (
-                <BoutonExterne
-                  href={lienWhatsappVers(d.telephone, `Bonjour, ici Hud Hud Business Services au sujet de votre dossier ${d.code} (${d.appareil}).`)}
-                >
-                  Écrire au client sur WhatsApp
-                </BoutonExterne>
-              ) : (
-                <Bouton
-                  variante="succes"
-                  taille="large"
-                  onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun message n’est envoyé.`, 'info')}
-                >
-                  Écrire au client sur WhatsApp
                 </Bouton>
               )}
               <AnnulerDemande d={d} taille="large" />

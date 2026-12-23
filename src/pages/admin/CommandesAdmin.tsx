@@ -1,10 +1,9 @@
 import { BellRing, Package } from 'lucide-react'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { Bouton, BoutonExterne } from '../../components/Bouton'
+import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, LigneTotal, Modale, type Jalon, type Ton } from '../../components/ui'
 import { lienWhatsappVers, majCommande, noterRelance, useAdmin } from '../../donnees/administration'
 import {
@@ -18,6 +17,8 @@ import { serveurActif } from '../../serveur'
 import { Tableau } from '../commande/Commandes'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { useAction } from './commun'
+import { MessageWhatsapp } from './MessageWhatsapp'
+import { conseilPourCommande, modelesCommande } from '../../donnees/messagesWhatsapp'
 
 const cles = Object.keys(statutsCommande) as StatutCommande[]
 /** Le paiement mobile du site est encore simulé : sur une vraie commande, rien n'est encaissé avant la remise. */
@@ -109,7 +110,6 @@ export function DetailCommandeAdmin() {
   const agir = useAction()
   const { numero = '' } = useParams()
   const c = useAdmin().commandes.find((x) => x.numero === numero)
-  const notifier = useNotifier()
   if (!c) return <PageIntrouvable />
   const prochain = suite[c.statut]
   const [facture, tonFacture] = etatFacture(c)
@@ -164,23 +164,9 @@ export function DetailCommandeAdmin() {
               <Bouton to={`/admin/factures/${c.facture}`} variante="contour" taille="large">
                 Voir la facture
               </Bouton>
-              {serveurActif ? (
-                <BoutonExterne
-                  href={lienWhatsappVers(c.telephone, `Bonjour ${c.client}, ici Hud Hud Business Services au sujet de votre commande ${c.numero}.`)}
-                >
-                  Écrire au client sur WhatsApp
-                </BoutonExterne>
-              ) : (
-                <Bouton
-                  variante="succes"
-                  taille="large"
-                  onClick={() => notifier('Démonstration', `Numéro fictif ${c.telephone} : aucun message n’est envoyé.`, 'info')}
-                >
-                  Écrire au client sur WhatsApp
-                </Bouton>
-              )}
             </div>
           </Carte>
+          <MessageWhatsapp telephone={c.telephone} modeles={modelesCommande(c)} conseille={conseilPourCommande(c)} />
         </div>
       </div>
     </PageConsole>
