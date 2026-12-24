@@ -1,0 +1,225 @@
+/* Champ 2 : modèle puis pannes. Mêmes cartes et couleurs que les champs 1 et 3. */
+.champ {
+  composes: etat-carte from global;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+  min-width: 0;
+  padding: 24px 20px;
+  border: 2px solid var(--action-orange);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.numero {
+  color: var(--texte-orange);
+  font: var(--texte-bouton-petit);
+}
+
+.retour {
+  composes: etat-choix from global;
+  padding: 8px 12px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: var(--rayon-champ);
+  color: var(--texte-orange);
+  font: var(--texte-bouton-petit);
+}
+
+.groupe {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  scroll-margin-top: 90px;
+}
+
+.groupe legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-bottom: 12px;
+}
+
+.groupe h2 {
+  color: var(--texte-titre);
+  font: 700 22px/28px var(--police-titre);
+}
+
+.aide {
+  color: var(--texte-discret);
+  font: var(--texte-legende);
+}
+
+.modeles {
+  display: grid;
+  gap: 12px;
+}
+
+.modele {
+  composes: etat-choix from global;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 40px 12px 12px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-page);
+  text-align: left;
+}
+
+.modele[aria-pressed='true'] {
+  border-color: var(--action-orange);
+  background: var(--fond-orange-doux);
+}
+
+.icone {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  background: var(--fond-marine);
+  color: var(--texte-sur-marine);
+}
+
+.modele[aria-pressed='true'] .icone {
+  background: var(--action-orange);
+  color: var(--texte-sur-action);
+}
+
+.textes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.textes strong {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.coche {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  color: var(--texte-orange);
+  transform: translateY(-50%);
+}
+
+.pannes {
+  display: grid;
+  gap: 8px;
+}
+
+.panne {
+  composes: etat-choix from global;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+  color: var(--texte-courant);
+  font: 400 14px/20px var(--police-corps);
+  cursor: pointer;
+}
+
+.panne:has(input:checked) {
+  border-color: var(--action-orange);
+  background: var(--fond-orange-doux);
+  color: var(--texte-titre);
+}
+
+.panne input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--action-orange);
+}
+
+.autre {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.autre label {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.autre input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+  color: var(--texte-titre);
+  font: 400 15px/20px var(--police-corps);
+}
+
+.autre input::placeholder {
+  color: var(--texte-discret);
+  opacity: 1;
+}
+
+.erreur {
+  color: var(--texte-erreur);
+  font: 400 13px/19px var(--police-corps);
+}
+
+.continuer {
+  align-self: stretch;
+}
+
+@media (min-width: 680px) {
+  .champ {
+    padding: 24px;
+  }
+
+  .modeles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .modele {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding: 18px 12px 14px;
+    text-align: center;
+  }
+
+  .textes {
+    align-items: center;
+  }
+
+  .coche {
+    top: 12px;
+    transform: none;
+  }
+
+  .pannes {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .continuer {
+    align-self: flex-start;
+  }
+}

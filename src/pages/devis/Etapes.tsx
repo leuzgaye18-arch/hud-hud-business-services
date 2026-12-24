@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom'
 import coche from '../../assets/icones/coche.svg'
 import type { Demande } from './Devis'
 import styles from './Etapes.module.css'
+import { libellesDiagnostic } from './pannes'
 
-type Props = { courante: 1 | 2 | 3 | 4; demande: Demande }
+type Props = { courante: 1 | 2 | 3 | 4 | 5; demande: Demande }
 
-/** Les 3 étapes ; courante = 4 quand la demande est envoyée, ou prête à partir sur WhatsApp. */
+/** Les 4 étapes ; courante = 5 quand la demande est envoyée, ou prête à partir sur WhatsApp. */
 export function Etapes({ courante, demande }: Props) {
-  const terminee = courante === 4
+  const terminee = courante === 5
+  const { modele, pannes } = libellesDiagnostic(demande.appareil?.id, demande.modele, demande.pannes, demande.autrePanne)
   const etapes = [
     {
       titre: 'Type d’appareil',
@@ -15,8 +17,16 @@ export function Etapes({ courante, demande }: Props) {
       vers: '/client/devis',
     },
     {
+      titre: 'Modèle et panne',
+      texte:
+        courante > 2 && modele
+          ? `${modele}${pannes.length > 1 ? ` · ${pannes.length} pannes` : pannes[0] ? ` · ${pannes[0]}` : ''}`
+          : 'Choisissez le modèle',
+      vers: '/client/devis/panne',
+    },
+    {
       titre: 'Photo de l’appareil',
-      texte: terminee ? (demande.code ? 'Image envoyée' : 'À joindre dans WhatsApp') : courante > 2 ? 'Photo validée' : 'Prendre ou importer',
+      texte: terminee ? (demande.code ? 'Image envoyée' : 'À joindre dans WhatsApp') : courante > 3 ? 'Photo validée' : 'Prendre ou importer',
       vers: '/client/devis/photo',
     },
     {

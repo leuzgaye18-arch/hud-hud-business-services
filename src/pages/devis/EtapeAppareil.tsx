@@ -8,13 +8,13 @@ import { LecteurAudio } from './LecteurAudio'
 
 /** Figma : « Client Devis Appareil » (1325:169348). */
 export function EtapeAppareil() {
-  const { modifier } = useDevis()
+  const { demande, modifier } = useDevis()
   const naviguer = useNavigate()
   const [ecoute, setEcoute] = useState<Appareil>()
 
   return (
     <section className={styles.champ}>
-      <p className={styles.numero}>Champ 1 sur 3</p>
+      <p className={styles.numero}>Champ 1 sur 4</p>
       <h2>Quel appareil souhaitez-vous faire réparer ou installer ?</h2>
       <ul className={styles.cartes}>
         {appareils.map((appareil) => (
@@ -23,8 +23,10 @@ export function EtapeAppareil() {
               type="button"
               className={styles.carte}
               onClick={() => {
-                modifier({ appareil })
-                naviguer('/client/devis/photo')
+                // Autre appareil : le modèle et les pannes choisis avant ne valent plus.
+                if (demande.appareil?.id === appareil.id) modifier({ appareil })
+                else modifier({ appareil, modele: undefined, pannes: [], autrePanne: '' })
+                naviguer('/client/devis/panne')
               }}
             >
               <img src={appareil.photo} alt="" />

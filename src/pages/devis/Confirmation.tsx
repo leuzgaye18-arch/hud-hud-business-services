@@ -18,6 +18,7 @@ import { contact } from '../../mise-en-page/contact'
 import { useDevis } from './Devis'
 import { Etapes } from './Etapes'
 import { lienDemande } from './messageWhatsapp'
+import { libellesDiagnostic } from './pannes'
 
 const suite = [
   {
@@ -45,6 +46,7 @@ const suite = [
 export function Confirmation() {
   const { demande } = useDevis()
   const appareil = demande.appareil!
+  const diagnostic = libellesDiagnostic(appareil.id, demande.modele, demande.pannes, demande.autrePanne)
   const lienWhatsapp = demande.code
     ? `${contact.whatsappLien}?text=${encodeURIComponent(
         `Bonjour, je souhaite recevoir mon code de suivi ${demande.code}.`,
@@ -62,7 +64,7 @@ export function Confirmation() {
         </p>
       </header>
 
-      <Etapes courante={4} demande={demande} />
+      <Etapes courante={5} demande={demande} />
 
       <div className={styles.grille}>
         <section className={styles.carte}>
@@ -117,8 +119,8 @@ export function Confirmation() {
           <div className={styles.appareil}>
             <img src={appareil.photo} alt="" />
             <div>
-              <strong>{appareil.nom}</strong>
-              <p>{appareil.service}</p>
+              <strong>{diagnostic.modele ? `${appareil.nom} · ${diagnostic.modele}` : appareil.nom}</strong>
+              <p>{diagnostic.pannes.length ? diagnostic.pannes.join(' ; ') : appareil.service}</p>
             </div>
           </div>
           <dl>

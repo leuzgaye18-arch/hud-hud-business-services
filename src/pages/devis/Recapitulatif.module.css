@@ -71,3 +71,22 @@
   align-items: flex-start;
   gap: 8px;
 }
+
+/* Pannes cochées à l'étape 2. */
+.pannes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: var(--rayon-puce);
+  background: var(--marine-2);
+}
+
+.pannes ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 18px;
+  color: var(--texte-sur-marine);
+  list-style: disc;
+}

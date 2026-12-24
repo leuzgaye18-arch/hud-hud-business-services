@@ -7,9 +7,21 @@ import type { Appareil } from './appareils'
 import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
+import { diagnosticComplet } from './pannes'
 
 /** code : rendu par le serveur, absent quand la demande part par WhatsApp. */
-export type Demande = { appareil?: Appareil; photo?: File; detail: string; zone?: string; numero?: string; code?: string }
+/** modele, pannes et autrePanne : étape « Modèle et panne » (voir pannes.ts). */
+export type Demande = {
+  appareil?: Appareil
+  modele?: string
+  pannes: string[]
+  autrePanne: string
+  photo?: File
+  detail: string
+  zone?: string
+  numero?: string
+  code?: string
+}
 
 type Contexte = {
   demande: Demande
@@ -24,7 +36,7 @@ export const useDevis = () => useOutletContext<Contexte>()
  * (rechargement, lien direct), on revient à la première étape manquante.
  */
 export function Devis() {
-  const [demande, setDemande] = useState<Demande>({ detail: '' })
+  const [demande, setDemande] = useState<Demande>({ detail: '', pannes: [], autrePanne: '' })
   const [apercu, setApercu] = useState<string>()
   const etape = useLocation().pathname.split('/')[3] ?? ''
 
@@ -51,6 +63,7 @@ export function Devis() {
   )
 
   if (etape && !demande.appareil) return <Navigate to="/client/devis" replace />
+  if (etape && etape !== 'panne' && !diagnosticComplet(demande)) return <Navigate to="/client/devis/panne" replace />
   if ((etape === 'numero' || etape === 'confirmation') && !demande.photo)
     return <Navigate to="/client/devis/photo" replace />
   if (etape === 'confirmation' && !(demande.numero && demande.zone))
@@ -63,14 +76,14 @@ export function Devis() {
       <header className={styles.entete}>
         <h1>Demande de devis & prise de rendez-vous</h1>
         <p>
-          3 étapes simples : choisissez votre appareil, ajoutez sa photo, puis laissez votre zone et
-          votre numéro.
+          4 étapes simples : choisissez votre appareil, indiquez son modèle et sa panne, ajoutez sa photo,
+          puis laissez votre zone et votre numéro.
         </p>
       </header>
-      <Etapes courante={etape === 'photo' ? 2 : etape === 'numero' ? 3 : 1} demande={demande} />
+      <Etapes courante={etape === 'panne' ? 2 : etape === 'photo' ? 3 : etape === 'numero' ? 4 : 1} demande={demande} />
       <div className={styles.colonnes}>
         <Outlet context={contexte} />
-        <Recapitulatif appareil={etape ? demande.appareil : undefined} />
+        <Recapitulatif demande={etape ? demande : undefined} />
       </div>
       {sortie.state === 'blocked' && (
         <Modale
@@ -88,7 +101,7 @@ export function Devis() {
             </>
           }
         >
-          Votre choix d’appareil et votre photo ne seront pas conservés si vous quittez maintenant.
+          Votre choix d’appareil, la panne indiquée et votre photo ne seront pas conservés si vous quittez maintenant.
         </Modale>
       )}
     </div>

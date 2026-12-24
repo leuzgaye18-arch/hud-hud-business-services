@@ -21,6 +21,7 @@ import { chargerBoutique } from './serveur'
 
 const Devis = lazy(() => import('./pages/devis/Devis').then((m) => ({ default: m.Devis })))
 const EtapeAppareil = lazy(() => import('./pages/devis/EtapeAppareil').then((m) => ({ default: m.EtapeAppareil })))
+const EtapePanne = lazy(() => import('./pages/devis/EtapePanne').then((m) => ({ default: m.EtapePanne })))
 const EtapePhoto = lazy(() => import('./pages/devis/EtapePhoto').then((m) => ({ default: m.EtapePhoto })))
 const EtapeNumero = lazy(() => import('./pages/devis/EtapeNumero').then((m) => ({ default: m.EtapeNumero })))
 const Confirmation = lazy(() => import('./pages/devis/Confirmation').then((m) => ({ default: m.Confirmation })))
@@ -108,6 +109,7 @@ const routeur = createBrowserRouter([
             element: charger(<Devis />),
             children: [
               { index: true, element: charger(<EtapeAppareil />) },
+              { path: 'panne', element: charger(<EtapePanne />) },
               { path: 'photo', element: charger(<EtapePhoto />) },
               { path: 'numero', element: charger(<EtapeNumero />) },
               { path: 'confirmation', element: charger(<Confirmation />) },

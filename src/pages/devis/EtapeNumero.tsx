@@ -69,7 +69,7 @@ export function EtapeNumero() {
 
   return (
     <form className={styles.champ} onSubmit={envoyer} noValidate>
-      <p className={styles.numero}>Champ 3 sur 3</p>
+      <p className={styles.numero}>Champ 4 sur 4</p>
       <Link to="/client/devis/photo" className={styles.retour}>
         ← Changer la photo
       </Link>

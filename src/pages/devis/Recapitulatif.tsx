@@ -1,14 +1,17 @@
 import coche from '../../assets/icones/coche-cercle-peche.svg'
-import type { Appareil } from './appareils'
+import type { Demande } from './Devis'
+import { libellesDiagnostic } from './pannes'
 import styles from './Recapitulatif.module.css'
 
 const garanties = [
   'Aucune création de compte obligatoire.',
-  'Réponse sur WhatsApp du lundi au samedi, de 9 h à 22 h.',
+  'Réponse sur WhatsApp du lundi au samedi, de 9 h à 22 h.',
   'Garantie écrite Hud Hud : 3 mois pièces & main-d’œuvre.',
 ]
 
-export function Recapitulatif({ appareil }: { appareil?: Appareil }) {
+export function Recapitulatif({ demande }: { demande?: Demande }) {
+  const appareil = demande?.appareil
+  const { modele, pannes } = libellesDiagnostic(appareil?.id, demande?.modele, demande?.pannes, demande?.autrePanne)
   return (
     <aside className={styles.carte} aria-label="Récapitulatif en direct">
       <div>
@@ -19,9 +22,19 @@ export function Recapitulatif({ appareil }: { appareil?: Appareil }) {
         <div className={styles.appareil}>
           <img src={appareil.photo} alt="" />
           <p>
-            <strong>{appareil.nom}</strong>
+            <strong>{modele ? `${appareil.nom} · ${modele}` : appareil.nom}</strong>
             {appareil.service}
           </p>
+        </div>
+      )}
+      {pannes.length > 0 && (
+        <div className={styles.pannes}>
+          <p className={styles.libelle}>Panne indiquée</p>
+          <ul>
+            {pannes.map((p) => (
+              <li key={p}>{p}</li>
+            ))}
+          </ul>
         </div>
       )}
       <div className={styles.fourchette}>

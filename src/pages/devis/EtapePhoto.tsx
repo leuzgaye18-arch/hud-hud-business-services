@@ -22,10 +22,10 @@ export function EtapePhoto() {
 
   return (
     <section className={`${styles.champ} ${styles.photo}`}>
-      <Link to="/client/devis" className={styles.retour}>
-        ← Changer d’appareil
+      <Link to="/client/devis/panne" className={styles.retour}>
+        ← Changer la panne
       </Link>
-      <p className={styles.numero}>Champ 2 sur 3</p>
+      <p className={styles.numero}>Champ 3 sur 4</p>
       <h2>
         Prenez une photo ou importez l’image de votre {demande.appareil?.dansPhrase}
       </h2>

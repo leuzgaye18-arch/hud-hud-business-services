@@ -3,6 +3,7 @@ import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
+import { detailComplet } from './pages/devis/pannes'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const cle = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -39,7 +40,8 @@ async function ouvrirAdministration() {
 export const clientAdmin = () => (administration ??= ouvrirAdministration())
 
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
-export async function envoyerDemande({ appareil, zone, numero, detail, photo }: Demande) {
+export async function envoyerDemande(demande: Demande) {
+  const { appareil, zone, numero, photo } = demande
   const image = await reduire(photo!)
   const supabase = await clientEnvoi()
 
@@ -53,7 +55,7 @@ export async function envoyerDemande({ appareil, zone, numero, detail, photo }: 
     p_appareil: appareil!.id,
     p_zone: zone,
     p_telephone: numero,
-    p_detail: detail,
+    p_detail: detailComplet(demande),
     p_photo: nom,
   })
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
