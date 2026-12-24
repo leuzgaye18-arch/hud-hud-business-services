@@ -10,7 +10,7 @@ import { ecrire, estActive } from '../../donnees/console'
 import { oublierMissions, rechargerMissions } from '../../donnees/espacePrestataire'
 import { useNonLusPrestataire } from '../../donnees/messagerie'
 import { contact } from '../../mise-en-page/contact'
-import { deconnecterCompte } from '../../serveur'
+import { deconnecterCompte, serveurActif } from '../../serveur'
 import { useMoi } from './moi'
 
 const publiques = ['/prestataire/connexion', '/prestataire/google', '/prestataire/devenir', '/prestataire/candidature']
@@ -47,7 +47,7 @@ export function MiseEnPagePrestataire() {
   return (
     <Console
       accueil={prestataireConnecte ? '/prestataire' : '/client'}
-      reel={Boolean(reel)}
+      reel={serveurActif || Boolean(reel)}
       pied={['Hud Hud Prestataires · Espace de travail terrain', `Support prestataires : ${contact.whatsapp}`]}
       menu={
         avecMenu

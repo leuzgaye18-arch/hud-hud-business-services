@@ -479,9 +479,14 @@ export type EtatConsole = typeof initial
 
 const CLE = 'hudhud-console-v1'
 
+/** Vrai site (Supabase réglé) : le compte de démonstration du prestataire n'existe pas. */
+const enLigne = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+
 function lire(): EtatConsole {
   try {
-    return { ...initial, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') }
+    const lu: EtatConsole = { ...initial, ...JSON.parse(localStorage.getItem(CLE) ?? '{}') }
+    // Une ancienne session de démonstration (Moussa Diop, sans compte Google) est fermée sur le vrai site.
+    return enLigne && lu.prestataireConnecte && !lu.prestataireGoogle ? { ...lu, prestataireConnecte: false } : lu
   } catch {
     return initial
   }

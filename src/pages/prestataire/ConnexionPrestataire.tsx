@@ -7,6 +7,7 @@ import { CarteConnexion, classesConnexion, Ou, PageConnexion, Renvoi } from '../
 import { Champ, Encart } from '../../components/ui'
 import { ecrire, useConsole } from '../../donnees/console'
 import { contact } from '../../mise-en-page/contact'
+import { serveurActif } from '../../serveur'
 
 const points = [
   [Briefcase, 'Missions affectées par l’administration Hud Hud'],
@@ -43,37 +44,46 @@ export function ConnexionPrestataire() {
     >
       <CarteConnexion
         titre="Connexion prestataire"
-        intro="Utilisez l’identifiant communiqué par l’administration après la validation de votre profil."
+        intro={
+          serveurActif
+            ? 'Connectez-vous avec votre compte Google. L’administration l’autorise une fois votre profil validé.'
+            : 'Utilisez l’identifiant communiqué par l’administration après la validation de votre profil.'
+        }
       >
         <BoutonGoogle role="prestataire" />
-        <form onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
-          {erreur && (
-            <Encart ton="erreur" rond={false} role="alert">
-              {erreur}
+        {/* Identifiant et mot de passe : seulement en démonstration (compte fictif de Moussa Diop). */}
+        {!serveurActif && (
+          <>
+            <form onSubmit={soumettre} onChange={() => setErreur('')} noValidate>
+              {erreur && (
+                <Encart ton="erreur" rond={false} role="alert">
+                  {erreur}
+                </Encart>
+              )}
+              <Champ label="Téléphone ou courriel" name="contact" autoComplete="username" placeholder="+221 77 000 00 00" />
+              <Champ label="Mot de passe" name="secret" type="password" icone={Lock} autoComplete="off" placeholder="••••••••••" />
+              <div className={classesConnexion.ligne}>
+                <span>Accès réservé aux profils validés</span>
+                <button type="button" className={classesConnexion.lien} onClick={() => setOubli(true)}>
+                  Mot de passe oublié ?
+                </button>
+              </div>
+              {oubli && (
+                <Encart rond={false} role="status">
+                  L’administration vous redonne un accès au {contact.telephone}.
+                </Encart>
+              )}
+              <Bouton type="submit" variante="marine" taille="large">
+                Se connecter
+                <ArrowRight size={16} aria-hidden="true" />
+              </Bouton>
+            </form>
+            <Encart ton="attente" rond={false}>
+              Démonstration : n’importe quel identifiant ouvre le compte fictif de Moussa Diop. N’utilisez pas un vrai mot de passe.
             </Encart>
-          )}
-          <Champ label="Téléphone ou courriel" name="contact" autoComplete="username" placeholder="+221 77 000 00 00" />
-          <Champ label="Mot de passe" name="secret" type="password" icone={Lock} autoComplete="off" placeholder="••••••••••" />
-          <div className={classesConnexion.ligne}>
-            <span>Accès réservé aux profils validés</span>
-            <button type="button" className={classesConnexion.lien} onClick={() => setOubli(true)}>
-              Mot de passe oublié ?
-            </button>
-          </div>
-          {oubli && (
-            <Encart rond={false} role="status">
-              L’administration vous redonne un accès au {contact.telephone}.
-            </Encart>
-          )}
-          <Bouton type="submit" variante="marine" taille="large">
-            Se connecter
-            <ArrowRight size={16} aria-hidden="true" />
-          </Bouton>
-        </form>
-        <Encart ton="attente" rond={false}>
-          Démonstration : n’importe quel identifiant ouvre le compte fictif de Moussa Diop. N’utilisez pas un vrai mot de passe.
-        </Encart>
-        <Ou />
+            <Ou />
+          </>
+        )}
         <Renvoi question="Pas encore prestataire ?">
           <Link to="/prestataire/candidature">Déposer une candidature</Link>
         </Renvoi>
