@@ -1,12 +1,16 @@
-// Fonction Edge « alerte-equipe » : notification sur les téléphones de l'équipe (Web Push).
+// Fonction Edge « alerte-equipe » : notification sur les téléphones de l'équipe (Web Push)
+// et, si les secrets Resend sont réglés, courriel à l'adresse d'alerte de l'équipe.
 //
 // Deux appels possibles :
 //  - { code }       envoyé par la base à chaque nouvelle demande (migration 0012). Pas de secret :
 //                   la demande doit exister, dater de moins de 10 minutes et ne pas avoir déjà été signalée.
 //  - { essai: true } envoyé depuis l'administration par un administrateur connecté : alerte d'essai
-//                   vers ses propres appareils seulement.
+//                   vers ses propres appareils, et courriel d'essai à l'adresse d'alerte.
 //
 // Secrets à créer dans Supabase (Edge Functions → Secrets) : VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.
+// Courriel (facultatif) : RESEND_API_KEY et ALERTE_COURRIEL (adresse qui reçoit les alertes).
+// ALERTE_EXPEDITEUR (facultatif) : « Hud Hud <alertes@votre-domaine> » une fois le domaine vérifié chez Resend ;
+// sans lui, l'expéditeur de test de Resend est utilisé (il n'envoie qu'à l'adresse du compte Resend).
 // SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY sont fournis automatiquement par Supabase.
 // Réglage de la fonction : « Verify JWT » désactivé (la base l'appelle sans jeton).
 
@@ -23,8 +27,56 @@ const repondre = (corps: unknown, statut = 200) =>
   new Response(JSON.stringify(corps), { status: statut, headers: { ...entetesCors, 'Content-Type': 'application/json' } })
 
 const fcfa = (n: number) => `${n.toLocaleString('fr-FR').replace(/\u202f|\u00a0/g, ' ')} FCFA`
+const html = (t: string) =>
+  t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 type Abonnement = { endpoint: string; p256dh: string; auth: string }
+type Message = { titre: string; texte: string; url: string; tag: string; lignes: [string, string][] }
+
+/** Courriel d'alerte. Rend 'envoye', 'non_configure' ou 'echec' ; une panne ici ne bloque jamais la notification. */
+async function envoyerCourriel(m: Message): Promise<'envoye' | 'non_configure' | 'echec'> {
+  const cle = Deno.env.get('RESEND_API_KEY')
+  const destinataire = Deno.env.get('ALERTE_COURRIEL')
+  if (!cle || !destinataire) return 'non_configure'
+  const lien = `${ORIGINE_SITE}${m.url}`
+  const corps = `<!doctype html><html lang="fr"><body style="margin:0;background:#f8fafc;font-family:Arial,sans-serif;color:#0b2545">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:24px 12px"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px">
+<tr><td style="padding:20px 24px;background:#0b2545;border-radius:14px 14px 0 0;color:#ffffff;font-size:13px;letter-spacing:.5px">HUD HUD · ALERTE ÉQUIPE</td></tr>
+<tr><td style="padding:24px">
+<h1 style="margin:0 0 8px;font-size:20px;line-height:26px">${html(m.titre)}</h1>
+<p style="margin:0 0 16px;font-size:15px;line-height:22px;color:#334155">${html(m.texte)}</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:14px;line-height:20px">
+${m.lignes
+  .map(
+    ([nom, valeur]) =>
+      `<tr><td style="padding:6px 0;color:#64748b;width:130px;vertical-align:top">${html(nom)}</td><td style="padding:6px 0;white-space:pre-line">${html(valeur)}</td></tr>`,
+  )
+  .join('\n')}
+</table>
+<p style="margin:24px 0 0"><a href="${html(lien)}" style="display:inline-block;padding:12px 20px;background:#f4792a;color:#0b2545;font-weight:bold;text-decoration:none;border-radius:10px">Ouvrir le dossier dans l’administration</a></p>
+</td></tr></table>
+<p style="font-size:12px;color:#94a3b8">Courriel automatique envoyé à l’équipe Hud Hud. La photo et les coordonnées du client sont dans l’administration.</p>
+</td></tr></table></body></html>`
+  try {
+    const reponse = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${cle}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: Deno.env.get('ALERTE_EXPEDITEUR') || 'Hud Hud <onboarding@resend.dev>',
+        to: destinataire.split(',').map((a) => a.trim()).filter(Boolean),
+        subject: m.titre,
+        html: corps,
+        text: `${m.titre}\n\n${m.texte}\n\n${m.lignes.map(([n, v]) => `${n} : ${v}`).join('\n')}\n\n${lien}`,
+      }),
+    })
+    if (!reponse.ok) console.error('Courriel refusé par Resend', reponse.status, await reponse.text())
+    return reponse.ok ? 'envoye' : 'echec'
+  } catch (e) {
+    console.error('Courriel non envoyé', e)
+    return 'echec'
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: entetesCors })
@@ -40,7 +92,7 @@ Deno.serve(async (req) => {
   })
   const corps = await req.json().catch(() => ({}))
 
-  let message: { titre: string; texte: string; url: string; tag: string }
+  let message: Message
   let abonnes: Abonnement[] = []
 
   if (corps?.essai === true) {
@@ -55,9 +107,10 @@ Deno.serve(async (req) => {
     abonnes = data ?? []
     message = {
       titre: 'Alerte d’essai Hud Hud',
-      texte: 'Les alertes fonctionnent sur cet appareil. Vous serez prévenu à chaque nouvelle demande de devis.',
+      texte: 'Les alertes fonctionnent. Vous serez prévenu à chaque nouvelle demande de devis.',
       url: '/admin/dossiers',
       tag: 'essai',
+      lignes: [['Envoyée le', new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })]],
     }
   } else {
     const code = typeof corps?.code === 'string' ? corps.code.slice(0, 40) : ''
@@ -69,7 +122,7 @@ Deno.serve(async (req) => {
       .eq('code', code)
       .is('alerte_envoyee_le', null)
       .gte('creee_le', new Date(Date.now() - 10 * 60_000).toISOString())
-      .select('code, zone, estimation_min, estimation_max, appareils (nom, service)')
+      .select('code, zone, detail, estimation_min, estimation_max, appareils (nom, service)')
       .maybeSingle()
     if (!d) return repondre({ envoye: 0, raison: 'demande_inconnue_ancienne_ou_deja_signalee' })
     const appareil = (Array.isArray(d.appareils) ? d.appareils[0] : d.appareils) as { nom: string; service: string } | null
@@ -80,10 +133,20 @@ Deno.serve(async (req) => {
       texte: `${appareil?.nom ?? 'Appareil'} · ${d.zone} · ${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}. Dossier ${d.code}.`,
       url: `/admin/missions/${encodeURIComponent(d.code)}`,
       tag: d.code,
+      lignes: [
+        ['Dossier', d.code],
+        ['Appareil', appareil?.nom ?? '—'],
+        ['Zone', d.zone],
+        ['Estimation', `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`],
+        ...(d.detail ? ([['Détail', d.detail]] as [string, string][]) : []),
+      ],
     }
   }
 
-  const charge = JSON.stringify(message)
+  // Le courriel part en même temps que les notifications.
+  const courriel = envoyerCourriel(message)
+  const { lignes: _lignes, ...notification } = message
+  const charge = JSON.stringify(notification)
   const resultats = await Promise.allSettled(
     abonnes.map((a) =>
       webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, charge, { TTL: 86_400, urgency: 'high' }),
@@ -100,5 +163,6 @@ Deno.serve(async (req) => {
     envoye: resultats.filter((r) => r.status === 'fulfilled').length,
     echecs: resultats.filter((r) => r.status === 'rejected').length,
     retires: perimes.length,
+    courriel: await courriel,
   })
 })

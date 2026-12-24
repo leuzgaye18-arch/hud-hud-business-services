@@ -129,3 +129,16 @@ des textes du site serait refusée.
 Ajoute `admin_supprimer_prestataire` (bouton « Supprimer définitivement » au bas de la fiche prestataire).
 Refusée tant qu'une mission du prestataire est ouverte. Sinon, la fiche et les messages sont effacés, le compte
 Google perd l'accès, et les dossiers passés gardent le nom (nouvelle colonne `demandes.prestataire_nom`) et leurs photos.
+
+## Alertes par courriel de l'équipe (Resend)
+
+La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification
+téléphone, dès que ces secrets existent (Edge Functions → Secrets) :
+
+- `RESEND_API_KEY` : clé créée sur resend.com (API Keys → Create API Key, droit « Sending access ») ;
+- `ALERTE_COURRIEL` : adresse qui reçoit les alertes (plusieurs possibles, séparées par des virgules) ;
+- `ALERTE_EXPEDITEUR` (facultatif) : « Hud Hud <alertes@votre-domaine> », une fois le domaine vérifié chez Resend.
+  Sans domaine vérifié, Resend n'envoie qu'à l'adresse qui a créé le compte Resend.
+
+Ensuite, remplacer le code de la fonction par le nouveau `functions/alerte-equipe/index.ts` (Code → coller → Deploy).
+Sans ces secrets, rien ne change : la notification téléphone part seule. Le courriel ne contient pas le numéro du client.

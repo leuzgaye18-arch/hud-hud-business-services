@@ -75,8 +75,11 @@ export async function desactiverAlertes() {
   await abonnement.unsubscribe()
 }
 
+/** envoye : appareils joints ; courriel : 'envoye', 'non_configure' ou 'echec' (absent avant la mise à jour de la fonction). */
+export type ResultatEssai = { envoye: number; courriel?: 'envoye' | 'non_configure' | 'echec' }
+
 /** Envoie une alerte d'essai à cet administrateur (en démonstration : affichée sur place). */
-export async function testerAlertes(): Promise<number> {
+export async function testerAlertes(): Promise<ResultatEssai> {
   if (!serveurActif) {
     const reg = await enregistrement()
     await navigator.serviceWorker.ready
@@ -85,9 +88,10 @@ export async function testerAlertes(): Promise<number> {
       icon: '/icones/admin-192.png',
       data: { url: '/admin/dossiers' },
     })
-    return 1
+    return { envoye: 1 }
   }
   const { data, error } = await (await clientAdmin()).functions.invoke('alerte-equipe', { body: { essai: true } })
   if (error) throw error
-  return (data as { envoye?: number })?.envoye ?? 0
+  const r = (data ?? {}) as Partial<ResultatEssai>
+  return { envoye: r.envoye ?? 0, courriel: r.courriel }
 }
