@@ -238,6 +238,23 @@ export function RetourGoogle() {
           <Encart ton="attente" rond={false} role="status">
             <Clock size={16} aria-hidden="true" /> Numéro enregistré : {lisible(etape.profil.telephone)}. Vous serez prévenu à ce numéro.
           </Encart>
+          <p>
+            Ce n’est pas le numéro de votre candidature ?{' '}
+            <button
+              type="button"
+              className={classesConnexion.lien}
+              onClick={() =>
+                setEtape({
+                  quoi: 'telephone',
+                  nom: etape.profil.nom,
+                  courriel: etape.profil.courriel,
+                  telephone: etape.profil.telephone,
+                })
+              }
+            >
+              Modifier mon numéro
+            </button>
+          </p>
           {verification && (
             <Encart ton={verification.ton} rond={false} role="alert">
               {verification.texte}
