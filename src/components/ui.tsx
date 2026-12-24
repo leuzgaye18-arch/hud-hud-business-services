@@ -327,12 +327,15 @@ export function Modale({
   onFermer,
   children,
   actions,
+  large,
 }: {
   icone: LucideIcon
   titre: string
   onFermer: () => void
   children: ReactNode
-  actions: ReactNode
+  actions?: ReactNode
+  /** Fiche complète (prestataire…) plutôt qu'une simple question. */
+  large?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -344,7 +347,7 @@ export function Modale({
   return (
     <dialog
       ref={ref}
-      className={styles.modale}
+      className={`${styles.modale} ${large ? styles.modaleLarge : ''}`}
       aria-labelledby={id}
       onCancel={(e) => {
         e.preventDefault()
@@ -363,7 +366,7 @@ export function Modale({
         </div>
         <h2 id={id}>{titre}</h2>
         <div className={styles.modaleTexte}>{children}</div>
-        <div className={styles.modaleActions}>{actions}</div>
+        {actions && <div className={styles.modaleActions}>{actions}</div>}
       </div>
     </dialog>
   )

@@ -517,6 +517,14 @@
   color: var(--texte-secondaire);
 }
 
+/* Fiche complète : plus large, et le contenu défile à l'intérieur de la fenêtre. */
+.modaleLarge {
+  max-width: 760px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--fond-page);
+}
+
 .modale::backdrop {
   background: rgb(11 22 42 / 0.55);
 }

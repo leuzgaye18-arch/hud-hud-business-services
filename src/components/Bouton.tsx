@@ -19,7 +19,14 @@ export function Bouton({ variante = 'primaire', taille = 'moyen', className = ''
   return <button type="button" className={classes} disabled={disabled || chargement} aria-busy={chargement || undefined} {...reste} />
 }
 
-type PropsExterne = Style & { href: string; className?: string; children: React.ReactNode }
+type PropsExterne = Style & {
+  href: string
+  className?: string
+  children: React.ReactNode
+  /** « _self » pour un appel (tel:) : pas de nouvel onglet. */
+  target?: '_blank' | '_self'
+  'aria-label'?: string
+}
 
 /** Même apparence, vers une adresse extérieure (WhatsApp). */
 export function BoutonExterne({ variante = 'succes', taille = 'large', className = '', ...props }: PropsExterne) {

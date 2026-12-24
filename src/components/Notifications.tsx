@@ -1,5 +1,5 @@
 import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react'
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import styles from './Notifications.module.css'
 import { PastilleIcone } from './ui'
 
@@ -23,10 +23,21 @@ export function Notifications({ children }: { children: ReactNode }) {
     setTimeout(() => fermer(id), 5000)
   }, [])
 
+  // Couche supérieure du navigateur (popover), remontée à chaque message :
+  // les toasts restent visibles au-dessus d'une fenêtre ouverte (fiche prestataire…).
+  const pile = useRef<HTMLDivElement>(null)
+  const dernier = liste.at(-1)?.id
+  useEffect(() => {
+    const p = pile.current
+    if (!p?.showPopover) return
+    if (p.matches(':popover-open')) p.hidePopover()
+    if (dernier !== undefined) p.showPopover()
+  }, [dernier])
+
   return (
     <Contexte.Provider value={useMemo(() => notifier, [notifier])}>
       {children}
-      <div className={styles.pile} role="status">
+      <div ref={pile} popover="manual" className={styles.pile} role="status">
         {liste.map(({ id, titre, texte, ton }) => (
           <div key={id} className={styles.toast}>
             <PastilleIcone icone={icones[ton]} ton={ton} />

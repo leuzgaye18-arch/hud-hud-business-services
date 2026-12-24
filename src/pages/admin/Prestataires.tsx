@@ -1,8 +1,8 @@
-import { CircleCheck, CircleX, KeyRound, MessageSquare, Pause, Phone, RotateCcw, Send, Users } from 'lucide-react'
+import { CircleCheck, CircleX, KeyRound, MessageSquare, Pause, Phone, RotateCcw, Search, Send, UserCheck, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
-import { BadgeDispo, BadgePrestataire, FilMessages, PageConsole, Portrait, versDetail, type Bulle } from '../../components/espaces'
+import { BadgeDispo, BadgePrestataire, FilMessages, PageConsole, Portrait, type Bulle } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
@@ -21,8 +21,17 @@ export function Prestataires() {
   const [params, setParams] = useSearchParams()
   const onglet = (['attente', 'valide', 'suspendu'].find((o) => o === params.get('liste')) ?? 'tous') as Onglet
   const de = (o: Onglet) => prestataires.filter((p) => o === 'tous' || p.statut === o)
-  const visibles = de(onglet)
-  const choisi = visibles.find((p) => p.id === params.get('profil')) ?? visibles[0]
+  const [recherche, setRecherche] = useState('')
+  const mots = simplifier(recherche).split(/\s+/).filter(Boolean)
+  const visibles = de(onglet).filter((p) => {
+    if (!mots.length) return true
+    const fiche = simplifier([p.nom, p.specialite, p.zones.join(' '), p.competences, p.telephone ?? ''].join(' '))
+    const chiffres = fiche.replace(/\D/g, '')
+    return mots.every((m) => fiche.includes(m) || (/^\d{3,}$/.test(m) && chiffres.includes(m)))
+  })
+  // La fiche s'ouvre en fenêtre ; ?profil= l'ouvre directement (lien des alertes).
+  const ouvert = prestataires.find((p) => p.id === params.get('profil'))
+  const avecListe = (suite: Record<string, string>) => setParams({ ...(onglet !== 'tous' && { liste: onglet }), ...suite }, { replace: true })
 
   return (
     <PageConsole>
@@ -38,23 +47,40 @@ export function Prestataires() {
         valeur={onglet}
         onChange={(liste) => setParams(liste === 'tous' ? {} : { liste }, { replace: true })}
       />
-      {!choisi ? (
-        <EtatVide icone={Users} titre="Liste vide">
-          {onglet === 'suspendu' ? 'Aucun prestataire suspendu pour le moment.' : 'Aucun prestataire dans cette liste.'}
+      <Champ
+        label="Rechercher un prestataire"
+        masquerLabel
+        type="search"
+        icone={Search}
+        autoComplete="off"
+        placeholder="Rechercher par nom, spécialité, zone ou numéro…"
+        value={recherche}
+        onChange={(e) => setRecherche(e.target.value)}
+      />
+      {!visibles.length ? (
+        <EtatVide icone={Users} titre={mots.length ? 'Aucun résultat' : 'Liste vide'}>
+          {mots.length
+            ? `Aucun prestataire ne correspond à « ${recherche.trim()} ». Vérifiez l’orthographe ou essayez un autre mot.`
+            : onglet === 'suspendu'
+              ? 'Aucun prestataire suspendu pour le moment.'
+              : 'Aucun prestataire dans cette liste.'}
         </EtatVide>
       ) : (
-        <div className={styles.partage}>
-          <div className={styles.liste}>
+        <>
+          {mots.length > 0 && (
+            <p className={styles.moyen} aria-live="polite">
+              {visibles.length} prestataire{visibles.length > 1 ? 's' : ''} trouvé{visibles.length > 1 ? 's' : ''}
+            </p>
+          )}
+          <div className={styles.annuaire}>
             {visibles.map((p) => (
               <button
                 key={p.id}
                 type="button"
                 className={styles.selection}
-                aria-pressed={p === choisi}
-                onClick={() => {
-                  setParams({ ...(onglet !== 'tous' && { liste: onglet }), profil: p.id }, { replace: true })
-                  versDetail()
-                }}
+                aria-haspopup="dialog"
+                aria-pressed={p === ouvert}
+                onClick={() => avecListe({ profil: p.id })}
               >
                 <span className={styles.entre}>
                   <span className={styles.groupe}>
@@ -75,15 +101,29 @@ export function Prestataires() {
               </button>
             ))}
           </div>
-          <div id="detail" className={styles.detail}>
-            <Profil key={choisi.id} p={choisi} />
-            {choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
-          </div>
-        </div>
+        </>
+      )}
+      {ouvert && (
+        <Modale key={ouvert.id} large icone={UserCheck} titre="Fiche prestataire" onFermer={() => avecListe({})}>
+          <Profil p={ouvert} />
+          {ouvert.statut === 'valide' && <MessagerieDirecte p={ouvert} />}
+        </Modale>
       )}
     </PageConsole>
   )
 }
+
+/** Minuscules sans accents : « Sacré-Cœur » se trouve en tapant « sacre coeur ». */
+const simplifier = (texte: string) =>
+  texte
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-–·,]/g, ' ')
+
+/** « tel:+221773124510 » depuis « +221 77 312 45 10 ». */
+const lienAppel = (telephone: string) => `tel:${telephone.replace(/[^\d+]/g, '')}`
 
 const memeNumero = (a = '', b = '') => a.replace(/\D/g, '') === b.replace(/\D/g, '')
 
@@ -183,7 +223,13 @@ function Profil({ p }: { p: Prestataire }) {
           </div>
           <p className={`${styles.petit} ${styles.avecIcone}`}>
             <Phone size={14} aria-hidden="true" />
-            {p.telephone ?? 'Coordonnées à vérifier'}
+            {p.telephone ? (
+              <a href={lienAppel(p.telephone)} className={styles.numero}>
+                {p.telephone}
+              </a>
+            ) : (
+              'Coordonnées à vérifier'
+            )}
             {p.adresse && ` · ${p.adresse}`}
           </p>
         </div>
@@ -200,7 +246,7 @@ function Profil({ p }: { p: Prestataire }) {
           <p className={styles.petit}>{p.justificatifs}</p>
         </div>
       </div>
-      {serveurActif && p.statut !== 'refuse' && p.telephone && <MissionsWhatsapp p={p} telephone={p.telephone} />}
+      {p.statut !== 'refuse' && p.telephone && <Contact p={p} telephone={p.telephone} />}
       {serveurActif && <AccesGoogle p={p} />}
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
@@ -261,12 +307,35 @@ function Profil({ p }: { p: Prestataire }) {
   )
 }
 
-/** Le prestataire n'a pas encore de compte : on le prévient sur WhatsApp. Le numéro du client n'est jamais écrit d'office. */
-function MissionsWhatsapp({ p, telephone }: { p: Prestataire; telephone: string }) {
+/**
+ * Joindre le prestataire : appel direct (s'il ne répond pas sur WhatsApp) et WhatsApp.
+ * Sur WhatsApp, on le prévient des missions proposées. Le numéro du client n'est jamais écrit d'office.
+ */
+function Contact({ p, telephone }: { p: Prestataire; telephone: string }) {
   const missions = useAdmin().dossiers.filter((d) => d.prestataire === p.id && d.statut === 'sollicite')
   const prenom = p.nom.split(' ')[0]
   return (
     <div className={styles.groupe}>
+      <BoutonExterne href={lienAppel(telephone)} target="_self" variante="marine" aria-label={`Appeler ${p.nom} au ${telephone}`}>
+        <Phone size={16} aria-hidden="true" />
+        Appeler
+      </BoutonExterne>
+      {serveurActif && <MessagesWhatsapp telephone={telephone} prenom={prenom} missions={missions} />}
+    </div>
+  )
+}
+
+function MessagesWhatsapp({
+  telephone,
+  prenom,
+  missions,
+}: {
+  telephone: string
+  prenom: string
+  missions: ReturnType<typeof useAdmin>['dossiers']
+}) {
+  return (
+    <>
       {missions.map((d) => (
         <BoutonExterne
           key={d.code}
@@ -283,7 +352,7 @@ function MissionsWhatsapp({ p, telephone }: { p: Prestataire; telephone: string 
           Écrire sur WhatsApp
         </BoutonExterne>
       )}
-    </div>
+    </>
   )
 }
 

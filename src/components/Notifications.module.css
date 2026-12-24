@@ -8,6 +8,22 @@
   width: min(300px, calc(100vw - 32px));
 }
 
+/* Popover : on retire les réglages par défaut du navigateur (centrage, cadre, fond). */
+.pile[popover] {
+  inset: 80px 16px auto auto;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.pile[popover]:not(:popover-open) {
+  display: none;
+}
+
 .toast {
   display: flex;
   align-items: flex-start;
