@@ -3,17 +3,19 @@ import { DoorOpen } from 'lucide-react'
 import { Navigate, Outlet, useBlocker, useLocation, useOutletContext } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Modale } from '../../components/ui'
-import type { Appareil } from './appareils'
 import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
-import { diagnosticComplet } from './pannes'
+import { etape2Complete } from './services'
 
-/** code : rendu par le serveur, absent quand la demande part par WhatsApp. */
-/** modele, pannes et autrePanne : étape « Modèle et panne » (voir pannes.ts). */
+/**
+ * service, modele, format, pannes, autrePanne et photo : étapes 1 et 2 (voir services.ts).
+ * code : rendu par le serveur, absent quand la demande part par WhatsApp.
+ */
 export type Demande = {
-  appareil?: Appareil
+  service?: string
   modele?: string
+  format?: string
   pannes: string[]
   autrePanne: string
   photo?: File
@@ -59,13 +61,12 @@ export function Devis() {
   // Les réponses ne sont pas conservées hors du parcours : on prévient avant de les perdre.
   const sortie = useBlocker(
     ({ nextLocation }) =>
-      etape !== 'confirmation' && !!demande.appareil && !/^\/client\/devis(\/|$)/.test(nextLocation.pathname),
+      etape !== 'confirmation' && !!demande.service && !/^\/client\/devis(\/|$)/.test(nextLocation.pathname),
   )
 
-  if (etape && !demande.appareil) return <Navigate to="/client/devis" replace />
-  if (etape && etape !== 'panne' && !diagnosticComplet(demande)) return <Navigate to="/client/devis/panne" replace />
-  if ((etape === 'numero' || etape === 'confirmation') && !demande.photo)
-    return <Navigate to="/client/devis/photo" replace />
+  if (etape && !demande.service) return <Navigate to="/client/devis" replace />
+  if ((etape === 'numero' || etape === 'confirmation') && !etape2Complete(demande))
+    return <Navigate to="/client/devis/panne" replace />
   if (etape === 'confirmation' && !(demande.numero && demande.zone))
     return <Navigate to="/client/devis/numero" replace />
 
@@ -76,14 +77,14 @@ export function Devis() {
       <header className={styles.entete}>
         <h1>Demande de devis & prise de rendez-vous</h1>
         <p>
-          4 étapes simples : choisissez votre appareil, indiquez son modèle et sa panne, ajoutez sa photo,
+          3 étapes simples : choisissez le service, indiquez votre appareil, sa panne et sa photo,
           puis laissez votre zone et votre numéro.
         </p>
       </header>
-      <Etapes courante={etape === 'panne' ? 2 : etape === 'photo' ? 3 : etape === 'numero' ? 4 : 1} demande={demande} />
+      <Etapes courante={etape === 'panne' ? 2 : etape === 'numero' ? 3 : 1} demande={demande} />
       <div className={styles.colonnes}>
         <Outlet context={contexte} />
-        <Recapitulatif demande={etape ? demande : undefined} />
+        <Recapitulatif demande={etape ? demande : undefined} apercu={etape ? apercu : undefined} />
       </div>
       {sortie.state === 'blocked' && (
         <Modale
@@ -101,7 +102,7 @@ export function Devis() {
             </>
           }
         >
-          Votre choix d’appareil, la panne indiquée et votre photo ne seront pas conservés si vous quittez maintenant.
+          Votre choix de service, la panne indiquée et votre photo ne seront pas conservés si vous quittez maintenant.
         </Modale>
       )}
     </div>

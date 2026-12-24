@@ -77,6 +77,7 @@ export const services: Service[] = [
     photo: reparationInformatique,
     meta: '01. 24h – 48h · Garantie 3 mois pièces & main-d’œuvre',
     titre: 'Réparation informatique',
+    devis: 'ordinateur',
     texte:
       'Diagnostic complet, remplacement écran, batterie, SSD, carte mère et désoxydation d’ordinateurs portables et de bureau.',
     prix: '15 000 FCFA',
@@ -85,6 +86,7 @@ export const services: Service[] = [
     photo: reparationTelephones,
     meta: '02. 2h – 24h · Garantie 3 mois',
     titre: 'Réparation de téléphones',
+    devis: 'telephone-tablette',
     texte:
       'Remplacement d’écran certifié, connecteur de charge, batterie et récupération de données mobiles.',
     prix: '10 000 FCFA',
@@ -93,6 +95,7 @@ export const services: Service[] = [
     photo: reseau,
     meta: '03. 1 – 2 jours · Garantie 6 mois',
     titre: 'Installation et configuration réseau',
+    devis: 'reseau-wifi',
     texte:
       'Câblage RJ45 structuré, Wi-Fi professionnel multi-étages, routeurs, VPN et brassage baie.',
     prix: '25 000 FCFA',
@@ -101,6 +104,7 @@ export const services: Service[] = [
     photo: maintenance,
     meta: '04. Sous 24h · Garantie 1 mois',
     titre: 'Maintenance informatique',
+    devis: 'maintenance-tpe',
     texte:
       'Nettoyage interne, optimisation système, sauvegarde sécurisée et protection antivirus PME.',
     prix: '12 000 FCFA',
@@ -110,6 +114,7 @@ export const services: Service[] = [
     cadrage: '50% 12%',
     meta: '05. 1 jour · Garantie 12 mois matériel & pose',
     titre: 'Caméras de surveillance',
+    devis: 'camera',
     texte:
       'Pose de caméras IP HD vision nocturne, enregistreur NVR et accès sécurisé sur téléphone.',
     prix: '35 000 FCFA',
@@ -118,6 +123,7 @@ export const services: Service[] = [
     photo: domotique,
     meta: '06. 1 – 3 jours · Garantie 12 mois',
     titre: 'Domotique et sécurité numérique',
+    devis: 'domotique-onduleur',
     texte:
       'Contrôle d’accès biométrique, alarmes connectées, onduleurs et sécurisation des accès réseau.',
     prix: '30 000 FCFA',
@@ -126,6 +132,7 @@ export const services: Service[] = [
     photo: maintenanceTpe,
     meta: '07. Sous 4h · Garantie Contrat continu',
     titre: 'Maintenance préventive TPE',
+    devis: 'maintenance-tpe',
     texte:
       'Visites planifiées mensuelles, contrôle matériel et assistance prioritaire pour commerces et PME.',
     prix: '45 000 FCFA',
@@ -156,3 +163,17 @@ export const temoignages = [
     role: 'Particulier (Parcelles Assainies)',
   },
 ]
+
+/** Service de la demande de devis pour un nom de service publié depuis l'administration. */
+export function devisDe(nom: string) {
+  const connu = services.find((s) => s.titre === nom)?.devis
+  if (connu) return connu
+  const n = nom.toLowerCase()
+  if (/t[ée]l[ée]phone|tablette|mobile/.test(n)) return 'telephone-tablette'
+  if (/tpe|maintenance/.test(n)) return 'maintenance-tpe'
+  if (/cam[ée]ra|surveillance/.test(n)) return 'camera'
+  if (/r[ée]seau|wi-?fi/.test(n)) return 'reseau-wifi'
+  if (/domotique|onduleur|alarme|s[ée]curit/.test(n)) return 'domotique-onduleur'
+  if (/informatique|ordinateur/.test(n)) return 'ordinateur'
+  return undefined
+}

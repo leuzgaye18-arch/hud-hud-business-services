@@ -18,7 +18,7 @@ import { contact } from '../../mise-en-page/contact'
 import { useDevis } from './Devis'
 import { Etapes } from './Etapes'
 import { lienDemande } from './messageWhatsapp'
-import { libellesDiagnostic } from './pannes'
+import { appareilDe, libelles, SANS_PANNE, serviceDe } from './services'
 
 const suite = [
   {
@@ -44,9 +44,10 @@ const suite = [
  * Le QR et « Suivre mon dossier » reviendront avec la page de suivi.
  */
 export function Confirmation() {
-  const { demande } = useDevis()
-  const appareil = demande.appareil!
-  const diagnostic = libellesDiagnostic(appareil.id, demande.modele, demande.pannes, demande.autrePanne)
+  const { demande, apercu } = useDevis()
+  const appareil = appareilDe(demande)!
+  const service = serviceDe(demande.service)!
+  const diagnostic = libelles(demande)
   const lienWhatsapp = demande.code
     ? `${contact.whatsappLien}?text=${encodeURIComponent(
         `Bonjour, je souhaite recevoir mon code de suivi ${demande.code}.`,
@@ -64,7 +65,7 @@ export function Confirmation() {
         </p>
       </header>
 
-      <Etapes courante={5} demande={demande} />
+      <Etapes courante={4} demande={demande} />
 
       <div className={styles.grille}>
         <section className={styles.carte}>
@@ -80,7 +81,7 @@ export function Confirmation() {
           <p className={styles.intro}>
             {demande.code
               ? 'Notre équipe analyse votre demande et vous contacte sur WhatsApp ou par appel pour confirmer le créneau d’intervention.'
-              : 'Dans WhatsApp, ajoutez la photo de votre appareil et appuyez sur Envoyer. Notre équipe vous répond ensuite pour confirmer le créneau d’intervention.'}
+              : 'Dans WhatsApp, ajoutez la photo de la panne et appuyez sur Envoyer. Notre équipe vous répond ensuite pour confirmer le créneau d’intervention.'}
           </p>
           {demande.code && (
             <div className={styles.code}>
@@ -117,10 +118,10 @@ export function Confirmation() {
         <aside className={styles.recapitulatif}>
           <h2>Récapitulatif de votre demande</h2>
           <div className={styles.appareil}>
-            <img src={appareil.photo} alt="" />
+            <img src={apercu ?? service.photo} alt={apercu ? 'Votre photo de la panne' : ''} />
             <div>
-              <strong>{diagnostic.modele ? `${appareil.nom} · ${diagnostic.modele}` : appareil.nom}</strong>
-              <p>{diagnostic.pannes.length ? diagnostic.pannes.join(' ; ') : appareil.service}</p>
+              <strong>{diagnostic.modele ? `${service.carte} · ${diagnostic.modele}` : service.carte}</strong>
+              <p>{diagnostic.pannes.length ? diagnostic.pannes.join(' ; ') : SANS_PANNE}</p>
             </div>
           </div>
           <dl>

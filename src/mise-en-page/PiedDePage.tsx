@@ -18,12 +18,12 @@ const colonnes = [
   {
     titre: 'Nos services',
     liens: [
-      ['Réparation informatique', '/client/devis'],
-      ['Réparation de téléphones', '/client/devis'],
-      ['Réseau et Wi-Fi', '/client/devis'],
-      ['Caméras de surveillance', '/client/devis'],
-      ['Domotique et sécurité', '/client/devis'],
-      ['Maintenance TPE', '/client/devis'],
+      ['Réparation informatique', '/client/devis?service=ordinateur'],
+      ['Réparation de téléphones', '/client/devis?service=telephone-tablette'],
+      ['Réseau et Wi-Fi', '/client/devis?service=reseau-wifi'],
+      ['Caméras de surveillance', '/client/devis?service=camera'],
+      ['Domotique et sécurité', '/client/devis?service=domotique-onduleur'],
+      ['Maintenance TPE', '/client/devis?service=maintenance-tpe'],
     ],
   },
   {

@@ -3,7 +3,7 @@ import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
-import { detailComplet } from './pages/devis/pannes'
+import { appareilDe, detailComplet } from './pages/devis/services'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const cle = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -41,7 +41,7 @@ export const clientAdmin = () => (administration ??= ouvrirAdministration())
 
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
 export async function envoyerDemande(demande: Demande) {
-  const { appareil, zone, numero, photo } = demande
+  const { zone, numero, photo } = demande
   const image = await reduire(photo!)
   const supabase = await clientEnvoi()
 
@@ -52,7 +52,7 @@ export async function envoyerDemande(demande: Demande) {
   if (depot.error) throw depot.error
 
   const { data, error } = await supabase.rpc('creer_demande', {
-    p_appareil: appareil!.id,
+    p_appareil: appareilDe(demande)!.id,
     p_zone: zone,
     p_telephone: numero,
     p_detail: detailComplet(demande),

@@ -120,6 +120,47 @@
   transform: translateY(-50%);
 }
 
+/* Ordinateur : portable ou de bureau. */
+.formats {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.formats p {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.formats > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.format {
+  composes: etat-choix from global;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-page);
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.format[aria-pressed='true'] {
+  border-color: var(--action-orange);
+  background: var(--fond-orange-doux);
+}
+
+.consigne {
+  margin-top: -4px;
+  color: var(--texte-secondaire);
+  font: 400 14px/20px var(--police-corps);
+}
+
 .pannes {
   display: grid;
   gap: 8px;

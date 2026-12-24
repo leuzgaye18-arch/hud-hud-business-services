@@ -1,0 +1,303 @@
+import {
+  Apple,
+  Building,
+  Cctv,
+  CreditCard,
+  House,
+  Laptop,
+  Lightbulb,
+  Monitor,
+  Printer,
+  ShieldCheck,
+  Smartphone,
+  Store,
+  Tablet,
+  Terminal,
+  Video,
+  Zap,
+  type LucideIcon,
+} from 'lucide-react'
+import camera from '../../assets/devis/camera.jpg'
+import domotique from '../../assets/devis/domotique.jpg'
+import ordinateurPortable from '../../assets/devis/ordinateur-portable.jpg'
+import reseau from '../../assets/devis/reseau.jpg'
+import telephone from '../../assets/devis/telephone.jpg'
+import maintenance from '../../assets/photos/maintenance-tpe.webp'
+import { appareils } from './appareils'
+
+/**
+ * Demande de devis en 3 étapes :
+ * 1. le service ;
+ * 2. sur une seule page, le modèle (et pour l'ordinateur le format), les problèmes (facultatifs), puis la photo (obligatoire) ;
+ * 3. la zone et le numéro.
+ * Chaque service n'affiche que ses propres modèles et problèmes.
+ */
+
+export type Modele = { id: string; nom: string; detail: string; icone: LucideIcon }
+export type Format = { id: string; nom: string; appareil: string }
+/** modeles / formats : le problème ne concerne que ceux-là (ex. Face ID pour l'iPhone). Absent : tous. */
+export type Panne = { id: string; nom: string; modeles?: string[]; formats?: string[] }
+
+export type ServiceDevis = {
+  id: string
+  carte: string
+  detail: string
+  photo: string
+  aPartirDe: string
+  /** Nom tel qu'il suit « la photo de votre… ». */
+  dansPhrase: string
+  /** Appareil enregistré côté serveur. Pour l'ordinateur, c'est le format qui le désigne. */
+  appareil?: string
+  questionModele: string
+  modeles: Modele[]
+  questionFormat?: string
+  formats?: Format[]
+  questionPanne: string
+  pannes: Panne[]
+}
+
+export const services: ServiceDevis[] = [
+  {
+    id: 'ordinateur',
+    carte: 'Ordinateur',
+    detail: 'MacBook, PC Windows ou Linux, portable ou de bureau',
+    photo: ordinateurPortable,
+    aPartirDe: '14 000',
+    dansPhrase: 'ordinateur',
+    questionModele: 'Quel est votre ordinateur ?',
+    modeles: [
+      { id: 'macbook', nom: 'MacBook / Mac', detail: 'MacBook Air, MacBook Pro, iMac', icone: Apple },
+      { id: 'windows', nom: 'Windows', detail: 'HP, Dell, Lenovo, Asus, Acer…', icone: Laptop },
+      { id: 'linux', nom: 'Linux', detail: 'Ubuntu, Debian, Mint…', icone: Terminal },
+    ],
+    questionFormat: 'Portable ou de bureau ?',
+    formats: [
+      { id: 'portable', nom: 'Portable', appareil: 'ordinateur-portable' },
+      { id: 'bureau', nom: 'De bureau', appareil: 'ordinateur-de-bureau' },
+    ],
+    questionPanne: 'Quel est le problème ?',
+    pannes: [
+      { id: 'ecran', nom: 'Écran cassé, noir ou avec des lignes' },
+      { id: 'allumage', nom: 'Ne s’allume plus' },
+      { id: 'batterie', nom: 'Batterie qui ne tient plus la charge', formats: ['portable'] },
+      { id: 'charge', nom: 'Ne charge plus (chargeur ou connecteur)', formats: ['portable'] },
+      { id: 'clavier', nom: 'Clavier ou pavé tactile', formats: ['portable'] },
+      { id: 'charnieres', nom: 'Charnières ou coque cassées', formats: ['portable'] },
+      { id: 'alimentation', nom: 'Alimentation ou coupures', formats: ['bureau'] },
+      { id: 'lent', nom: 'Lent, plante ou surchauffe' },
+      { id: 'systeme', nom: 'Virus ou système à réinstaller' },
+      { id: 'liquide', nom: 'Liquide renversé dessus' },
+      { id: 'evolution', nom: 'Passage au SSD ou ajout de mémoire' },
+      { id: 'ports', nom: 'Wi-Fi, son ou ports USB' },
+      { id: 'logiciels', nom: 'Installation de logiciels' },
+      { id: 'donnees', nom: 'Récupération de données' },
+    ],
+  },
+  {
+    id: 'telephone-tablette',
+    carte: 'Téléphone / Tablette',
+    detail: 'iPhone, Android ou tablette : écran, batterie, charge',
+    photo: telephone,
+    aPartirDe: '10 000',
+    dansPhrase: 'téléphone',
+    appareil: 'telephone-tablette',
+    questionModele: 'Quel est votre appareil ?',
+    modeles: [
+      { id: 'iphone', nom: 'iPhone', detail: 'Tous les modèles Apple', icone: Apple },
+      { id: 'android', nom: 'Android', detail: 'Samsung, Tecno, Infinix, Xiaomi…', icone: Smartphone },
+      { id: 'tablette', nom: 'Tablette', detail: 'iPad, Samsung Galaxy Tab…', icone: Tablet },
+    ],
+    questionPanne: 'Quel est le problème ?',
+    pannes: [
+      { id: 'ecran', nom: 'Écran cassé ou tactile qui ne répond plus' },
+      { id: 'batterie', nom: 'Batterie : se décharge vite ou gonflée' },
+      { id: 'dos', nom: 'Dos (vitre arrière) fissuré', modeles: ['iphone', 'android'] },
+      { id: 'charge', nom: 'Ne charge plus (connecteur de charge)' },
+      { id: 'allumage', nom: 'Ne s’allume plus' },
+      { id: 'eau', nom: 'Tombé dans l’eau (oxydation)' },
+      { id: 'camera', nom: 'Caméra floue ou qui ne fonctionne plus' },
+      { id: 'son', nom: 'Son, micro ou haut-parleur' },
+      { id: 'boutons', nom: 'Boutons (marche, volume)' },
+      { id: 'faceid', nom: 'Face ID ou Touch ID', modeles: ['iphone'] },
+      { id: 'empreinte', nom: 'Lecteur d’empreinte', modeles: ['android'] },
+      { id: 'reseau', nom: 'Réseau, Wi-Fi ou Bluetooth' },
+      { id: 'logiciel', nom: 'Lent, bloqué, mise à jour ou virus' },
+      { id: 'donnees', nom: 'Récupération de photos et données' },
+    ],
+  },
+  {
+    id: 'reseau-wifi',
+    carte: 'Réseau & Wi-Fi',
+    detail: 'Routeur, câblage RJ45, couverture Wi-Fi',
+    photo: reseau,
+    aPartirDe: '25 000',
+    dansPhrase: 'installation réseau',
+    appareil: 'reseau-wifi',
+    questionModele: 'Pour quel lieu ?',
+    modeles: [
+      { id: 'domicile', nom: 'Domicile', detail: 'Maison ou appartement', icone: House },
+      { id: 'bureau', nom: 'Bureau / PME', detail: 'Plusieurs postes et utilisateurs', icone: Building },
+      { id: 'commerce', nom: 'Commerce / hôtel', detail: 'Boutique, restaurant, Wi-Fi clients', icone: Store },
+    ],
+    questionPanne: 'Quel est votre besoin ?',
+    pannes: [
+      { id: 'internet', nom: 'Plus d’Internet' },
+      { id: 'faible', nom: 'Wi-Fi faible ou zones sans signal' },
+      { id: 'routeur', nom: 'Installer ou configurer un routeur' },
+      { id: 'repeteur', nom: 'Répéteurs ou Wi-Fi maillé' },
+      { id: 'cablage', nom: 'Câblage RJ45 et prises réseau' },
+      { id: 'partage', nom: 'Partage d’imprimante ou de fichiers' },
+      { id: 'invites', nom: 'Wi-Fi séparé pour les clients', modeles: ['bureau', 'commerce'] },
+      { id: 'securite', nom: 'Sécuriser le réseau (mots de passe)' },
+      { id: 'fibre', nom: 'Box fibre ou 4G de l’opérateur' },
+    ],
+  },
+  {
+    id: 'camera',
+    carte: 'Caméras de surveillance',
+    detail: 'Caméra IP, enregistreur, accès sur le téléphone',
+    photo: camera,
+    aPartirDe: '35 000',
+    dansPhrase: 'installation (ou du lieu à équiper)',
+    appareil: 'camera',
+    questionModele: 'Quel type d’installation ?',
+    modeles: [
+      { id: 'ip', nom: 'Caméras Wi-Fi / IP', detail: 'Vues sur le téléphone', icone: Video },
+      { id: 'kit', nom: 'Kit avec enregistreur', detail: 'DVR ou NVR, caméras filaires', icone: Cctv },
+      { id: 'nouvelle', nom: 'Pas encore équipé', detail: 'Nouvelle installation', icone: ShieldCheck },
+    ],
+    questionPanne: 'Quel est votre besoin ?',
+    pannes: [
+      { id: 'installation', nom: 'Installer des caméras', modeles: ['nouvelle'] },
+      { id: 'conseil', nom: 'Conseil : combien de caméras et où', modeles: ['nouvelle'] },
+      { id: 'image', nom: 'Une caméra ne s’affiche plus', modeles: ['ip', 'kit'] },
+      { id: 'mobile', nom: 'Plus d’accès sur le téléphone', modeles: ['ip', 'kit'] },
+      { id: 'enregistrement', nom: 'N’enregistre plus ou disque plein', modeles: ['ip', 'kit'] },
+      { id: 'nuit', nom: 'Image floue ou vision de nuit', modeles: ['ip', 'kit'] },
+      { id: 'ajout', nom: 'Ajouter des caméras', modeles: ['ip', 'kit'] },
+      { id: 'deplacement', nom: 'Déplacer des caméras', modeles: ['ip', 'kit'] },
+      { id: 'motdepasse', nom: 'Mot de passe oublié', modeles: ['ip', 'kit'] },
+    ],
+  },
+  {
+    id: 'domotique-onduleur',
+    carte: 'Domotique & sécurité',
+    detail: 'Onduleur, alarme, contrôle d’accès, maison connectée',
+    photo: domotique,
+    aPartirDe: '30 000',
+    dansPhrase: 'équipement',
+    appareil: 'domotique-onduleur',
+    questionModele: 'Quel équipement ?',
+    modeles: [
+      { id: 'onduleur', nom: 'Onduleur', detail: 'Protection contre les coupures', icone: Zap },
+      { id: 'alarme', nom: 'Alarme / contrôle d’accès', detail: 'Alarme, badge, digicode', icone: ShieldCheck },
+      { id: 'maison', nom: 'Maison connectée', detail: 'Prises, ampoules, interphone', icone: Lightbulb },
+    ],
+    questionPanne: 'Quel est votre besoin ?',
+    pannes: [
+      { id: 'onduleur-installation', nom: 'Installer un onduleur', modeles: ['onduleur'] },
+      { id: 'onduleur-bip', nom: 'Bipe ou ne tient plus (batteries)', modeles: ['onduleur'] },
+      { id: 'onduleur-allumage', nom: 'Ne s’allume plus', modeles: ['onduleur'] },
+      { id: 'alarme-installation', nom: 'Installer une alarme', modeles: ['alarme'] },
+      { id: 'alarme-declenche', nom: 'Se déclenche sans raison', modeles: ['alarme'] },
+      { id: 'alarme-active', nom: 'Ne s’active plus', modeles: ['alarme'] },
+      { id: 'acces', nom: 'Badge, digicode ou serrure électrique', modeles: ['alarme'] },
+      { id: 'prises', nom: 'Prises ou ampoules connectées', modeles: ['maison'] },
+      { id: 'interphone', nom: 'Interphone ou visiophone', modeles: ['maison'] },
+      { id: 'application', nom: 'Application ou programmation', modeles: ['maison', 'alarme'] },
+    ],
+  },
+  {
+    id: 'maintenance-tpe',
+    carte: 'Maintenance informatique & TPE',
+    detail: 'Terminal de paiement, parc d’ordinateurs, imprimantes et caisse',
+    photo: maintenance,
+    aPartirDe: '15 000',
+    dansPhrase: 'équipement',
+    appareil: 'maintenance-tpe',
+    questionModele: 'Quel équipement ?',
+    modeles: [
+      { id: 'tpe', nom: 'Terminal de paiement', detail: 'TPE fixe ou mobile', icone: CreditCard },
+      { id: 'parc', nom: 'Parc d’ordinateurs', detail: 'Postes de bureau, serveur', icone: Monitor },
+      { id: 'caisse', nom: 'Imprimantes / caisse', detail: 'Imprimante, caisse, douchette', icone: Printer },
+    ],
+    questionPanne: 'Quel est votre besoin ?',
+    pannes: [
+      { id: 'tpe-bloque', nom: 'Terminal bloqué ou en erreur', modeles: ['tpe'] },
+      { id: 'tpe-connexion', nom: 'Ne se connecte plus (SIM, Wi-Fi, réseau)', modeles: ['tpe'] },
+      { id: 'tpe-ticket', nom: 'N’imprime plus les tickets', modeles: ['tpe'] },
+      { id: 'tpe-batterie', nom: 'Batterie ou chargeur', modeles: ['tpe'] },
+      { id: 'preventive', nom: 'Visite préventive', modeles: ['parc', 'tpe'] },
+      { id: 'postes', nom: 'Installation de nouveaux postes', modeles: ['parc'] },
+      { id: 'mises-a-jour', nom: 'Mises à jour et antivirus', modeles: ['parc'] },
+      { id: 'sauvegarde', nom: 'Sauvegarde des données', modeles: ['parc'] },
+      { id: 'imprimante', nom: 'Imprimante en panne ou bourrage', modeles: ['caisse'] },
+      { id: 'logiciel-caisse', nom: 'Logiciel de caisse', modeles: ['caisse'] },
+      { id: 'peripheriques', nom: 'Tiroir-caisse ou douchette', modeles: ['caisse'] },
+      { id: 'contrat', nom: 'Contrat d’entretien' },
+    ],
+  },
+]
+
+/** Ce que l'étape 2 et l'envoi lisent de la demande. */
+type Choix = {
+  service?: string
+  modele?: string
+  format?: string
+  pannes: string[]
+  autrePanne: string
+  photo?: File
+  detail: string
+}
+
+export const serviceDe = (id?: string) => services.find((s) => s.id === id)
+
+/** Appareil enregistré côté serveur, une fois le format connu pour l'ordinateur. */
+export function appareilDe(d: Pick<Choix, 'service' | 'format'>) {
+  const s = serviceDe(d.service)
+  const id = s?.formats ? s.formats.find((f) => f.id === d.format)?.appareil : s?.appareil
+  return appareils.find((a) => a.id === id)
+}
+
+export const pannesPour = (service: string | undefined, modele: string | undefined, format: string | undefined) =>
+  serviceDe(service)?.pannes.filter(
+    (p) =>
+      (!p.modeles || (modele !== undefined && p.modeles.includes(modele))) &&
+      (!p.formats || (format !== undefined && p.formats.includes(format))),
+  ) ?? []
+
+/** Modèle choisi, et le format quand le service en demande un. */
+export const modeleComplet = (d: Choix) => {
+  const s = serviceDe(d.service)
+  return Boolean(s && d.modele && (!s.formats || d.format))
+}
+
+/** Étape 2 terminée : modèle (et format) choisis, photo ajoutée. Les problèmes restent facultatifs. */
+export const etape2Complete = (d: Choix) => modeleComplet(d) && Boolean(d.photo)
+
+/** Libellés lisibles pour le récapitulatif, le message WhatsApp et la demande. */
+export function libelles(d: Choix) {
+  const s = serviceDe(d.service)
+  const nomModele = s?.modeles.find((m) => m.id === d.modele)?.nom
+  const nomFormat = s?.formats?.find((f) => f.id === d.format)?.nom
+  const modele = nomModele && nomFormat ? `${nomModele} · ${nomFormat.toLowerCase()}` : nomModele
+  const pannes = d.pannes.map((id) => s?.pannes.find((p) => p.id === id)?.nom).filter((n): n is string => Boolean(n))
+  if (d.autrePanne.trim()) pannes.push(`Autre : ${d.autrePanne.trim()}`)
+  return { service: s?.carte, modele, pannes }
+}
+
+export const SANS_PANNE = 'Problème à préciser par le technicien'
+
+/**
+ * Texte envoyé avec la demande (colonne detail, 1 000 caractères au plus) :
+ * modèle et problèmes en tête, puis la précision libre du client.
+ */
+export function detailComplet(d: Choix) {
+  const { modele, pannes } = libelles(d)
+  const lignes = [
+    ...(modele ? [`Modèle : ${modele}`] : []),
+    `Panne : ${pannes.length ? pannes.join(' ; ') : SANS_PANNE}`,
+    ...(d.detail.trim() ? [d.detail.trim()] : []),
+  ]
+  return lignes.join('\n').slice(0, 1000)
+}

@@ -5,7 +5,6 @@ import fleche from '../../assets/icones/fleche-marine-16.svg'
 import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
-import { ChoixImage } from './ChoixImage'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
 import { lienDemande } from './messageWhatsapp'
@@ -16,23 +15,14 @@ const AUTRE_ZONE = 'Autre quartier'
 /** Figma : « Client Devis Numéro … » (1325:169404) et son erreur (1325:194591). */
 export function EtapeNumero() {
   useSite()
-  const { demande, apercu, modifier } = useDevis()
+  const { demande, modifier } = useDevis()
   const naviguer = useNavigate()
   const [saisie, setSaisie] = useState(demande.numero ?? '')
   const [erreur, setErreur] = useState('')
   const [erreurZone, setErreurZone] = useState(false)
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [echec, setEchec] = useState('')
-  const [imageRefusee, setImageRefusee] = useState(false)
   const [detailOuvert, setDetailOuvert] = useState(demande.detail !== '')
-
-  const choix = {
-    onImage: (photo: File) => {
-      setImageRefusee(false)
-      modifier({ photo })
-    },
-    onRefus: () => setImageRefusee(true),
-  }
 
   async function envoyer(e: FormEvent) {
     e.preventDefault()
@@ -69,32 +59,10 @@ export function EtapeNumero() {
 
   return (
     <form className={styles.champ} onSubmit={envoyer} noValidate>
-      <p className={styles.numero}>Champ 4 sur 4</p>
-      <Link to="/client/devis/photo" className={styles.retour}>
-        ← Changer la photo
+      <p className={styles.numero}>Étape 3 sur 3</p>
+      <Link to="/client/devis/panne" className={styles.retour}>
+        ← Changer la panne ou la photo
       </Link>
-
-      <div className={styles.fichier}>
-        <img src={apercu} alt="Votre photo" />
-        <div>
-          <strong>Photo validée</strong>
-          {imageRefusee ? (
-            <p role="alert" className={styles.erreur}>
-              Ce fichier n’est pas une image. Choisissez une photo JPG ou PNG.
-            </p>
-          ) : (
-            <p>Image de la panne reçue. Vous pouvez la remplacer.</p>
-          )}
-          <div className={styles.actionsFichier}>
-            <ChoixImage appareilPhoto className={styles.secondaire} {...choix}>
-              Remplacer l’image
-            </ChoixImage>
-            <ChoixImage className={styles.secondaire} {...choix}>
-              Choisir une autre photo
-            </ChoixImage>
-          </div>
-        </div>
-      </div>
 
       <h2>Indiquez votre zone et votre numéro pour envoyer la demande</h2>
       <p>

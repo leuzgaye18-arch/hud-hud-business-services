@@ -1,46 +1,53 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import volume from '../../assets/icones/volume.svg'
-import { appareils, type Appareil } from './appareils'
 import { useDevis } from './Devis'
 import styles from './EtapeAppareil.module.css'
 import { LecteurAudio } from './LecteurAudio'
+import { serviceDe, services, type ServiceDevis } from './services'
 
-/** Figma : « Client Devis Appareil » (1325:169348). */
+/**
+ * Étape 1 : le service. Figma : « Client Devis Appareil » (1325:169348).
+ * Depuis l'accueil, /client/devis?service=… choisit directement le service et ouvre l'étape 2.
+ */
 export function EtapeAppareil() {
   const { demande, modifier } = useDevis()
   const naviguer = useNavigate()
-  const [ecoute, setEcoute] = useState<Appareil>()
+  const [parametres] = useSearchParams()
+  const [ecoute, setEcoute] = useState<ServiceDevis>()
+
+  function choisir(id: string) {
+    // Autre service : le modèle, les problèmes et la photo choisis avant ne valent plus.
+    if (demande.service !== id)
+      modifier({ service: id, modele: undefined, format: undefined, pannes: [], autrePanne: '', photo: undefined })
+    naviguer('/client/devis/panne')
+  }
+
+  const direct = serviceDe(parametres.get('service') ?? undefined)
+  useEffect(() => {
+    if (direct) choisir(direct.id)
+  }, [direct])
 
   return (
     <section className={styles.champ}>
-      <p className={styles.numero}>Champ 1 sur 4</p>
-      <h2>Quel appareil souhaitez-vous faire réparer ou installer ?</h2>
+      <p className={styles.numero}>Étape 1 sur 3</p>
+      <h2>De quel service avez-vous besoin ?</h2>
       <ul className={styles.cartes}>
-        {appareils.map((appareil) => (
-          <li key={appareil.id}>
-            <button
-              type="button"
-              className={styles.carte}
-              onClick={() => {
-                // Autre appareil : le modèle et les pannes choisis avant ne valent plus.
-                if (demande.appareil?.id === appareil.id) modifier({ appareil })
-                else modifier({ appareil, modele: undefined, pannes: [], autrePanne: '' })
-                naviguer('/client/devis/panne')
-              }}
-            >
-              <img src={appareil.photo} alt="" />
+        {services.map((service) => (
+          <li key={service.id}>
+            <button type="button" className={styles.carte} onClick={() => choisir(service.id)}>
+              <img src={service.photo} alt="" />
               <span className={styles.infos}>
-                <span className={styles.nom}>{appareil.carte}</span>
-                <span>{appareil.detail}</span>
-                <span className={styles.prix}>Dès {appareil.aPartirDe} FCFA</span>
+                <span className={styles.nom}>{service.carte}</span>
+                <span>{service.detail}</span>
+                <span className={styles.prix}>Dès {service.aPartirDe} FCFA</span>
               </span>
             </button>
             <button
               type="button"
               className={styles.ecouter}
-              aria-label={`Écouter : ${appareil.carte}`}
-              onClick={() => setEcoute(appareil)}
+              aria-label={`Écouter : ${service.carte}`}
+              onClick={() => setEcoute(service)}
             >
               <img src={volume} alt="" />
             </button>

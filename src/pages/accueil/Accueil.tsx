@@ -5,7 +5,7 @@ import styles from './Accueil.module.css'
 import { Banniere } from './Banniere'
 import { CarteReseau } from './CarteReseau'
 import { CarteService } from './CarteService'
-import { cadrageDe, engagements, photoDe, services, temoignages } from './contenu'
+import { cadrageDe, devisDe, engagements, photoDe, services, temoignages } from './contenu'
 
 /** Figma : « Hud Hud Accueil Espace Client » (1325:169234) et « 01 · Accueil » (1325:196329). */
 export function Accueil() {
@@ -18,6 +18,7 @@ export function Accueil() {
         titre: s.nom,
         texte: s.description,
         prix: fcfa(s.tarif),
+        devis: devisDe(s.nom),
       }))
     : services
   return (

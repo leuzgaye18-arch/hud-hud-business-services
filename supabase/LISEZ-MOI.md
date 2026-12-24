@@ -110,3 +110,9 @@ dans le détail de la mission (**Supervision dossiers** > **Voir le détail**). 
 12 photos au plus par mission ; ajout et retrait possibles tant que la mission n'est pas terminée.
 
 1. Exécuter `migrations/0015_photos_interventions.sql` dans **SQL Editor**.
+
+## 0017 : service « Maintenance informatique & TPE »
+
+Ajoute l'appareil `maintenance-tpe` (fourchette 15 000 – 45 000 FCFA) à la table `appareils`, pour le nouveau
+service de la demande de devis. Sans cette migration, une demande envoyée pour ce service est refusée.
+À exécuter une seule fois ; la relancer ne change rien.

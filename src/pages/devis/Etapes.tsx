@@ -2,36 +2,32 @@ import { Link } from 'react-router-dom'
 import coche from '../../assets/icones/coche.svg'
 import type { Demande } from './Devis'
 import styles from './Etapes.module.css'
-import { libellesDiagnostic } from './pannes'
+import { libelles } from './services'
 
-type Props = { courante: 1 | 2 | 3 | 4 | 5; demande: Demande }
+type Props = { courante: 1 | 2 | 3 | 4; demande: Demande }
 
-/** Les 4 étapes ; courante = 5 quand la demande est envoyée, ou prête à partir sur WhatsApp. */
+/** Les 3 étapes ; courante = 4 quand la demande est envoyée, ou prête à partir sur WhatsApp. */
 export function Etapes({ courante, demande }: Props) {
-  const terminee = courante === 5
-  const { modele, pannes } = libellesDiagnostic(demande.appareil?.id, demande.modele, demande.pannes, demande.autrePanne)
+  const terminee = courante === 4
+  const { service, modele, pannes } = libelles(demande)
+  const photo = terminee ? (demande.code ? 'photo envoyée' : 'photo à joindre') : 'photo ajoutée'
   const etapes = [
     {
-      titre: 'Type d’appareil',
-      texte: courante > 1 ? demande.appareil?.nom : 'Cliquez sur votre appareil',
+      titre: 'Votre service',
+      texte: courante > 1 ? service : 'Cliquez sur le service',
       vers: '/client/devis',
     },
     {
-      titre: 'Modèle et panne',
+      titre: 'Appareil, panne et photo',
       texte:
         courante > 2 && modele
-          ? `${modele}${pannes.length > 1 ? ` · ${pannes.length} pannes` : pannes[0] ? ` · ${pannes[0]}` : ''}`
-          : 'Choisissez le modèle',
+          ? `${modele}${pannes.length ? ` · ${pannes.length} problème${pannes.length > 1 ? 's' : ''}` : ''} · ${photo}`
+          : 'Modèle, problème, photo',
       vers: '/client/devis/panne',
     },
     {
-      titre: 'Photo de l’appareil',
-      texte: terminee ? (demande.code ? 'Image envoyée' : 'À joindre dans WhatsApp') : courante > 3 ? 'Photo validée' : 'Prendre ou importer',
-      vers: '/client/devis/photo',
-    },
-    {
-      titre: 'Votre numéro',
-      texte: terminee ? demande.numero : 'Pour préparer l’envoi',
+      titre: 'Zone et numéro',
+      texte: terminee ? `${demande.zone} · ${demande.numero}` : 'Pour envoyer la demande',
       vers: '',
     },
   ]
