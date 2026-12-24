@@ -1,34 +1,56 @@
-import { Eye, EyeOff, Pencil, Plus, X } from 'lucide-react'
+import { Eye, EyeOff, Package, PackagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { Carte, Case, Champ, Encart, Liste, Zone } from '../../components/ui'
-import { enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, type MaterielAdmin } from '../../donnees/administration'
+import { useNotifier } from '../../components/Notifications'
+import { Badge, Carte, Case, Champ, Encart, EtatVide, Liste, Modale, Zone } from '../../components/ui'
+import { enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, supprimerMateriel, type MaterielAdmin } from '../../donnees/administration'
 import { fcfa } from '../../donnees/format'
 import { rubriques } from '../../donnees/rubriques'
-import listes from '../commande/listes.module.css'
 import { serveurActif, urlPhotoProduit } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
 
 const sousRubriques = rubriques.flatMap((r) => r.sousRubriques.map((s) => ({ id: s.id, libelle: `${r.nom} — ${s.nom}` })))
-const libelleSousRubrique = (id: string) => sousRubriques.find((s) => s.id === id)?.libelle ?? id
 
-/** Ajout et modification des matériels de la boutique, avec leurs photos (Supabase, migration 0007). */
+type Statut = 'tous' | 'visibles' | 'retires' | 'rupture'
+const statuts: Record<Statut, string> = {
+  tous: 'Tous les statuts',
+  visibles: 'Visibles sur la boutique',
+  retires: 'Retirés de la boutique',
+  rupture: 'En rupture de stock',
+}
+
+/** Minuscules sans accents : « electromenager » trouve « Électroménager ». */
+const simplifier = (texte: string) =>
+  texte
+    .toLowerCase()
+    .replace(/œ/g, 'oe')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+
+/** Matériels de la boutique, en cartes rangées par catégorie et sous-catégorie (Supabase, migrations 0007 et 0016). */
 export function Materiels() {
   const agir = useAction()
+  const notifier = useNotifier()
   const [materiels, setMateriels] = useState<MaterielAdmin[]>([])
   const [chargement, setChargement] = useState(serveurActif)
-  const [enEdition, setEnEdition] = useState<MaterielAdmin>()
-  const [photos, setPhotos] = useState<string[]>([])
-  const [envoi, setEnvoi] = useState(false)
-  const [erreur, setErreur] = useState('')
+  const [lecture, setLecture] = useState('')
+  // Fenêtre du formulaire : fermée, nouveau matériel, ou matériel à modifier.
+  const [formulaire, setFormulaire] = useState<'ferme' | 'nouveau' | MaterielAdmin>('ferme')
+  const [aSupprimer, setASupprimer] = useState<MaterielAdmin>()
+  const [suppression, setSuppression] = useState(false)
+  const [recherche, setRecherche] = useState('')
+  const [rubrique, setRubrique] = useState('')
+  const [sousRubrique, setSousRubrique] = useState('')
+  const [statut, setStatut] = useState<Statut>('tous')
 
   async function recharger() {
     try {
       setMateriels(await lireMateriels())
+      setLecture('')
     } catch {
-      setErreur('Les matériels n’ont pas pu être relus. Réessayez dans un instant.')
+      setLecture('Les matériels n’ont pas pu être relus. Réessayez dans un instant.')
     } finally {
       setChargement(false)
     }
@@ -38,12 +60,295 @@ export function Materiels() {
     if (serveurActif) void recharger()
   }, [])
 
-  function modifier(m: MaterielAdmin) {
-    setEnEdition(m)
-    setPhotos(m.photos)
-    setErreur('')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  async function basculer(m: MaterielAdmin) {
+    const fait = await agir(
+      async () => void (await enregistrerMateriel(m.id, { ...m, actif: !m.actif })),
+      m.actif ? 'Matériel retiré de la boutique' : 'Matériel remis en vente',
+      m.nom,
+    )
+    if (fait) await recharger()
   }
+
+  async function supprimer(m: MaterielAdmin) {
+    setSuppression(true)
+    const probleme = await supprimerMateriel(m.id)
+    setSuppression(false)
+    setASupprimer(undefined)
+    if (probleme) return notifier('Suppression refusée', probleme, 'erreur')
+    notifier('Matériel supprimé', m.nom)
+    await recharger()
+  }
+
+  if (!serveurActif)
+    return (
+      <PageConsole>
+        <EnTeteAdmin>Boutique matériels</EnTeteAdmin>
+        <p>Supabase n’est pas branché : les matériels ne peuvent pas être gérés depuis ici.</p>
+      </PageConsole>
+    )
+
+  const mots = simplifier(recherche).split(/\s+/).filter(Boolean)
+  const choixRubrique = rubriques.find((r) => r.id === rubrique)
+  const filtres = mots.length > 0 || Boolean(rubrique) || Boolean(sousRubrique) || statut !== 'tous'
+  const trouves = materiels.filter((m) => {
+    if (sousRubrique && m.sousRubrique !== sousRubrique) return false
+    if (choixRubrique && !choixRubrique.sousRubriques.some((s) => s.id === m.sousRubrique)) return false
+    if (statut === 'visibles' && !m.actif) return false
+    if (statut === 'retires' && m.actif) return false
+    if (statut === 'rupture' && m.stock > 0) return false
+    const fiche = simplifier([m.nom, m.nomCourt, m.detail, m.etat, m.qualite, m.id].join(' '))
+    return mots.every((mot) => fiche.includes(mot))
+  })
+
+  // Rangement : catégorie, puis sous-catégorie, dans l'ordre de la boutique. Les autres à la fin.
+  const groupes = [
+    ...rubriques.map((r) => ({
+      id: r.id,
+      nom: r.nom,
+      sous: r.sousRubriques
+        .map((s) => ({ id: s.id, nom: s.nom, materiels: trouves.filter((m) => m.sousRubrique === s.id) }))
+        .filter((s) => s.materiels.length),
+    })),
+    {
+      id: 'autres',
+      nom: 'Sans catégorie',
+      sous: [
+        {
+          id: 'autres',
+          nom: 'À ranger',
+          materiels: trouves.filter((m) => !sousRubriques.some((s) => s.id === m.sousRubrique)),
+        },
+      ].filter((s) => s.materiels.length),
+    },
+  ].filter((g) => g.sous.length)
+
+  const reinitialiser = () => {
+    setRecherche('')
+    setRubrique('')
+    setSousRubrique('')
+    setStatut('tous')
+  }
+
+  return (
+    <PageConsole>
+      <EnTeteAdmin>Boutique matériels</EnTeteAdmin>
+      <div className={styles.entre}>
+        <p className={styles.moyen}>
+          {chargement
+            ? 'Chargement des matériels…'
+            : filtres
+              ? `${trouves.length} matériel${trouves.length > 1 ? 's' : ''} sur ${materiels.length}`
+              : `${materiels.length} matériel${materiels.length > 1 ? 's' : ''} · ${materiels.filter((m) => m.actif).length} visibles`}
+        </p>
+        <Bouton onClick={() => setFormulaire('nouveau')}>
+          <Plus size={16} aria-hidden="true" />
+          Ajouter un matériel
+        </Bouton>
+      </div>
+
+      <div className={styles.filtresBoutique} role="search">
+        <Champ
+          label="Rechercher un matériel"
+          masquerLabel
+          type="search"
+          icone={Search}
+          autoComplete="off"
+          placeholder="Rechercher par nom, marque, état…"
+          value={recherche}
+          onChange={(e) => setRecherche(e.target.value)}
+        />
+        <Liste
+          label="Catégorie"
+          masquerLabel
+          value={rubrique}
+          onChange={(e) => {
+            setRubrique(e.target.value)
+            setSousRubrique('')
+          }}
+        >
+          <option value="">Toutes les catégories</option>
+          {rubriques.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.nom}
+            </option>
+          ))}
+        </Liste>
+        <Liste label="Sous-catégorie" masquerLabel value={sousRubrique} onChange={(e) => setSousRubrique(e.target.value)}>
+          <option value="">Toutes les sous-catégories</option>
+          {(choixRubrique ? [choixRubrique] : rubriques).flatMap((r) =>
+            r.sousRubriques.map((s) => (
+              <option key={s.id} value={s.id}>
+                {choixRubrique ? s.nom : `${r.nom} — ${s.nom}`}
+              </option>
+            )),
+          )}
+        </Liste>
+        <Liste label="Statut" masquerLabel value={statut} onChange={(e) => setStatut(e.target.value as Statut)}>
+          {Object.entries(statuts).map(([v, nom]) => (
+            <option key={v} value={v}>
+              {nom}
+            </option>
+          ))}
+        </Liste>
+        {filtres && (
+          <Bouton variante="contour" onClick={reinitialiser}>
+            <X size={16} aria-hidden="true" />
+            Effacer les filtres
+          </Bouton>
+        )}
+      </div>
+
+      {lecture && (
+        <Encart ton="erreur" rond={false} role="alert">
+          {lecture}
+        </Encart>
+      )}
+
+      {!chargement && !groupes.length && (
+        <EtatVide icone={Package} titre={filtres ? 'Aucun résultat' : 'Aucun matériel'}>
+          {filtres
+            ? 'Aucun matériel ne correspond à ces filtres. Modifiez la recherche ou effacez les filtres.'
+            : 'Ajoutez votre premier matériel avec le bouton « Ajouter un matériel ».'}
+        </EtatVide>
+      )}
+
+      {groupes.map((g) => (
+        <details key={g.id} className={styles.categorie} open>
+          <summary>
+            <h2 className={styles.h3}>{g.nom}</h2>
+            <span className={styles.petit}>
+              {g.sous.reduce((n, s) => n + s.materiels.length, 0)} matériel
+              {g.sous.reduce((n, s) => n + s.materiels.length, 0) > 1 ? 's' : ''}
+            </span>
+          </summary>
+          {g.sous.map((s) => (
+            <section key={s.id} className={styles.colonne} aria-label={s.nom}>
+              <h3 className={styles.fort}>
+                {s.nom} <span className={styles.petit}>({s.materiels.length})</span>
+              </h3>
+              <div className={styles.grilleMateriels}>
+                {s.materiels.map((m) => (
+                  <CarteMateriel
+                    key={m.id}
+                    m={m}
+                    onModifier={() => setFormulaire(m)}
+                    onBasculer={() => void basculer(m)}
+                    onSupprimer={() => setASupprimer(m)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </details>
+      ))}
+
+      {formulaire !== 'ferme' && (
+        <FormulaireMateriel
+          key={formulaire === 'nouveau' ? 'nouveau' : formulaire.id}
+          enEdition={formulaire === 'nouveau' ? undefined : formulaire}
+          onFermer={() => setFormulaire('ferme')}
+          onEnregistre={async () => {
+            setFormulaire('ferme')
+            await recharger()
+          }}
+        />
+      )}
+
+      {aSupprimer && (
+        <Modale
+          icone={Trash2}
+          titre={`Supprimer « ${aSupprimer.nomCourt || aSupprimer.nom} » ?`}
+          onFermer={() => setASupprimer(undefined)}
+          actions={
+            <>
+              <Bouton variante="contour" onClick={() => setASupprimer(undefined)}>
+                Annuler
+              </Bouton>
+              <Bouton variante="marine" className={styles.danger} chargement={suppression} onClick={() => void supprimer(aSupprimer)}>
+                <Trash2 size={16} aria-hidden="true" />
+                Supprimer définitivement
+              </Bouton>
+            </>
+          }
+        >
+          <p>Le matériel disparaît de la boutique et de cette liste. Cette action ne peut pas être annulée.</p>
+          <p className={styles.petit}>
+            Pour le cacher seulement quelque temps (rupture, arrivage), utilisez plutôt « Retirer de la boutique ».
+          </p>
+        </Modale>
+      )}
+    </PageConsole>
+  )
+}
+
+function CarteMateriel({
+  m,
+  onModifier,
+  onBasculer,
+  onSupprimer,
+}: {
+  m: MaterielAdmin
+  onModifier: () => void
+  onBasculer: () => void
+  onSupprimer: () => void
+}) {
+  return (
+    <article className={`${styles.carteMateriel} ${m.actif ? '' : styles.carteRetiree}`}>
+      <button type="button" className={styles.carteMaterielPhoto} onClick={onModifier} aria-label={`Modifier ${m.nom}`}>
+        {m.photos[0] ? <img src={urlPhotoProduit(m.photos[0])} alt="" loading="lazy" /> : <Package size={32} aria-hidden="true" />}
+      </button>
+      <div className={styles.carteMaterielCorps}>
+        <div className={styles.groupe}>
+          <Badge ton={m.actif ? 'succes' : 'neutre'}>{m.actif ? 'Visible' : 'Retiré'}</Badge>
+          <Badge ton={m.etat === 'Neuf' ? 'info' : 'attente'}>{m.etat}</Badge>
+          {m.stock === 0 && <Badge ton="erreur">Rupture</Badge>}
+        </div>
+        <p className={styles.fort}>{m.nom}</p>
+        <p className={styles.orange}>
+          <b>{m.prix ? fcfa(m.prix) : 'Prix à venir'}</b>
+        </p>
+        <p className={styles.petit}>
+          Stock : {m.stock} · Garantie : {m.garantie}
+          {m.photos.length > 0 && ` · ${m.photos.length} photo${m.photos.length > 1 ? 's' : ''}`}
+        </p>
+      </div>
+      <div className={styles.carteMaterielActions}>
+        <Bouton variante="contour" taille="petit" onClick={onModifier}>
+          <Pencil size={14} aria-hidden="true" />
+          Modifier
+        </Bouton>
+        <span className={styles.icones}>
+          <button
+            type="button"
+            onClick={onBasculer}
+            aria-label={m.actif ? `Retirer ${m.nom} de la boutique` : `Remettre ${m.nom} en vente`}
+            title={m.actif ? 'Retirer de la boutique' : 'Remettre en vente'}
+          >
+            {m.actif ? <EyeOff size={16} /> : <Eye size={16} />}
+          </button>
+          <button type="button" onClick={onSupprimer} aria-label={`Supprimer ${m.nom}`} title="Supprimer">
+            <Trash2 size={16} />
+          </button>
+        </span>
+      </div>
+    </article>
+  )
+}
+
+/** Ajout ou modification d'un matériel, dans une fenêtre. */
+function FormulaireMateriel({
+  enEdition,
+  onFermer,
+  onEnregistre,
+}: {
+  enEdition?: MaterielAdmin
+  onFermer: () => void
+  onEnregistre: () => Promise<void>
+}) {
+  const agir = useAction()
+  const [photos, setPhotos] = useState<string[]>(enEdition?.photos ?? [])
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
 
   async function ajouterPhotos(fichiers: FileList | null) {
     if (!fichiers?.length) return
@@ -69,8 +374,7 @@ export function Materiels() {
 
   async function enregistrer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const form = e.currentTarget
-    const champs = new FormData(form)
+    const champs = new FormData(e.currentTarget)
     const lire = (nom: string) => String(champs.get(nom) ?? '').trim()
     const prixSaisi = lire('prix')
     const stockSaisi = lire('stock')
@@ -107,41 +411,13 @@ export function Materiels() {
       id ? 'Matériel modifié' : 'Matériel ajouté',
       materiel.nom,
     )
-    if (!fait) return
-    setEnEdition(undefined)
-    setPhotos([])
-    form.reset()
-    await recharger()
+    if (fait) await onEnregistre()
   }
-
-  async function basculer(m: MaterielAdmin) {
-    const fait = await agir(
-      async () => void (await enregistrerMateriel(m.id, { ...m, actif: !m.actif })),
-      m.actif ? 'Matériel retiré de la boutique' : 'Matériel remis en vente',
-      m.nom,
-    )
-    if (fait) await recharger()
-  }
-
-  if (!serveurActif)
-    return (
-      <PageConsole>
-        <EnTeteAdmin>Boutique matériels</EnTeteAdmin>
-        <p>Supabase n’est pas branché : les matériels ne peuvent pas être gérés depuis ici.</p>
-      </PageConsole>
-    )
 
   return (
-    <PageConsole>
-      <EnTeteAdmin>Boutique matériels</EnTeteAdmin>
-      <Carte grandTitre titre={enEdition ? `Modifier « ${enEdition.nom} »` : 'Ajouter un matériel'}>
-        <form
-          key={enEdition?.id ?? 'nouveau'}
-          className={styles.colonne}
-          onSubmit={enregistrer}
-          onChange={() => setErreur('')}
-          noValidate
-        >
+    <Modale large icone={enEdition ? Pencil : PackagePlus} titre={enEdition ? `Modifier « ${enEdition.nom} »` : 'Ajouter un matériel'} onFermer={onFermer}>
+      <Carte>
+        <form className={styles.colonne} onSubmit={enregistrer} onChange={() => setErreur('')} noValidate>
           <div className={styles.champs}>
             <Champ label="Nom complet *" name="nom" maxLength={120} defaultValue={enEdition?.nom} />
             <Champ label="Nom court (panier et commandes)" name="nomCourt" maxLength={80} defaultValue={enEdition?.nomCourt} />
@@ -210,66 +486,12 @@ export function Materiels() {
               {!enEdition && <Plus size={16} aria-hidden="true" />}
               {enEdition ? 'Enregistrer' : 'Ajouter le matériel'}
             </Bouton>
-            {enEdition && (
-              <Bouton
-                variante="contour"
-                onClick={() => {
-                  setEnEdition(undefined)
-                  setPhotos([])
-                }}
-              >
-                Annuler
-              </Bouton>
-            )}
+            <Bouton variante="contour" onClick={onFermer}>
+              Annuler
+            </Bouton>
           </div>
         </form>
       </Carte>
-      <Carte className={listes.carte}>
-        {chargement ? (
-          <p>Chargement des matériels…</p>
-        ) : (
-          <table className={listes.tableau}>
-            <thead>
-              <tr>
-                {['Matériel', 'Prix', 'Stock', 'Statut', 'Actions'].map((c) => (
-                  <th key={c}>{c}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {materiels.map((m) => (
-                <tr key={m.id}>
-                  <td className={styles.celluleLarge}>
-                    <div>
-                      <b>{m.nom}</b>
-                      <p className={styles.petit}>{libelleSousRubrique(m.sousRubrique)}</p>
-                    </div>
-                  </td>
-                  <td data-nom="Prix" className={styles.orange}>
-                    <b>{m.prix ? fcfa(m.prix) : 'À venir'}</b>
-                  </td>
-                  <td data-nom="Stock">{m.stock}</td>
-                  <td data-nom="Statut">{m.actif ? 'Visible' : 'Retiré'}</td>
-                  <td data-nom="Actions">
-                    <span className={styles.icones}>
-                      <button type="button" aria-label={`Modifier ${m.nom}`} onClick={() => modifier(m)}>
-                        <Pencil size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={m.actif ? `Retirer ${m.nom} de la boutique` : `Remettre ${m.nom} en vente`}
-                        onClick={() => void basculer(m)}
-                      >
-                        {m.actif ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </Carte>
-    </PageConsole>
+    </Modale>
   )
 }

@@ -32,6 +32,168 @@
   white-space: nowrap;
 }
 
+/* ---------- Boutique matériels (admin) : filtres, catégories, cartes ---------- */
+
+.filtresBoutique {
+  display: grid;
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .filtresBoutique {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filtresBoutique > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1104px) {
+  .filtresBoutique {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .filtresBoutique > :first-child {
+    grid-column: auto;
+  }
+}
+
+/* Une catégorie repliable ; ouverte par défaut. */
+.categorie {
+  display: grid;
+  gap: 16px;
+}
+
+.categorie[open] {
+  padding-bottom: 8px;
+}
+
+.categorie > summary {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--bordure-defaut);
+  list-style: none;
+  cursor: pointer;
+}
+
+.categorie > summary::-webkit-details-marker {
+  display: none;
+}
+
+.categorie > summary::before {
+  content: '▸';
+  color: var(--texte-orange);
+  transition: rotate 0.15s;
+}
+
+.categorie[open] > summary::before {
+  rotate: 90deg;
+}
+
+.categorie > summary:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 2px;
+}
+
+.carteMateriel {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+}
+
+.carteRetiree {
+  border-style: dashed;
+}
+
+.carteRetiree .carteMaterielPhoto {
+  opacity: 0.55;
+}
+
+.carteMaterielPhoto {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 150px;
+  padding: 0;
+  border: 0;
+  background: #ffffff;
+  color: var(--texte-secondaire);
+  cursor: pointer;
+}
+
+.carteMaterielPhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.carteMaterielPhoto:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: -2px;
+}
+
+.carteMaterielCorps {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 12px 14px 4px;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.carteMaterielActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 12px 14px;
+}
+
+/* Deux cartes par ligne sur téléphone, davantage sur grand écran. */
+.grilleMateriels {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .grilleMateriels {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 679px) {
+  .carteMaterielPhoto {
+    height: 110px;
+  }
+
+  .carteMaterielCorps {
+    padding: 10px 10px 2px;
+  }
+
+  .carteMaterielActions {
+    flex-wrap: wrap;
+    padding: 6px 8px 10px;
+  }
+
+  .carteMaterielActions > a,
+  .carteMaterielActions > button {
+    flex: 1 1 100%;
+  }
+
+  .carteMaterielActions .icones {
+    justify-content: space-around;
+    width: 100%;
+  }
+}
+
 /* Annuaire des prestataires : cartes sur toute la largeur ; la fiche s'ouvre en fenêtre. */
 .annuaire {
   display: grid;

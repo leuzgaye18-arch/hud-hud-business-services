@@ -539,6 +539,19 @@ export async function enregistrerMateriel(id: string | null, m: Omit<MaterielAdm
   return data as string
 }
 
+/**
+ * Supprime définitivement un matériel (migration 0016). Rend un message d'erreur, ou une chaîne vide.
+ * Un matériel déjà commandé reste en base pour l'historique : on le retire alors de la boutique.
+ */
+export async function supprimerMateriel(id: string) {
+  const { error } = await (await clientAdmin()).rpc('admin_supprimer_produit', { p_id: id })
+  if (!error) return ''
+  if (error.message === 'produit_commande')
+    return 'Ce matériel figure dans des commandes : il ne peut pas être supprimé. Retirez-le plutôt de la boutique, il ne sera plus visible.'
+  if (error.message === 'produit_introuvable') return 'Ce matériel a déjà été supprimé.'
+  return 'Suppression impossible pour le moment. Vérifiez votre connexion et réessayez.'
+}
+
 /** Dépose une photo de matériel et rend son nom dans le bucket. */
 export async function envoyerPhotoMateriel(fichier: File) {
   const extension = fichier.type === 'image/png' ? 'png' : fichier.type === 'image/webp' ? 'webp' : 'jpg'
