@@ -92,3 +92,12 @@ Chemin : nouvelle demande → déclencheur de la base (`migrations/0012_alertes_
    jamais signalée deux fois) ; l'alerte d'essai exige un administrateur connecté.
 5. Sur chaque téléphone de l'équipe : ouvrir l'administration (sur iPhone, depuis l'application installée
    sur l'écran d'accueil), **Tableau de bord** > « Activer les alertes », puis « Envoyer une alerte d'essai ».
+
+## Messagerie coordination ↔ prestataires
+
+Un fil de messages par prestataire validé, dans son espace (« 4. Messagerie Coordination ») et dans
+l'administration (**Prestataires** > fiche du prestataire). Le client final n'y a jamais accès.
+
+1. Exécuter `migrations/0014_messagerie_prestataires.sql` dans **SQL Editor**.
+2. C'est tout : les messages se relisent toutes les 15 secondes sur l'écran ouvert. Les messages non lus
+   apparaissent en pastille dans le menu et dans les alertes de l'administration.

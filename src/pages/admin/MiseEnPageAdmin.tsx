@@ -8,6 +8,7 @@ import { Console } from '../../components/Console'
 import styles from '../../components/espaces.module.css'
 import { EtatVide } from '../../components/ui'
 import { lireAlertes, quitter, useAdmin, verifierAcces } from '../../donnees/administration'
+import { useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
 import { useAlertes } from './commun'
 
@@ -27,6 +28,7 @@ export function MiseEnPageAdmin() {
   const { pathname } = useLocation()
   const { adminConnecte, acces, nomAdmin } = useAdmin()
   const { alertes, nonLues } = useAlertes()
+  const messagesNonLus = Object.values(useNonLusAdmin()).reduce((a, n) => a + n, 0)
   const publique = ['/admin/connexion', '/admin/verification'].includes(pathname)
 
   // Relit les demandes à l'ouverture, au retour sur l'onglet et chaque minute.
@@ -66,7 +68,8 @@ export function MiseEnPageAdmin() {
               marine: true,
               surtitre: 'Administration Centrale',
               titre: 'Hud Hud Administration',
-              liens,
+              // Pastille « Prestataires » : leurs messages pas encore lus.
+              liens: liens.map((l) => (l.vers === '/admin/prestataires' ? { ...l, compteur: messagesNonLus } : l)),
               alertes: (
                 <div className={styles.alertesMenu}>
                   <p>

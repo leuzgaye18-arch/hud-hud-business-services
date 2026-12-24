@@ -8,6 +8,7 @@ import { PageConsole } from '../../components/espaces'
 import { Encart } from '../../components/ui'
 import { ecrire, estActive } from '../../donnees/console'
 import { oublierMissions, rechargerMissions } from '../../donnees/espacePrestataire'
+import { useNonLusPrestataire } from '../../donnees/messagerie'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte } from '../../serveur'
 import { useMoi } from './moi'
@@ -20,6 +21,8 @@ export function MiseEnPagePrestataire() {
   const { prestataireConnecte, moi, missions, reel } = useMoi()
   const publique = publiques.some((p) => pathname.startsWith(p))
   const actif = Boolean(reel)
+  // Pastille « 4. Messagerie » : messages de la coordination pas encore lus.
+  const nonLus = useNonLusPrestataire(reel?.etat === 'pret' && !pathname.startsWith('/prestataire/messagerie'))
 
   // Vraies missions : relues à l'ouverture, à chaque écran et au retour sur l'application.
   useEffect(() => {
@@ -61,7 +64,13 @@ export function MiseEnPagePrestataire() {
                   compteur: missions.filter(estActive).length,
                 },
                 { vers: '/prestataire/disponibilites', icone: Calendar, nom: '3. Disponibilités', texte: 'Statut, horaires & zones' },
-                { vers: '/prestataire/messagerie', icone: MessageSquare, nom: '4. Messagerie Coordination', texte: 'Contacter l’administration' },
+                {
+                  vers: '/prestataire/messagerie',
+                  icone: MessageSquare,
+                  nom: '4. Messagerie Coordination',
+                  texte: 'Contacter l’administration',
+                  compteur: nonLus,
+                },
                 { vers: '/prestataire/historique', icone: History, nom: '5. Historique', texte: 'Missions clôturées & notes' },
                 { vers: '/prestataire/candidature', icone: UserPlus, nom: 'Nouvelle candidature', texte: 'Déposer un profil (5 étapes)' },
               ],

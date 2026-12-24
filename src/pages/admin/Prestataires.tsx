@@ -2,12 +2,13 @@ import { CircleCheck, CircleX, KeyRound, MessageSquare, Pause, Phone, RotateCcw,
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
-import { BadgeDispo, BadgePrestataire, PageConsole, Portrait, versDetail } from '../../components/espaces'
+import { BadgeDispo, BadgePrestataire, FilMessages, PageConsole, Portrait, versDetail, type Bulle } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Carte, Champ, EtatVide, Filtres, Modale } from '../../components/ui'
+import { Badge, Carte, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
 import { autoriserCompte, deciderPrestataire, lienWhatsappVers, useAdmin, type CompteGoogle } from '../../donnees/administration'
 import { envoyerMessage, experience, type Prestataire } from '../../donnees/console'
+import { heureMessage, useFilAdmin, useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
 
@@ -16,6 +17,7 @@ type Onglet = 'tous' | 'attente' | 'valide' | 'suspendu'
 /** Figma : « Admin Prestataires » (1325:171829), ses quatre onglets et ses états après décision. */
 export function Prestataires() {
   const { prestataires } = useAdmin()
+  const nonLus = useNonLusAdmin()
   const [params, setParams] = useSearchParams()
   const onglet = (['attente', 'valide', 'suspendu'].find((o) => o === params.get('liste')) ?? 'tous') as Onglet
   const de = (o: Onglet) => prestataires.filter((p) => o === 'tous' || p.statut === o)
@@ -64,13 +66,18 @@ export function Prestataires() {
                 <span>
                   {p.specialite} · {p.zone} · {experience(p)}
                 </span>
+                {Boolean(nonLus[p.id]) && (
+                  <Badge ton="orange">
+                    {nonLus[p.id]} message{nonLus[p.id] > 1 ? 's' : ''} non lu{nonLus[p.id] > 1 ? 's' : ''}
+                  </Badge>
+                )}
                 <BadgeDispo dispo={p.dispo} />
               </button>
             ))}
           </div>
           <div id="detail" className={styles.detail}>
             <Profil key={choisi.id} p={choisi} />
-            {!serveurActif && choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
+            {choisi.statut === 'valide' && <MessagerieDirecte key={`m${choisi.id}`} p={choisi} />}
           </div>
         </div>
       )}
@@ -280,19 +287,43 @@ function MissionsWhatsapp({ p, telephone }: { p: Prestataire; telephone: string 
   )
 }
 
+/** Démonstration : fil de console.ts. Serveur : vrai fil (migration 0014), relu toutes les 15 secondes. */
 function MessagerieDirecte({ p }: { p: Prestataire }) {
   const { messages } = useAdmin()
   const notifier = useNotifier()
   const [texte, setTexte] = useState('')
-  const fil = messages.filter((m) => m.prestataire === p.id)
+  const [code, setCode] = useState('')
+  const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const reel = useFilAdmin(p.id, serveurActif)
 
-  function envoyer(e: FormEvent) {
+  async function envoyer(e: FormEvent) {
     e.preventDefault()
     if (!texte.trim()) return
-    envoyerMessage({ prestataire: p.id, de: 'coordination', texte: texte.trim() })
+    if (serveurActif) {
+      setEnvoi(true)
+      const probleme = await reel.envoyer(texte.trim(), code.trim().toUpperCase())
+      setEnvoi(false)
+      if (probleme) return setErreur(probleme)
+    } else {
+      envoyerMessage({ prestataire: p.id, de: 'coordination', code: code.trim().toUpperCase() || undefined, texte: texte.trim() })
+      notifier('Message envoyé', 'Votre message a bien été transmis.')
+    }
     setTexte('')
-    notifier('Message envoyé', 'Votre message a bien été transmis.')
   }
+
+  const bulles: Bulle[] = serveurActif
+    ? reel.messages.map((m) => ({
+        cle: m.id,
+        moi: m.de === 'coordination',
+        qui: m.de === 'coordination' ? m.auteur || 'Coordination Hud Hud' : p.nom,
+        code: m.code,
+        quand: heureMessage(m.cree_le),
+        texte: m.texte,
+      }))
+    : messages
+        .filter((m) => m.prestataire === p.id)
+        .map((m, i) => ({ cle: i, moi: m.de === 'coordination', qui: m.de === 'coordination' ? 'Coordination Hud Hud' : p.nom, code: m.code, texte: m.texte }))
 
   return (
     <Carte>
@@ -300,30 +331,44 @@ function MessagerieDirecte({ p }: { p: Prestataire }) {
         <MessageSquare size={16} aria-hidden="true" />
         Messagerie directe avec {p.nom}
       </h2>
-      <div className={styles.fil} aria-live="polite">
-        {fil.length === 0 && <p>Aucun message pour le moment.</p>}
-        {fil.map((m, i) => (
-          <div key={i} className={`${styles.bulle} ${m.de === 'coordination' ? styles.moi : ''}`}>
-            <small>
-              {m.de === 'coordination' ? 'Coordination Hud Hud' : p.nom}
-              {m.code && ` · ${m.code}`}
-            </small>
-            {m.texte}
-          </div>
-        ))}
-      </div>
-      <form className={styles.envoi} onSubmit={envoyer}>
+      {serveurActif && reel.etat === 'erreur' && (
+        <Encart ton="erreur" rond={false}>
+          Messages indisponibles pour le moment. Vérifiez votre connexion.
+        </Encart>
+      )}
+      {serveurActif && reel.etat === 'chargement' ? (
+        <p className={styles.moyen}>Chargement des messages…</p>
+      ) : (
+        <FilMessages bulles={bulles} vide="Aucun message pour le moment." />
+      )}
+      <form className={styles.envoi} data-code="compact" onSubmit={envoyer} noValidate>
+        <Champ
+          label="Code mission (facultatif)"
+          masquerLabel
+          autoComplete="off"
+          placeholder="Code HH-2026-0040"
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value)
+            setErreur('')
+          }}
+        />
         <Champ
           label={`Instruction à ${p.nom}`}
           masquerLabel
           autoComplete="off"
+          maxLength={2000}
+          erreur={erreur}
           placeholder={`Envoyer une instruction à ${p.nom}...`}
           value={texte}
-          onChange={(e) => setTexte(e.target.value)}
+          onChange={(e) => {
+            setTexte(e.target.value)
+            setErreur('')
+          }}
         />
-        <Bouton type="submit" disabled={!texte.trim()}>
+        <Bouton type="submit" disabled={!texte.trim() || envoi}>
           <Send size={16} aria-hidden="true" />
-          Envoyer
+          {envoi ? 'Envoi…' : 'Envoyer'}
         </Bouton>
       </form>
     </Carte>

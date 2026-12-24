@@ -2,12 +2,13 @@ import { Send, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
-import { PageConsole } from '../../components/espaces'
+import { FilMessages, PageConsole, type Bulle } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, Encart } from '../../components/ui'
 import { envoyerMessage } from '../../donnees/console'
-import { contact, lienWhatsapp } from '../../mise-en-page/contact'
+import { heureMessage, useFilPrestataire } from '../../donnees/messagerie'
+import { contact } from '../../mise-en-page/contact'
 import { EnTeteProfil, MOI, useMoi } from './moi'
 
 const charte = [
@@ -19,28 +20,52 @@ const charte = [
 
 /** Figma : « Prestataire Messagerie » (1325:171452). */
 export function Messagerie() {
-  const { messages, reel, moi } = useMoi()
+  const { messages, reel } = useMoi()
   const notifier = useNotifier()
   const [params] = useSearchParams()
   const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const fil = useFilPrestataire(Boolean(reel))
 
-  function envoyer(e: FormEvent<HTMLFormElement>) {
+  async function envoyer(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const formulaire = e.currentTarget
     const champs = new FormData(formulaire)
     const texte = String(champs.get('texte')).trim()
     if (!texte) return setErreur('Écrivez votre message.')
     const code = String(champs.get('code')).trim().toUpperCase()
+    const vider = () => ((formulaire.elements.namedItem('texte') as HTMLInputElement).value = '')
     if (reel) {
-      // En attendant la messagerie du site : le message part sur le WhatsApp de la coordination.
-      window.open(lienWhatsapp(`${moi.nom}, prestataire Hud Hud${code ? ` · ${code}` : ''} :\n${texte}`), '_blank', 'noopener')
-      ;(formulaire.elements.namedItem('texte') as HTMLInputElement).value = ''
+      setEnvoi(true)
+      const probleme = await fil.envoyer(texte, code)
+      setEnvoi(false)
+      if (probleme) return setErreur(probleme)
+      vider()
       return
     }
-    envoyerMessage({ prestataire: MOI, de: 'prestataire', code: String(champs.get('code')).trim().toUpperCase() || undefined, texte })
-    ;(formulaire.elements.namedItem('texte') as HTMLInputElement).value = ''
+    envoyerMessage({ prestataire: MOI, de: 'prestataire', code: code || undefined, texte })
+    vider()
     notifier('Message envoyé', 'Votre message a bien été transmis.')
   }
+
+  const bulles: Bulle[] = reel
+    ? fil.messages.map((m) => ({
+        cle: m.id,
+        moi: m.de === 'prestataire',
+        qui: m.de === 'prestataire' ? 'Vous' : 'Coordination Hud Hud',
+        code: m.code,
+        quand: heureMessage(m.cree_le),
+        texte: m.texte,
+      }))
+    : messages
+        .filter((m) => m.prestataire === MOI)
+        .map((m, i) => ({
+          cle: i,
+          moi: m.de === 'prestataire',
+          qui: m.de === 'prestataire' ? 'Vous' : 'Coordination Hud Hud',
+          code: m.code,
+          texte: m.texte,
+        }))
 
   return (
     <PageConsole>
@@ -51,25 +76,16 @@ export function Messagerie() {
             <h2 className={styles.h3}>Messagerie interne · Coordination Administration</h2>
             <p className={styles.moyen}>Canal officiel exclusif entre votre profil et la coordination Hud Hud.</p>
           </div>
-          {reel && (
-            <Encart ton="info" rond={false}>
-              Vos messages s’ouvrent dans WhatsApp, adressés à la coordination Hud Hud ({contact.whatsapp}).
+          {reel && fil.etat === 'erreur' && (
+            <Encart ton="erreur" rond={false}>
+              Messages indisponibles pour le moment. Vérifiez votre connexion ; en cas d’urgence, appelez la coordination
+              au {contact.whatsapp}.
             </Encart>
           )}
-          {!reel && (
-            <div className={styles.fil} aria-live="polite">
-              {messages
-                .filter((m) => m.prestataire === MOI)
-                .map((m, i) => (
-                  <div key={i} className={`${styles.bulle} ${m.de === 'prestataire' ? styles.moi : ''}`}>
-                    <small>
-                      {m.de === 'prestataire' ? 'Vous' : 'Coordination Hud Hud'}
-                      {m.code && ` · ${m.code}`}
-                    </small>
-                    {m.texte}
-                  </div>
-                ))}
-            </div>
+          {reel && fil.etat === 'chargement' ? (
+            <p className={styles.moyen}>Chargement des messages…</p>
+          ) : (
+            <FilMessages bulles={bulles} vide="Aucun message pour le moment. Écrivez à la coordination ci-dessous." />
           )}
           <form className={styles.envoi} data-code onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
             <Champ
@@ -84,12 +100,13 @@ export function Messagerie() {
               masquerLabel
               name="texte"
               autoComplete="off"
+              maxLength={2000}
               erreur={erreur}
               placeholder="Écrire au Super Administrateur Hud Hud..."
             />
-            <Bouton type="submit" taille="large">
+            <Bouton type="submit" taille="large" disabled={envoi}>
               <Send size={16} aria-hidden="true" />
-              {reel ? 'Envoyer sur WhatsApp' : 'Envoyer'}
+              {envoi ? 'Envoi…' : 'Envoyer'}
             </Bouton>
           </form>
         </Carte>

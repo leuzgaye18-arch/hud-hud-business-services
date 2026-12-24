@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
 import { dateHeure, fcfa } from './format'
+import { relireNonLusAdmin } from './messagerie'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -325,6 +326,8 @@ let tour = 0
 /** Relit tout. Une réponse plus ancienne qu'une autre déjà demandée est ignorée. */
 async function charger() {
   const moi = ++tour
+  // Messages des prestataires pas encore lus (migration 0014), relus avec le reste.
+  relireNonLusAdmin()
   const supabase = await clientAdmin()
   const [{ data, error }, site, comptes] = await Promise.all([
     supabase.rpc('admin_donnees'),

@@ -3,6 +3,7 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
+import { useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
 
 /** Figma : ligne « Administration / Écran » et compteurs, en haut de chaque écran. */
@@ -23,6 +24,7 @@ export function EnTeteAdmin({ children }: { children: ReactNode }) {
 /** Ce qui attend une décision. La longueur de l'historique rend l'alerte nouvelle après un refus de mission. */
 export function useAlertes() {
   const { dossiers, prestataires, reclamations, abonnements = [], alertesLues } = useAdmin()
+  const messages = useNonLusAdmin()
   const alertes = [
     ...dossiers
       .filter((d) => d.statut === 'attente' || d.statut === 'nouvelle')
@@ -46,6 +48,13 @@ export function useAlertes() {
     ...abonnements
       .filter((a) => a.statut === 'demande')
       .map((a) => ({ id: a.id, titre: 'Demande d’abonnement', texte: `${a.entreprise} : ${a.formule}.`, vers: '/admin/clients' })),
+    ...Object.entries(messages).map(([id, n]) => ({
+      // Le nombre dans l'identifiant rend l'alerte nouvelle à chaque message.
+      id: `message-${id}-${n}`,
+      titre: 'Message prestataire',
+      texte: `${prestataires.find((p) => p.id === id)?.nom ?? 'Un prestataire'} : ${n} message${n > 1 ? 's' : ''} non lu${n > 1 ? 's' : ''}.`,
+      vers: `/admin/prestataires?profil=${id}`,
+    })),
   ]
   return { alertes, nonLues: alertes.filter((a) => !alertesLues.includes(a.id)) }
 }

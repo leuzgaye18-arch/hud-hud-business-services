@@ -332,6 +332,61 @@ export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
   if (error) throw error
 }
 
+/* ---------- Messagerie coordination ↔ prestataires (migration 0014) ---------- */
+
+export type MessageFil = {
+  id: number
+  de: 'coordination' | 'prestataire'
+  auteur: string
+  code: string | null
+  texte: string
+  cree_le: string
+  lu_le: string | null
+}
+
+/** Fil du prestataire connecté ; les messages de la coordination passent en « lus ». */
+export async function lireMesMessages() {
+  const { data, error } = await (await clientCompte()).rpc('mes_messages')
+  if (error) throw error
+  return (data ?? []) as MessageFil[]
+}
+
+export async function compterMesNonLus() {
+  const { data, error } = await (await clientCompte()).rpc('mes_messages_non_lus')
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
+export async function ecrireCoordination(texte: string, code: string) {
+  const { data, error } = await (await clientCompte()).rpc('prestataire_ecrire', { p_texte: texte, p_code: code || null })
+  if (error) throw error
+  return data as MessageFil
+}
+
+/** Fil d'un prestataire vu par l'équipe ; ses messages passent en « lus ». */
+export async function lireMessagesPrestataire(prestataire: string) {
+  const { data, error } = await (await clientAdmin()).rpc('admin_messages_prestataire', { p_prestataire: prestataire })
+  if (error) throw error
+  return (data ?? []) as MessageFil[]
+}
+
+/** Messages des prestataires pas encore lus par l'équipe : { idPrestataire: nombre }. */
+export async function compterNonLusAdmin() {
+  const { data, error } = await (await clientAdmin()).rpc('admin_messages_non_lus')
+  if (error) throw error
+  return (data ?? {}) as Record<string, number>
+}
+
+export async function ecrirePrestataire(prestataire: string, texte: string, code: string) {
+  const { data, error } = await (await clientAdmin()).rpc('admin_ecrire_prestataire', {
+    p_prestataire: prestataire,
+    p_texte: texte,
+    p_code: code || null,
+  })
+  if (error) throw error
+  return data as MessageFil
+}
+
 /** Adresse publique d'une photo de matériel (bucket photos-produits, migration 0007). */
 /** Nom d'un fichier du bucket photos-produits, ou chemin d'une photo livrée avec le site (« /produits/… »). */
 export const urlPhotoProduit = (nom: string) =>

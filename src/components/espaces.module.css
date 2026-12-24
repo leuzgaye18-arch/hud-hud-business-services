@@ -843,6 +843,16 @@ a.gris {
     align-items: start;
   }
 
+  /* Colonne étroite (fiche prestataire de l’admin) : le bouton passe dessous, à droite. */
+  .envoi[data-code='compact'] {
+    grid-template-columns: 150px 1fr;
+  }
+
+  .envoi[data-code='compact'] > :last-child {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
   .alerte {
     grid-template-columns: 1fr auto;
     align-items: center;
