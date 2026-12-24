@@ -387,6 +387,61 @@ export async function ecrirePrestataire(prestataire: string, texte: string, code
   return data as MessageFil
 }
 
+/* ---------- Photos d'intervention (migration 0015) : vues par l'équipe seulement ---------- */
+
+export type PhotoIntervention = { chemin: string; lien: string | null; prestataire?: string; cree_le?: string }
+
+const BUCKET_INTERVENTIONS = 'photos-interventions'
+
+/** Liens temporaires (10 minutes) pour afficher des photos privées. */
+async function liensTemporaires(supabase: Awaited<ReturnType<typeof clientAdmin>>, chemins: string[]) {
+  if (!chemins.length) return new Map<string, string>()
+  const { data } = await supabase.storage.from(BUCKET_INTERVENTIONS).createSignedUrls(chemins, 600)
+  return new Map((data ?? []).filter((l) => l.signedUrl && l.path).map((l) => [l.path!, l.signedUrl]))
+}
+
+/** Photos d'une mission du prestataire connecté. */
+export async function lirePhotosMission(code: string): Promise<PhotoIntervention[]> {
+  const supabase = await clientCompte()
+  const { data, error } = await supabase.rpc('photos_mission', { p_code: code })
+  if (error) throw error
+  const chemins = (data ?? []) as string[]
+  const liens = await liensTemporaires(supabase, chemins)
+  return chemins.map((chemin) => ({ chemin, lien: liens.get(chemin) ?? null }))
+}
+
+/** Réduit la photo (1600 px, sans position GPS), la dépose puis l'enregistre sur la mission. */
+export async function envoyerPhotoMission(code: string, photo: File) {
+  const image = await reduire(photo)
+  const supabase = await clientCompte()
+  const chemin = `${code}/${crypto.randomUUID()}.jpg`
+  const depot = await supabase.storage.from(BUCKET_INTERVENTIONS).upload(chemin, image, { contentType: 'image/jpeg' })
+  if (depot.error) throw depot.error
+  const { error } = await supabase.rpc('prestataire_ajouter_photo', { p_code: code, p_chemin: chemin })
+  if (error) {
+    // Photo refusée (mission close, limite atteinte) : le fichier déposé ne doit pas rester.
+    await supabase.storage.from(BUCKET_INTERVENTIONS).remove([chemin])
+    throw error
+  }
+}
+
+export async function retirerPhotoMission(chemin: string) {
+  const supabase = await clientCompte()
+  const { error } = await supabase.rpc('prestataire_retirer_photo', { p_chemin: chemin })
+  if (error) throw error
+  await supabase.storage.from(BUCKET_INTERVENTIONS).remove([chemin])
+}
+
+/** Photos d'intervention d'un dossier, pour l'équipe. */
+export async function lirePhotosDossier(code: string): Promise<PhotoIntervention[]> {
+  const supabase = await clientAdmin()
+  const { data, error } = await supabase.rpc('admin_photos_dossier', { p_code: code })
+  if (error) throw error
+  const photos = (data ?? []) as { chemin: string; prestataire: string; cree_le: string }[]
+  const liens = await liensTemporaires(supabase, photos.map((p) => p.chemin))
+  return photos.map((p) => ({ ...p, lien: liens.get(p.chemin) ?? null }))
+}
+
 /** Adresse publique d'une photo de matériel (bucket photos-produits, migration 0007). */
 /** Nom d'un fichier du bucket photos-produits, ou chemin d'une photo livrée avec le site (« /produits/… »). */
 export const urlPhotoProduit = (nom: string) =>

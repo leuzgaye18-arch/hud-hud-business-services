@@ -101,3 +101,12 @@ l'administration (**Prestataires** > fiche du prestataire). Le client final n'y 
 1. Exécuter `migrations/0014_messagerie_prestataires.sql` dans **SQL Editor**.
 2. C'est tout : les messages se relisent toutes les 15 secondes sur l'écran ouvert. Les messages non lus
    apparaissent en pastille dans le menu et dans les alertes de l'administration.
+
+## Photos d'intervention
+
+Le prestataire envoie ses photos depuis la mission (« Photos de l'intervention », « Photos jointes »).
+Elles sont rangées dans le stockage privé `photos-interventions` et visibles par l'équipe seulement,
+dans le détail de la mission (**Supervision dossiers** > **Voir le détail**). Le client n'y a pas accès.
+12 photos au plus par mission ; ajout et retrait possibles tant que la mission n'est pas terminée.
+
+1. Exécuter `migrations/0015_photos_interventions.sql` dans **SQL Editor**.

@@ -509,6 +509,46 @@ a.gris {
   border-color: var(--action-orange);
 }
 
+.fichier[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Photo envoyée : l'image remplit la case, le bouton de retrait est en haut à droite. */
+.photoEnvoyee {
+  position: relative;
+  overflow: hidden;
+}
+
+.photoEnvoyee a,
+.photoEnvoyee img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoEnvoyee button {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(11 37 69 / 80%);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.photoEnvoyee button:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 2px;
+}
+
 .avatar {
   display: flex;
   flex-shrink: 0;

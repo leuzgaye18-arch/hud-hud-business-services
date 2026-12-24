@@ -10,7 +10,7 @@ import { statutsDossier, type DossierConsole, type StatutDossier } from '../../d
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
-import { EnTeteAdmin, PhotoDemande, useAction } from './commun'
+import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction } from './commun'
 import { MessageWhatsapp } from './MessageWhatsapp'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
@@ -358,6 +358,11 @@ export function DetailMissionAdmin() {
             <Carte titre="Photo et description du client">
               <p>{d.description}</p>
               <PhotoDemande nom={d.photo} />
+            </Carte>
+          )}
+          {serveurActif && d.prestataire && (
+            <Carte titre="Photos de l’intervention">
+              <PhotosIntervention code={d.code} />
             </Carte>
           )}
           {d.avis && (

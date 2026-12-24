@@ -4,7 +4,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
 import { useNonLusAdmin } from '../../donnees/messagerie'
-import { serveurActif } from '../../serveur'
+import { lirePhotosDossier, serveurActif, type PhotoIntervention } from '../../serveur'
 
 /** Figma : ligne « Administration / Écran » et compteurs, en haut de chaque écran. */
 export function EnTeteAdmin({ children }: { children: ReactNode }) {
@@ -112,6 +112,43 @@ export function useAction() {
       occupe.current = false
     }
   }
+}
+
+/** Photos envoyées par le prestataire pendant la mission (migration 0015). Réservées à l'équipe. */
+export function PhotosIntervention({ code }: { code: string }) {
+  const [photos, setPhotos] = useState<PhotoIntervention[] | null>()
+  useEffect(() => {
+    let actif = true
+    lirePhotosDossier(code).then(
+      (p) => actif && setPhotos(p),
+      () => actif && setPhotos(null),
+    )
+    return () => {
+      actif = false
+    }
+  }, [code])
+  if (photos === undefined) return <p className={styles.petit}>Chargement des photos…</p>
+  if (photos === null) return <p className={styles.petit}>Les photos ne peuvent pas être affichées pour le moment.</p>
+  if (!photos.length) return <p className={styles.petit}>Le prestataire n’a pas encore envoyé de photo.</p>
+  return (
+    <>
+      <div className={styles.photos}>
+        {photos.map((p, i) =>
+          p.lien ? (
+            <a key={p.chemin} href={p.lien} target="_blank" rel="noreferrer" className={styles.photoEnvoyee}>
+              <img src={p.lien} alt={`Photo ${i + 1} de l’intervention`} />
+            </a>
+          ) : (
+            <span key={p.chemin}>Photo {i + 1}</span>
+          ),
+        )}
+      </div>
+      <p className={styles.petit}>
+        {photos.length} photo{photos.length > 1 ? 's' : ''} de {photos[0].prestataire ?? 'du prestataire'}. Visibles par l’équipe
+        seulement.
+      </p>
+    </>
+  )
 }
 
 /** Photo envoyée avec la demande. Le lien est privé et expire après dix minutes. */
