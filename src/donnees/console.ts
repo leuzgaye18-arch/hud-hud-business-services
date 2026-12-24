@@ -74,6 +74,8 @@ export type DossierConsole = {
   tarif?: number
   instructions?: string
   prestataire?: string
+  /** Prestataire supprimé depuis (migration 0019) : son nom reste sur le dossier. */
+  ancienPrestataire?: string
   statut: StatutDossier
   enRoute?: boolean
   arrivee?: string
@@ -620,3 +622,22 @@ export const totalCommande = (c: CommandeConsole) => c.lignes.reduce((s, [, prix
 
 export const majCommande = (numero: string, changement: Partial<CommandeConsole>) =>
   ecrire({ commandes: etat.commandes.map((c) => (c.numero === numero ? { ...c, ...changement } : c)) })
+
+/** Démonstration de la suppression définitive d'un prestataire (mêmes règles que la migration 0019). */
+export function supprimerPrestataire(p: Prestataire) {
+  const ouvertes = etat.dossiers.filter((d) => d.prestataire === p.id && !['terminee', 'annulee'].includes(d.statut))
+  if (ouvertes.length)
+    return `${p.nom} a encore une mission ouverte. Réaffectez-la ou annulez-la dans Supervision dossiers, puis recommencez.`
+  const passes = etat.dossiers.filter((d) => d.prestataire === p.id).length
+  ecrire({
+    prestataires: etat.prestataires.filter((x) => x.id !== p.id),
+    dossiers: etat.dossiers.map((d) => (d.prestataire === p.id ? { ...d, prestataire: undefined, ancienPrestataire: p.nom } : d)),
+    messages: etat.messages.filter((m) => m.prestataire !== p.id),
+  })
+  journaliser(
+    'PRESTATAIRE SUPPRIMÉ',
+    p.nom,
+    passes ? `Fiche supprimée définitivement. ${passes} dossier(s) passé(s) gardent son nom.` : 'Fiche supprimée définitivement.',
+  )
+  return ''
+}

@@ -123,3 +123,9 @@ Autorise la clé `horaires` dans les textes du site (`contenu_site`). Les horair
 page « Contenu & Journal », carte « Horaires d'ouverture ». Tant que rien n'est publié, le site affiche
 lundi – samedi, 9 h – 22 h. À exécuter **avant** de mettre en ligne cette version : sans elle, la publication
 des textes du site serait refusée.
+
+## 0019 : suppression définitive d'un prestataire
+
+Ajoute `admin_supprimer_prestataire` (bouton « Supprimer définitivement » au bas de la fiche prestataire).
+Refusée tant qu'une mission du prestataire est ouverte. Sinon, la fiche et les messages sont effacés, le compte
+Google perd l'accès, et les dossiers passés gardent le nom (nouvelle colonne `demandes.prestataire_nom`) et leurs photos.

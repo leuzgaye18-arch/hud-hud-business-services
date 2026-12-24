@@ -140,6 +140,7 @@ type Reponse = {
     montant_confirme: number | null
     statut: string
     prestataire_id: string | null
+    prestataire_nom?: string | null
     instructions: string
     publication_bloquee: boolean
     restitue: boolean
@@ -214,6 +215,7 @@ function traduire(r: Reponse) {
     tarif: d.montant_confirme ?? undefined,
     instructions: d.instructions,
     prestataire: d.prestataire_id ?? undefined,
+    ancienPrestataire: d.prestataire_nom ?? undefined,
     statut: versStatut[d.statut],
     taches: d.taches ?? [],
     enRoute: d.en_route,
@@ -559,4 +561,21 @@ export async function envoyerPhotoMateriel(fichier: File) {
   const { error } = await (await clientAdmin()).storage.from('photos-produits').upload(nom, fichier, { contentType: fichier.type })
   if (error) throw error
   return nom
+}
+
+/**
+ * Supprime définitivement un prestataire (migration 0019). Rend un message d'erreur, ou '' si c'est fait.
+ * Refusé tant qu'une de ses missions est ouverte ; ses dossiers passés gardent son nom.
+ */
+export async function supprimerPrestataire(p: Prestataire) {
+  if (!serveurActif) return demo.supprimerPrestataire(p)
+  const { error } = await (await clientAdmin()).rpc('admin_supprimer_prestataire', { p_id: p.id })
+  if (!error) {
+    await verifierAcces()
+    return ''
+  }
+  if (error.message === 'missions_en_cours')
+    return `${p.nom} a encore une mission ouverte. Réaffectez-la ou annulez-la dans Supervision dossiers, puis recommencez.`
+  if (error.message === 'prestataire_introuvable') return 'Ce prestataire a déjà été supprimé.'
+  return 'Suppression impossible pour le moment. Vérifiez votre connexion et réessayez.'
 }

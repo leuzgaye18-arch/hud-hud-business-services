@@ -1,12 +1,19 @@
-import { CircleCheck, CircleX, KeyRound, MessageSquare, Pause, Phone, RotateCcw, Search, Send, UserCheck, Users } from 'lucide-react'
+import { CircleCheck, CircleX, KeyRound, Trash2, MessageSquare, Pause, Phone, RotateCcw, Search, Send, UserCheck, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { BadgeDispo, BadgePrestataire, FilMessages, PageConsole, Portrait, type Bulle } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Badge, Carte, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
-import { autoriserCompte, deciderPrestataire, lienWhatsappVers, useAdmin, type CompteGoogle } from '../../donnees/administration'
+import { Badge, Carte, Case, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
+import {
+  autoriserCompte,
+  deciderPrestataire,
+  lienWhatsappVers,
+  supprimerPrestataire,
+  useAdmin,
+  type CompteGoogle,
+} from '../../donnees/administration'
 import { envoyerMessage, experience, type Prestataire } from '../../donnees/console'
 import { heureMessage, useFilAdmin, useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
@@ -105,7 +112,7 @@ export function Prestataires() {
       )}
       {ouvert && (
         <Modale key={ouvert.id} large icone={UserCheck} titre="Fiche prestataire" onFermer={() => avecListe({})}>
-          <Profil p={ouvert} />
+          <Profil p={ouvert} onSupprime={() => avecListe({})} />
           {ouvert.statut === 'valide' && <MessagerieDirecte p={ouvert} />}
         </Modale>
       )}
@@ -200,8 +207,9 @@ const decisions = {
 } as const
 type Decision = keyof typeof decisions
 
-function Profil({ p }: { p: Prestataire }) {
+function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
   const agir = useAction()
+  const [suppression, setSuppression] = useState(false)
   const [decision, setDecision] = useState<Decision | null>(null)
   const [motif, setMotif] = useState('')
   const choix = decision && decisions[decision]
@@ -278,6 +286,13 @@ function Profil({ p }: { p: Prestataire }) {
           </Bouton>
         )}
       </div>
+      <div className={styles.cadre}>
+        <Bouton variante="contour" className={styles.danger} onClick={() => setSuppression(true)}>
+          <Trash2 size={16} aria-hidden="true" />
+          Supprimer définitivement
+        </Bouton>
+      </div>
+      {suppression && <SuppressionPrestataire p={p} onFermer={() => setSuppression(false)} onSupprime={onSupprime} />}
       {choix && decision && (
         <Modale
           icone={choix.icone}
@@ -441,5 +456,73 @@ function MessagerieDirecte({ p }: { p: Prestataire }) {
         </Bouton>
       </form>
     </Carte>
+  )
+}
+
+/**
+ * Suppression définitive (migration 0019). Refusée tant qu'une mission du prestataire est ouverte ;
+ * ses dossiers passés gardent son nom et leurs photos.
+ */
+function SuppressionPrestataire({ p, onFermer, onSupprime }: { p: Prestataire; onFermer: () => void; onSupprime: () => void }) {
+  const notifier = useNotifier()
+  const { dossiers } = useAdmin()
+  const [compris, setCompris] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const ouvertes = dossiers.filter((d) => d.prestataire === p.id && d.statut !== 'terminee' && d.statut !== 'annulee')
+  const passes = dossiers.filter((d) => d.prestataire === p.id).length - ouvertes.length
+
+  async function supprimer() {
+    setEnvoi(true)
+    const probleme = await supprimerPrestataire(p)
+    setEnvoi(false)
+    if (probleme) return notifier('Suppression refusée', probleme, 'erreur')
+    notifier('Prestataire supprimé', `${p.nom} a été supprimé définitivement.`)
+    onFermer()
+    onSupprime()
+  }
+
+  return (
+    <Modale
+      icone={Trash2}
+      titre={`Supprimer définitivement ${p.nom} ?`}
+      onFermer={onFermer}
+      actions={
+        <>
+          <Bouton variante="contour" onClick={onFermer}>
+            {ouvertes.length ? 'Fermer' : 'Annuler'}
+          </Bouton>
+          {!ouvertes.length && (
+            <Bouton variante="marine" className={styles.boutonDanger} disabled={!compris} chargement={envoi} onClick={supprimer}>
+              Supprimer définitivement
+            </Bouton>
+          )}
+        </>
+      }
+    >
+      {ouvertes.length > 0 ? (
+        <Encart ton="erreur" rond={false}>
+          {p.nom} a encore {ouvertes.length} mission{ouvertes.length > 1 ? 's' : ''} ouverte{ouvertes.length > 1 ? 's' : ''} (
+          {ouvertes.map((d) => d.code).join(', ')}). Réaffectez-la ou annulez-la dans Supervision dossiers avant de le supprimer.
+        </Encart>
+      ) : (
+        <>
+          <p>Cette action est définitive :</p>
+          <ul className={styles.puces}>
+            <li>sa fiche et ses messages avec la coordination sont effacés ;</li>
+            <li>son compte Google n’a plus accès à l’espace prestataire ;</li>
+            <li>
+              {passes > 0
+                ? `ses ${passes} dossier${passes > 1 ? 's' : ''} passé${passes > 1 ? 's' : ''} gardent son nom et leurs photos, pour l’historique ;`
+                : 'aucun dossier passé n’est concerné ;'}
+            </li>
+            <li>l’action est inscrite au journal.</li>
+          </ul>
+          <p className={styles.petit}>Pour l’écarter sans rien effacer, utilisez plutôt « Suspendre » ou « Refuser la candidature ».</p>
+          <Case checked={compris} onChange={() => setCompris(!compris)}>
+            Je comprends que cette suppression ne peut pas être annulée.
+          </Case>
+        </>
+      )}
+    </Modale>
   )
 }

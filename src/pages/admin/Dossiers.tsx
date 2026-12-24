@@ -92,7 +92,7 @@ export function Dossiers() {
                     {d.client} · {d.service}
                   </span>
                   <span>
-                    {d.zone} · {p ? `Technicien : ${p.nom}` : 'Non affecté'}
+                    {d.zone} · {p ? `Technicien : ${p.nom}` : d.ancienPrestataire ? `Technicien : ${d.ancienPrestataire} (supprimé)` : 'Non affecté'}
                   </span>
                 </button>
               )
@@ -167,6 +167,8 @@ function Fiche({ d }: { d: DossierConsole }) {
                 </p>
                 <BadgeDispo dispo={p.dispo} />
               </>
+            ) : d.ancienPrestataire ? (
+              <p>{d.ancienPrestataire} · prestataire supprimé depuis</p>
             ) : (
               <p>{serveurActif ? 'Aucun prestataire affecté.' : 'En attente de sélection par le Super Administrateur.'}</p>
             )}
@@ -336,7 +338,7 @@ export function DetailMissionAdmin() {
     ...(finie
       ? []
       : ([
-          { titre: statutsDossier[d.statut].nom, texte: p ? `Suivi par ${p.nom}` : 'Aucun prestataire affecté', etat: 'cours' },
+          { titre: statutsDossier[d.statut].nom, texte: p ? `Suivi par ${p.nom}` : d.ancienPrestataire ? `Suivi par ${d.ancienPrestataire} (prestataire supprimé)` : 'Aucun prestataire affecté', etat: 'cours' },
           { titre: 'Rapport d’intervention', texte: 'Attendu à la fin de la mission', etat: 'attente' },
         ] satisfies Jalon[])),
   ]
