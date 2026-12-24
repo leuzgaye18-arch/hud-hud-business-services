@@ -3,7 +3,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Champ, EnTetePage, Page, PastilleIcone, Zone } from '../../components/ui'
-import { useSite } from '../../donnees/site'
+import { resumeHoraires, type Horaires } from '../../donnees/horaires'
+import { useHoraires, useSite } from '../../donnees/site'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
@@ -33,7 +34,7 @@ const questions = [
   ],
 ]
 
-const lireContacts = (): [typeof MapPin, string, ReactNode][] => [
+const lireContacts = (horaires: Horaires): [typeof MapPin, string, ReactNode][] => [
   [MapPin, 'Adresse', contact.adresse],
   [Phone, 'Téléphone', <a href={contact.telephoneLien}>{contact.telephone}</a>],
   [
@@ -44,13 +45,14 @@ const lireContacts = (): [typeof MapPin, string, ReactNode][] => [
     </a>,
   ],
   [Mail, 'E-mail', <a href={`mailto:${contact.courriel}`}>{contact.courriel}</a>],
-  [Clock, 'Horaires', 'Lundi – samedi · 9 h – 22 h\nDimanche : fermé, demandes recueillies'],
+  [Clock, 'Horaires', [...resumeHoraires(horaires), ...(horaires.note ? [horaires.note] : [])].join('\n')],
 ]
 
 /** Figma : « Client FAQ et contact » (1325:170320). */
 export function Aide() {
   const notifier = useNotifier()
   const { installe } = useSite()
+  const horaires = useHoraires()
   const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string; message?: string }>({})
   const [envoi, setEnvoi] = useState(false)
 
@@ -122,7 +124,7 @@ export function Aide() {
         </div>
         <Carte titre="Nous contacter" grandTitre>
           <dl className={styles.contacts}>
-            {lireContacts().map(([icone, nom, valeur]) => (
+            {lireContacts(horaires).map(([icone, nom, valeur]) => (
               <div key={nom}>
                 <PastilleIcone icone={icone} />
                 <dt>{nom}</dt>

@@ -6,6 +6,7 @@ import moussa from '../assets/portraits/moussa.webp'
 import type { Ton } from '../components/ui'
 import { contact } from '../mise-en-page/contact'
 import { zones } from '../mise-en-page/zones'
+import { ecrireHoraires, horairesOrigine } from './horaires'
 
 /**
  * Données de démonstration communes aux sites Prestataire et Administration, gardées dans ce navigateur :
@@ -434,6 +435,7 @@ export const contenuInitial = {
   promotion: 'Diagnostic atelier offert dès 25 000 FCFA de réparation',
   bandeau: 'Diagnostic transparent en FCFA avant intervention · Garantie écrite jusqu’à 12 mois sur Dakar & Banlieue',
   zones: zones.join(', '),
+  horaires: ecrireHoraires(horairesOrigine),
 }
 
 const jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam']

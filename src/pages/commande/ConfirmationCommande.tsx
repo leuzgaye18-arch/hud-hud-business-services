@@ -7,6 +7,8 @@ import { libelles, lieuDe, nomMoyen, useMagasin } from '../../donnees/magasin'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
+import { phraseHoraires } from '../../donnees/horaires'
+import { useHoraires } from '../../donnees/site'
 import { NoteDemo } from './NoteDemo'
 import { Recapitulatif } from './Recapitulatif'
 
@@ -18,6 +20,7 @@ const conseils = {
 
 /** Figma : « Client Commande confirmée » (1325:170095) et ses variantes retrait, installation, à la remise. */
 export function ConfirmationCommande() {
+  const horaires = useHoraires()
   const { numero = '' } = useParams()
   const commande = useMagasin().commandes.find((c) => c.numero === numero)
   if (!commande) return <PageIntrouvable />
@@ -95,7 +98,7 @@ export function ConfirmationCommande() {
         <div className={styles.cote}>
           <Recapitulatif articles={commande.articles} mode={l.mode} />
           <Carte titre="Besoin d’aide ?" className={styles.aide}>
-            <p>Notre équipe répond sur WhatsApp du lundi au samedi.</p>
+            <p>Notre équipe répond sur WhatsApp {phraseHoraires(horaires)}.</p>
             <BoutonExterne href={lienWhatsapp(`Bonjour Hud Hud, j’ai une question sur ma commande ${commande.numero}.`)}>
               <MessageCircle size={16} aria-hidden="true" />
               Écrire sur WhatsApp

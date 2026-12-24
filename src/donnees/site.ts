@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { contact } from '../mise-en-page/contact'
 import { zones } from '../mise-en-page/zones'
+import { ecrireHoraires, etatOuverture, horairesOrigine, lireHoraires } from './horaires'
 
 /**
  * Textes, coordonnées et services publiés depuis l'administration (migration 0004).
@@ -8,7 +9,7 @@ import { zones } from '../mise-en-page/zones'
  */
 
 export type Contenu = Record<
-  'slogan' | 'whatsapp' | 'telephone' | 'courriel' | 'adresse' | 'promotion' | 'bandeau' | 'zones',
+  'slogan' | 'whatsapp' | 'telephone' | 'courriel' | 'adresse' | 'promotion' | 'bandeau' | 'zones' | 'horaires',
   string
 >
 
@@ -31,6 +32,7 @@ export const contenuOrigine: Contenu = {
   promotion: 'Diagnostic offert dès 25 000 FCFA',
   bandeau: 'Diagnostic transparent en FCFA avant intervention · Garantie écrite jusqu’à 12 mois sur Dakar & Banlieue',
   zones: zones.join(', '),
+  horaires: ecrireHoraires(horairesOrigine),
 }
 
 type Site = {
@@ -112,3 +114,20 @@ export const useSite = () =>
     },
     () => site,
   )
+
+/** Horaires d'ouverture publiés (voir horaires.ts). */
+export function useHoraires() {
+  const texte = useSite().contenu.horaires
+  return useMemo(() => lireHoraires(texte), [texte])
+}
+
+/** « Ouvert · jusqu'à 22 h » / « Fermé · ouvre demain à 9 h », relu chaque minute. */
+export function useOuverture() {
+  const horaires = useHoraires()
+  const [maintenant, setMaintenant] = useState(() => new Date())
+  useEffect(() => {
+    const minuteur = setInterval(() => setMaintenant(new Date()), 60_000)
+    return () => clearInterval(minuteur)
+  }, [])
+  return etatOuverture(horaires, maintenant)
+}

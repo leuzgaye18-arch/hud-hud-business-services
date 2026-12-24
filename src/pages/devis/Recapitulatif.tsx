@@ -1,16 +1,19 @@
 import coche from '../../assets/icones/coche-cercle-peche.svg'
 import type { Demande } from './Devis'
+import { phraseHoraires } from '../../donnees/horaires'
+import { useHoraires } from '../../donnees/site'
 import styles from './Recapitulatif.module.css'
 import { appareilDe, libelles, serviceDe } from './services'
 
-const garanties = [
+const garanties = (horaires: string) => [
   'Aucune création de compte obligatoire.',
-  'Réponse sur WhatsApp du lundi au samedi, de 9 h à 22 h.',
+  `Réponse sur WhatsApp ${horaires}.`,
   'Garantie écrite Hud Hud : 3 mois pièces & main-d’œuvre.',
 ]
 
 /** Se remplit à chaque choix : service, modèle, problèmes, photo et fourchette de prix. */
 export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?: string }) {
+  const horaires = useHoraires()
   const service = serviceDe(demande?.service)
   const appareil = demande && appareilDe(demande)
   const { modele, pannes } = demande ? libelles(demande) : { modele: undefined, pannes: [] }
@@ -57,7 +60,7 @@ export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?:
         </p>
       </div>
       <ul className={styles.garanties}>
-        {garanties.map((g) => (
+        {garanties(phraseHoraires(horaires)).map((g) => (
           <li key={g}>
             <img src={coche} alt="" />
             {g}

@@ -1317,3 +1317,12 @@ tr > td.celluleLarge {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+/* Horaires d'ouverture (admin, page Contenu) : jours alignés ; sur téléphone, les heures passent toutes sous le jour. */
+.jourSemaine > label {
+  min-width: 104px;
+}
+
+.jourSemaine > div {
+  flex-basis: 240px;
+}

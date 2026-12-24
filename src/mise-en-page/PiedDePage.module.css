@@ -252,3 +252,42 @@
     line-height: 14px;
   }
 }
+
+/* Horaires d'ouverture (administration, page Contenu). */
+.contact li.horaires {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.horaires > svg {
+  display: none;
+  flex: none;
+  margin-top: 2px;
+  color: var(--action-orange);
+}
+
+.horaires > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ouvert,
+.ferme {
+  font-weight: 700;
+}
+
+.ouvert {
+  color: #34d399;
+}
+
+.ferme {
+  color: var(--peche);
+}
+
+@media (min-width: 1104px) {
+  .horaires > svg {
+    display: block;
+  }
+}

@@ -116,3 +116,10 @@ dans le détail de la mission (**Supervision dossiers** > **Voir le détail**). 
 Ajoute l'appareil `maintenance-tpe` (fourchette 15 000 – 45 000 FCFA) à la table `appareils`, pour le nouveau
 service de la demande de devis. Sans cette migration, une demande envoyée pour ce service est refusée.
 À exécuter une seule fois ; la relancer ne change rien.
+
+## 0018 : horaires d'ouverture
+
+Autorise la clé `horaires` dans les textes du site (`contenu_site`). Les horaires se règlent dans l'administration,
+page « Contenu & Journal », carte « Horaires d'ouverture ». Tant que rien n'est publié, le site affiche
+lundi – samedi, 9 h – 22 h. À exécuter **avant** de mettre en ligne cette version : sans elle, la publication
+des textes du site serait refusée.

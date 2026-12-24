@@ -11,6 +11,7 @@ import listes from '../commande/listes.module.css'
 import { serveurActif } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
 import { AInstaller, alpha, EnTeteAdmin, Tri, useAction } from './commun'
+import { HorairesAdmin } from './HorairesAdmin'
 
 const champs: [keyof Textes, string, boolean?][] = [
   ['slogan', 'Slogan de marque'],
@@ -120,6 +121,7 @@ export function Contenu() {
           </form>
         </Carte>
       )}
+      {!(serveurActif && !siteInstalle) && <HorairesAdmin key={contenu.horaires} />}
       <Carte className={styles.carteTable}>
         <div className={`${styles.entre} ${styles.enteteTable}`}>
           <h2 className={`${styles.h3} ${styles.avecIcone}`}>

@@ -9,7 +9,9 @@ import telephone from '../assets/icones/telephone.svg'
 import tiktok from '../assets/icones/tiktok.svg'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
 import { InstallerApplication } from '../components/InstallerApplication'
-import { useSite } from '../donnees/site'
+import { Clock } from 'lucide-react'
+import { resumeHoraires } from '../donnees/horaires'
+import { useHoraires, useOuverture, useSite } from '../donnees/site'
 import { contact } from './contact'
 import styles from './PiedDePage.module.css'
 import { zones } from './zones'
@@ -56,6 +58,8 @@ const reseaux = [linkedin, facebook, instagram, tiktok]
 
 export function PiedDePage() {
   const { contenu } = useSite()
+  const horaires = useHoraires()
+  const ouverture = useOuverture()
   return (
     <footer className={styles.pied}>
       <div className={styles.colonnes}>
@@ -102,6 +106,16 @@ export function PiedDePage() {
             <li>
               <img src={courriel} alt="" />
               <a href={`mailto:${contact.courriel}`}>{contact.courriel}</a>
+            </li>
+            <li className={styles.horaires}>
+              <Clock size={16} aria-hidden="true" />
+              <span>
+                <span className={ouverture.ouvert ? styles.ouvert : styles.ferme}>{ouverture.texte}</span>
+                {resumeHoraires(horaires).map((l) => (
+                  <span key={l}>{l}</span>
+                ))}
+                {horaires.note && <span>{horaires.note}</span>}
+              </span>
             </li>
           </ul>
           {/* À transformer en liens : la maquette ne donne pas les adresses des comptes. */}
