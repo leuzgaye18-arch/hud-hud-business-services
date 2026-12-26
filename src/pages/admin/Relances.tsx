@@ -5,7 +5,9 @@ import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
 import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
 import type { DossierConsole } from '../../donnees/console'
-import { dateFr, estDemain, souhaitFr } from '../../donnees/dates'
+import { factureEnRetard, periodeFr, type Contrat } from '../../donnees/contrats'
+import { dateFr, estDemain, jourIso, souhaitFr } from '../../donnees/dates'
+import { stockBas, type Piece } from '../../donnees/stock'
 import { fcfa } from '../../donnees/format'
 import { modeleDossier } from '../../donnees/messagesWhatsapp'
 import { serveurActif } from '../../serveur'
@@ -46,10 +48,68 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
   return liste
 }
 
+type AutreRelance = { cle: string; titre: string; raison: string; vers: string; ouvrir: string; telephone?: string; message?: { titre: string; texte: string } }
+
+/** Migration 0024 : visites d'entretien de demain, factures de contrat en retard, visites à planifier, pièces à racheter. */
+export function autresRelances(contrats: Contrat[], pieces: Piece[], nomDe: (id?: string) => string | undefined): AutreRelance[] {
+  const liste: AutreRelance[] = []
+  const mois = `${jourIso().slice(0, 7)}-01`
+  for (const c of contrats) {
+    const vers = `/admin/contrats?contrat=${c.id}`
+    if (c.statut === 'actif') {
+      for (const v of c.visites)
+        if (v.statut === 'planifiee' && estDemain(v.prevueLe)) {
+          const prenom = nomDe(v.prestataire)?.split(' ')[0]
+          liste.push({
+            cle: `visite ${v.id}`,
+            titre: c.entreprise,
+            raison: `Visite d’entretien demain · ${dateFr(v.prevueLe!)}${prenom ? ` · ${prenom}` : ' · technicien à choisir'}`,
+            vers,
+            ouvrir: 'Ouvrir le contrat',
+            telephone: c.telephone,
+            message: {
+              titre: 'Rappel de visite',
+              texte: `Bonjour ${c.nom}, c’est Hud Hud Business Services. Petit rappel : notre technicien${prenom ? ` ${prenom}` : ''} passe demain, ${dateFr(v.prevueLe!).toLowerCase()}, pour la visite d’entretien de ${c.entreprise}. À demain !`,
+            },
+          })
+        }
+      const aFixer = c.visites.filter((v) => v.mois === mois && v.statut === 'a_planifier').length
+      if (aFixer)
+        liste.push({ cle: `planifier ${c.id}`, titre: c.entreprise, raison: `${aFixer} visite${aFixer > 1 ? 's' : ''} d’entretien à planifier ce mois-ci`, vers, ouvrir: 'Planifier' })
+    }
+    for (const f of c.factures)
+      if (factureEnRetard(f))
+        liste.push({
+          cle: `facture ${f.id}`,
+          titre: c.entreprise,
+          raison: `Facture ${f.numero} en retard · ${fcfa(f.montant)} · ${periodeFr(f)}`,
+          vers,
+          ouvrir: 'Ouvrir le contrat',
+          telephone: c.telephone,
+          message: {
+            titre: 'Relance facture',
+            texte: `Bonjour ${c.nom}, c’est Hud Hud Business Services. La facture ${f.numero} de votre contrat d’entretien (${periodeFr(f)}, ${fcfa(f.montant)}) n’est pas encore réglée. Vous pouvez payer par Wave, Orange Money, espèces ou virement. Merci !`,
+          },
+        })
+  }
+  const basses = pieces.filter(stockBas)
+  if (basses.length)
+    liste.push({
+      cle: 'stock',
+      titre: 'Stock de pièces',
+      raison: `À racheter : ${basses.map((p) => `${p.nom} (${p.quantite})`).join(', ')}`,
+      vers: '/admin/stock?filtre=basses',
+      ouvrir: 'Voir le stock',
+    })
+  return liste
+}
+
 export function RelancesDuJour() {
-  const { dossiers } = useAdmin()
+  const { dossiers, contrats = [], pieces = [], prestataires } = useAdmin()
   const notifier = useNotifier()
-  const liste = relancesDuJour(dossiers)
+  const dossiersARelancer = relancesDuJour(dossiers)
+  const autres = autresRelances(contrats, pieces, (id) => prestataires.find((p) => p.id === id)?.nom)
+  const liste = [...dossiersARelancer, ...autres]
   return (
     <Carte>
       <h2 className={`${styles.fort} ${styles.avecIcone}`}>
@@ -59,7 +119,29 @@ export function RelancesDuJour() {
         <p className={styles.discret}>Rien à relancer : tous les dossiers sont à jour.</p>
       ) : (
         <ul className={styles.relances}>
-          {liste.map(({ d, raison, modele }) => {
+          {autres.map((r) => (
+            <li key={r.cle}>
+              <div>
+                <p className={styles.fort}>{r.titre}</p>
+                <p className={styles.discret}>{r.raison}</p>
+              </div>
+              <div className={styles.rangee}>
+                {r.message &&
+                  r.telephone &&
+                  (serveurActif ? (
+                    <BoutonExterne href={lienWhatsappVers(r.telephone, r.message.texte)}>{r.message.titre}</BoutonExterne>
+                  ) : (
+                    <Bouton variante="succes" onClick={() => notifier('Démonstration', `Numéro fictif ${r.telephone} : « ${r.message!.titre} » n’est pas envoyé.`, 'info')}>
+                      {r.message.titre}
+                    </Bouton>
+                  ))}
+                <Bouton variante="contour" to={r.vers}>
+                  {r.ouvrir}
+                </Bouton>
+              </div>
+            </li>
+          ))}
+          {dossiersARelancer.map(({ d, raison, modele }) => {
             const message = modele ? modeleDossier(d, modele) : undefined
             const noter = () => void noterRelanceDossier(d, message!.titre).catch(() => {})
             return (

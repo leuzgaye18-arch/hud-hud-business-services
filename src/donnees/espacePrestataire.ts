@@ -1,8 +1,24 @@
 import { useSyncExternalStore } from 'react'
-import { agirMission, compteOuvert, enregistrerDisponibilite, lireMissions, type ActionMission } from '../serveur'
+import { agirMission, compteOuvert, enregistrerDisponibilite, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
+import { messagesStock, type ChoixPiece, type PieceAtelier } from './stock'
+
+/** Visite d'entretien confiée au technicien (migration 0024). */
+export type VisiteTechnicien = {
+  id: string
+  mois: string
+  prevueLe?: string
+  statut: 'a_planifier' | 'planifiee' | 'faite' | 'annulee'
+  compteRendu: string
+  faiteLe?: string
+  entreprise: string
+  formule: string
+  contact: string
+  adresse: string
+  note: string
+}
 
 /**
  * Espace du prestataire connecté avec Google : ses vraies missions (migration 0008).
@@ -25,6 +41,21 @@ type Reponse = {
     recu?: number
   }
   versements?: { montant: number; moyen: 'especes' | 'wave' | 'orange_money'; le: string }[]
+  /** Migration 0024. */
+  pieces?: PieceAtelier[]
+  visites?: {
+    id: string
+    mois: string
+    prevue_le: string | null
+    statut: VisiteTechnicien['statut']
+    compte_rendu: string
+    faite_le: string | null
+    entreprise: string
+    formule: string
+    contact: string
+    adresse: string
+    note: string
+  }[]
   missions: {
     code: string
     creee_le: string
@@ -50,12 +81,12 @@ type Reponse = {
     rapport_le: string | null
     note: number | null
     commentaire: string | null
+    pieces?: { piece: string; nom: string; quantite: number }[]
   }[]
 }
 
-export type EspacePrestataire =
-  | { etat: 'chargement' | 'erreur' | 'ferme'; moi: Prestataire; missions: DossierConsole[] }
-  | { etat: 'pret'; moi: Prestataire; missions: DossierConsole[] }
+type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[] }
+export type EspacePrestataire = ({ etat: 'chargement' | 'erreur' | 'ferme' } & Contenu) | ({ etat: 'pret' } & Contenu)
 
 const versStatut: Record<string, DossierConsole['statut']> = {
   recue: 'nouvelle',
@@ -95,7 +126,7 @@ const profilVide = (nom: string): Prestataire => ({
   volume: fcfa(0),
 })
 
-function traduire(r: Reponse): { moi: Prestataire; missions: DossierConsole[] } {
+function traduire(r: Reponse): Contenu {
   const p = r.prestataire
   const moi: Prestataire = {
     ...profilVide(p.nom),
@@ -144,9 +175,23 @@ function traduire(r: Reponse): { moi: Prestataire; missions: DossierConsole[] } 
     depart: m.rapport_le ? heureDe(m.rapport_le) : undefined,
     creeLe: m.creee_le,
     avis: m.note ? { note: m.note, commentaire: m.commentaire ?? '' } : undefined,
+    pieces: m.pieces,
     historique: [],
   }))
-  return { moi, missions }
+  const visites: VisiteTechnicien[] = (r.visites ?? []).map((v) => ({
+    id: v.id,
+    mois: v.mois,
+    prevueLe: v.prevue_le ?? undefined,
+    statut: v.statut,
+    compteRendu: v.compte_rendu,
+    faiteLe: v.faite_le ?? undefined,
+    entreprise: v.entreprise,
+    formule: v.formule,
+    contact: v.contact,
+    adresse: v.adresse,
+    note: v.note,
+  }))
+  return { moi, missions, pieces: r.pieces ?? [], visites }
 }
 
 /* ---------- Magasin ---------- */
@@ -166,7 +211,7 @@ export const missionsReelles = () => Boolean(etatConsole().prestataireGoogle) &&
 export async function rechargerMissions() {
   const moi = ++tour
   const nom = etatConsole().prestataireGoogle
-  if (!espace) changer({ etat: 'chargement', moi: profilVide(nom), missions: [] })
+  if (!espace) changer({ etat: 'chargement', moi: profilVide(nom), missions: [], pieces: [], visites: [] })
   try {
     const r = traduire((await lireMissions()) as Reponse)
     if (moi === tour) changer({ etat: 'pret', ...r })
@@ -174,7 +219,14 @@ export async function rechargerMissions() {
     if (moi !== tour) return
     const ferme = (e as { message?: string }).message === 'acces_refuse'
     // Une coupure pendant le travail garde les missions à l'écran ; la prochaine relecture rattrape le retard.
-    if (ferme || espace?.etat !== 'pret') changer({ etat: ferme ? 'ferme' : 'erreur', moi: espace?.moi ?? profilVide(nom), missions: espace?.missions ?? [] })
+    if (ferme || espace?.etat !== 'pret')
+      changer({
+        etat: ferme ? 'ferme' : 'erreur',
+        moi: espace?.moi ?? profilVide(nom),
+        missions: espace?.missions ?? [],
+        pieces: espace?.pieces ?? [],
+        visites: espace?.visites ?? [],
+      })
   }
 }
 
@@ -209,6 +261,32 @@ export async function agir(code: string, action: ActionMission, valeurs: Record<
   }
 }
 
+/** Pièces posées sur la mission ; le stock de l'atelier suit. Rend '' ou le message d'erreur. */
+export async function noterPieces(code: string, pieces: ChoixPiece[]) {
+  try {
+    await noterPiecesMission(code, pieces)
+    return ''
+  } catch (e) {
+    await rechargerMissions()
+    const c = (e as { message?: string }).message ?? ''
+    return messagesStock[c] ?? messages[c] ?? 'Enregistrement des pièces impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
+export async function compteRenduVisite(visite: string, texte: string) {
+  try {
+    await envoyerCompteRendu(visite, texte)
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    await rechargerMissions()
+    const c = (e as { message?: string }).message ?? ''
+    return c === 'compte_rendu_requis'
+      ? 'Écrivez un court compte rendu (5 caractères au moins).'
+      : (messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.')
+  }
+}
+
 export async function changerDisponibilite(dispo: Disponibilite, zones: string[]) {
   try {
     await enregistrerDisponibilite(dispo, zones)
@@ -231,5 +309,5 @@ export function useEspacePrestataire() {
   )
   if (!prestataireGoogle || !compteOuvert()) return null
   // La lecture est lancée par MiseEnPagePrestataire, à l'ouverture et à chaque changement d'écran.
-  return vu ?? { etat: 'chargement' as const, moi: profilVide(prestataireGoogle), missions: [] }
+  return vu ?? { etat: 'chargement' as const, moi: profilVide(prestataireGoogle), missions: [], pieces: [], visites: [] }
 }

@@ -164,6 +164,17 @@ Tant que 0022 n'est pas exécutée : la page de suivi ne montre pas de reçu, l'
 
 Tant que 0023 n'est pas exécutée : le devis part quand même (le moment souhaité est alors écrit dans le détail), mais les boutons « Fixer le rendez-vous », « Enregistrer la part », « Enregistrer le versement » et « Enregistrer la garantie » affichent « Action non enregistrée ». Aucune garantie n'apparaît non plus côté client.
 
+## 0024 : pièces et stock, contrats entreprises, reçus dans « Mes factures »
+
+À exécuter une fois dans l'éditeur SQL, après 0023.
+
+- **Stock de pièces** : page « Stock de pièces » de l'administration (ajout, prix d'achat, seuil d'alerte, réapprovisionnement, pièces retirées). Le technicien note les pièces posées dans son rapport ; l'équipe peut aussi les corriger dans la fiche du dossier. Le stock baisse ou remonte tout seul, et une pièce ne peut pas être posée au-delà de ce qui reste. La fiche du dossier montre le coût des pièces et la « Marge Hud Hud » (prix payé − pièces − part du technicien). Les pièces à racheter apparaissent dans « À relancer aujourd'hui ».
+- **Contrats entreprises** : les demandes d'abonnement arrivent dans « Contrats entreprises ». À l'activation, on choisit le début, le paiement (mensuel, trimestriel, ou annuel avec un mois offert), le prix, le nombre de visites par mois, le technicien référent et l'adresse. Les visites du mois et du mois suivant sont créées toutes seules, ainsi qu'une facture CTR-AAAA-NNNN à chaque échéance. L'équipe fixe la date de chaque visite (rappel WhatsApp prêt la veille) et note les paiements, y compris par virement. Le technicien voit ses visites dans son tableau de bord, sans le numéro du client, et envoie le compte rendu.
+- **Statistiques** : chiffre d'affaires encaissé, marge, devis acceptés, délais, retours sous garantie, activités, quartiers, techniciens, avec un export Excel des dossiers.
+- **Espace client** : « Mes factures » liste les reçus des réparations payées, les factures de contrat et les garanties en cours. La carte « Abonnements » de Mon Espace montre la prochaine et la dernière visite.
+
+Tant que 0024 n'est pas exécutée, les pages Stock et Contrats restent vides et leurs boutons affichent « Action non enregistrée » ; le rapport du technicien s'envoie quand même, sans les pièces.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

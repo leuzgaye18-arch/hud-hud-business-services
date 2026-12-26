@@ -3,7 +3,9 @@ import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
 import { moyensFrais, type MoyenFrais } from './console'
 import { dateHeure, fcfa } from './format'
+import { formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
+import { appliquerPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -62,6 +64,8 @@ const vide: Etat = {
   reclamations: [],
   journal: [],
   versements: [],
+  pieces: [],
+  contrats: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -176,6 +180,8 @@ type Reponse = {
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
+    /** Migration 0024. */
+    pieces?: { piece: string; nom: string; quantite: number; prix_achat: number; par: string }[]
   }[]
   commandes: {
     numero: string
@@ -210,6 +216,46 @@ type Reponse = {
     recu?: number
   }[]
   versements?: { id: string; prestataire_id: string; montant: number; moyen: MoyenFrais; note: string; cree_le: string }[]
+  /** Migration 0024. */
+  pieces?: { id: string; nom: string; categorie: string; quantite: number; prix_achat: number; prix_vente: number; seuil: number; actif: boolean; utilisees: number }[]
+  contrats?: {
+    id: string
+    formule: string
+    entreprise: string
+    nom: string
+    telephone: string
+    statut: Contrat['statut']
+    cree_le: string
+    debut: string | null
+    rythme: Contrat['rythme']
+    prix_mensuel: number | null
+    visites_mois: number | null
+    referent_id: string | null
+    adresse: string
+    note_contrat: string
+    visites: {
+      id: string
+      mois: string
+      rang: number
+      prevue_le: string | null
+      prestataire_id: string | null
+      statut: VisiteContrat['statut']
+      compte_rendu: string
+      faite_le: string | null
+      faite_par: string
+    }[]
+    factures: {
+      id: string
+      numero: string
+      debut: string
+      fin: string
+      mois: 1 | 3 | 12
+      montant: number
+      emise_le: string
+      paiement_moyen: MoyenContrat | null
+      paiement_le: string | null
+    }[]
+  }[]
   journal: { cree_le: string; acteur: string; action: string; cible: string; details: string }[]
 }
 
@@ -265,6 +311,7 @@ function traduire(r: Reponse) {
     rdvLe: d.rdv_le ?? undefined,
     garantie: d.garantie_debut ? { debut: d.garantie_debut, mois: d.garantie_mois ?? 0 } : undefined,
     retourDe: d.retour_de ?? undefined,
+    pieces: d.pieces?.map((p) => ({ piece: p.piece, nom: p.nom, quantite: p.quantite, prixAchat: p.prix_achat, par: p.par })),
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -352,7 +399,56 @@ function traduire(r: Reponse) {
     relance: c.relance_le ?? undefined,
   }))
 
-  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements }
+  const pieces: Piece[] = (r.pieces ?? []).map((p) => ({
+    id: p.id,
+    nom: p.nom,
+    categorie: p.categorie,
+    quantite: p.quantite,
+    prixAchat: p.prix_achat,
+    prixVente: p.prix_vente,
+    seuil: p.seuil,
+    actif: p.actif,
+    utilisees: p.utilisees,
+  }))
+  const contrats: Contrat[] = (r.contrats ?? []).map((c) => ({
+    id: c.id,
+    formule: c.formule,
+    entreprise: c.entreprise,
+    nom: c.nom,
+    telephone: numero(c.telephone),
+    statut: c.statut,
+    date: c.cree_le,
+    debut: c.debut ?? undefined,
+    rythme: c.rythme,
+    prixMensuel: c.prix_mensuel ?? undefined,
+    visitesMois: c.visites_mois ?? undefined,
+    referent: c.referent_id ?? undefined,
+    adresse: c.adresse,
+    note: c.note_contrat,
+    visites: c.visites.map((v) => ({
+      id: v.id,
+      mois: v.mois,
+      rang: v.rang,
+      prevueLe: v.prevue_le ?? undefined,
+      prestataire: v.prestataire_id ?? undefined,
+      statut: v.statut,
+      compteRendu: v.compte_rendu,
+      faiteLe: v.faite_le ?? undefined,
+      faitePar: v.faite_par || undefined,
+    })),
+    factures: c.factures.map((f) => ({
+      id: f.id,
+      numero: f.numero,
+      debut: f.debut,
+      fin: f.fin,
+      mois: f.mois,
+      montant: f.montant,
+      emiseLe: f.emise_le,
+      paiement: f.paiement_moyen && f.paiement_le ? { moyen: f.paiement_moyen, le: f.paiement_le } : undefined,
+    })),
+  }))
+
+  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements, pieces, contrats }
 }
 
 type ReponseSite = {
@@ -397,6 +493,8 @@ async function charger() {
   // Messages des prestataires pas encore lus (migration 0014), relus avec le reste.
   relireNonLusAdmin()
   const supabase = await clientAdmin()
+  // Visites du mois et factures des échéances arrivées (migration 0024) ; sans elle, le reste se charge quand même.
+  await supabase.rpc('admin_preparer_contrats')
   const [{ data, error }, site, comptes] = await Promise.all([
     supabase.rpc('admin_donnees'),
     supabase.rpc('admin_site'),
@@ -590,6 +688,221 @@ export async function supprimerVersement(v: Versement, nom: string) {
   }
   await agir('admin_supprimer_versement', { p_versement: v.id })
 }
+
+/* ---------- Stock de pièces (migration 0024) ---------- */
+
+const echec = (e: unknown, messages: Record<string, string>) =>
+  messages[(e as { message?: string }).message ?? ''] ?? 'Enregistrement impossible pour le moment. Vérifiez votre connexion et réessayez.'
+
+/** Lance l'action ; rend '' quand elle est enregistrée, sinon le message à afficher. */
+async function essayer(action: () => Promise<unknown> | unknown, messages: Record<string, string>) {
+  try {
+    const code = await action()
+    return typeof code === 'string' && code ? (messages[code] ?? code) : ''
+  } catch (e) {
+    return echec(e, messages)
+  }
+}
+
+export type ValeursPiece = Pick<Piece, 'nom' | 'categorie' | 'quantite' | 'prixAchat' | 'prixVente' | 'seuil' | 'actif'>
+
+/** Crée (id nul) ou modifie une pièce. La quantité ne compte qu'à la création. */
+export const enregistrerPiece = (id: string | null, v: ValeursPiece) =>
+  essayer(() => {
+    if (serveurActif)
+      return agir('admin_piece', {
+        p_id: id,
+        p_piece: { nom: v.nom, categorie: v.categorie, quantite: v.quantite, prix_achat: v.prixAchat, prix_vente: v.prixVente, seuil: v.seuil, actif: v.actif },
+      })
+    const { pieces } = demo.etatConsole()
+    const nom = v.nom.trim()
+    if (nom.length < 2) return 'piece_invalide'
+    if (pieces.some((p) => p.nom.toLowerCase() === nom.toLowerCase() && p.id !== id)) return 'piece_existe'
+    if (!id) {
+      demo.ecrire({ pieces: [...pieces, { ...v, nom, id: `pc${Date.now()}`, utilisees: 0 }] })
+      return demo.journaliser('STOCK', nom, `Pièce ajoutée au stock : ${v.quantite} en stock, achat ${fcfa(v.prixAchat)}, vente ${fcfa(v.prixVente)}.`)
+    }
+    demo.ecrire({ pieces: pieces.map((p) => (p.id === id ? { ...p, ...v, nom, quantite: p.quantite } : p)) })
+    demo.journaliser('STOCK', nom, v.actif ? 'Fiche de la pièce modifiée.' : 'Pièce retirée de la liste (plus utilisée).')
+  }, messagesStock)
+
+/** Réapprovisionnement (ajout positif) ou correction d'inventaire (négatif). */
+export const ajusterStock = (p: Piece, ajout: number, note: string) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_stock', { p_id: p.id, p_ajout: ajout, p_note: note.trim().slice(0, 200) })
+    if (!Number.isInteger(ajout) || !ajout) return 'quantite_invalide'
+    if (p.quantite + ajout < 0) return 'stock_insuffisant'
+    demo.ecrire({ pieces: demo.etatConsole().pieces.map((x) => (x.id === p.id ? { ...x, quantite: x.quantite + ajout } : x)) })
+    demo.journaliser(
+      'STOCK',
+      p.nom,
+      `${ajout > 0 ? `Réapprovisionnement : +${ajout}` : `Correction du stock : ${ajout}`} (stock : ${p.quantite + ajout}).${note.trim() ? ` ${note.trim()}` : ''}`,
+    )
+  }, { ...messagesStock, stock_insuffisant: 'Le stock ne peut pas descendre sous zéro.' })
+
+export const supprimerPiece = (p: Piece) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_supprimer_piece', { p_id: p.id })
+    const { pieces, dossiers } = demo.etatConsole()
+    if (p.utilisees > 0 || dossiers.some((d) => d.pieces?.some((x) => x.piece === p.id))) return 'piece_utilisee'
+    demo.ecrire({ pieces: pieces.filter((x) => x.id !== p.id) })
+    demo.journaliser('STOCK', p.nom, 'Pièce supprimée du stock.')
+  }, messagesStock)
+
+/** Remplace les pièces notées sur un dossier ; le stock suit. */
+export const changerPiecesDossier = (d: DossierConsole, choix: ChoixPiece[], acteur?: string) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_pieces_dossier', { p_code: d.code, p_pieces: choix })
+    return appliquerPiecesDemo(d, choix, acteur)
+  }, messagesStock)
+
+/** Démonstration : pièces du dossier et stock, comme fixer_pieces (0024). Rend le code d'erreur ou ''. */
+export function appliquerPiecesDemo(d: DossierConsole, choix: ChoixPiece[], acteur = 'Administration Hud Hud') {
+  const r = appliquerPieces(demo.etatConsole().pieces, d.pieces ?? [], choix, acteur)
+  if (typeof r === 'string') return r
+  if (!r.texte) return ''
+  demo.ecrire({ pieces: r.stock })
+  demo.majDossier(d.code, { pieces: r.pieces })
+  demo.journaliser('PIÈCES', d.code, r.texte, acteur)
+  return ''
+}
+
+/* ---------- Contrats d'entretien (migration 0024) ---------- */
+
+const messagesContrat: Record<string, string> = {
+  contrat_invalide: 'Vérifiez les réglages du contrat (date, prix, nombre de visites).',
+  prestataire_introuvable: 'Ce technicien n’est plus disponible. Choisissez-en un autre.',
+  debut_fixe: 'Une facture a déjà été émise : la date de début ne peut plus changer.',
+  date_invalide: 'Choisissez une date dans l’année qui vient.',
+  compte_rendu_requis: 'Écrivez un court compte rendu (5 caractères au moins).',
+  etape_invalide: 'Cette visite a changé entre-temps. La page vient d’être mise à jour.',
+  visite_introuvable: 'Cette visite n’existe plus.',
+  moyen_invalide: 'Choisissez un moyen de paiement.',
+}
+
+export type ReglagesContrat = Partial<Pick<Contrat, 'statut' | 'debut' | 'rythme' | 'prixMensuel' | 'visitesMois' | 'adresse' | 'note'>> & {
+  referent?: string | null
+}
+
+const statutsContrat = { actif: 'Contrat activé', resilie: 'Contrat résilié', demande: 'Contrat remis en demande' }
+
+/** Démonstration : rejoue preparer_contrats. */
+export const preparerContratsDemo = () => {
+  const { contrats } = demo.etatConsole()
+  const suite = preparerContrats(contrats)
+  if (JSON.stringify(suite) !== JSON.stringify(contrats)) demo.ecrire({ contrats: suite })
+}
+
+export const reglerContrat = (c: Contrat, r: ReglagesContrat) =>
+  essayer(() => {
+    if (serveurActif)
+      return agir('admin_contrat', {
+        p_id: c.id,
+        p_valeurs: {
+          statut: r.statut,
+          debut: r.debut,
+          rythme: r.rythme,
+          prix_mensuel: r.prixMensuel,
+          visites_mois: r.visitesMois,
+          referent: r.referent,
+          adresse: r.adresse,
+          note: r.note,
+        },
+      })
+    if (r.debut !== undefined && r.debut !== c.debut && c.factures.length) return 'debut_fixe'
+    const n: Contrat = {
+      ...c,
+      ...Object.fromEntries(Object.entries(r).filter(([, x]) => x !== undefined)),
+      referent: r.referent === undefined ? c.referent : (r.referent ?? undefined),
+    }
+    if (n.statut === 'actif') {
+      n.debut ??= demo.aujourdhuiIso()
+      n.prixMensuel ??= formulesContrat[n.formule]?.prix
+      n.visitesMois ??= formulesContrat[n.formule]?.visites
+    }
+    if (n.referent !== c.referent) n.visites = n.visites.map((v) => (v.statut === 'a_planifier' ? { ...v, prestataire: n.referent } : v))
+    const nom = n.referent ? demo.etatConsole().prestataires.find((p) => p.id === n.referent)?.nom : undefined
+    const details = [
+      n.statut !== c.statut && statutsContrat[n.statut],
+      n.debut !== c.debut && n.debut && `début le ${demo.dateFr(n.debut, false).toLowerCase()}`,
+      n.rythme !== c.rythme && `paiement ${rythmes[n.rythme].nom.toLowerCase()}${n.rythme === 'annuel' ? ' (un mois offert)' : ''}`,
+      n.prixMensuel !== c.prixMensuel && n.prixMensuel !== undefined && `${fcfa(n.prixMensuel)} par mois`,
+      n.visitesMois !== c.visitesMois && n.visitesMois !== undefined && `${n.visitesMois} visite(s) par mois`,
+      n.referent !== c.referent && (nom ? `référent : ${nom}` : 'sans référent'),
+      (n.adresse !== c.adresse || n.note !== c.note) && 'coordonnées du site mises à jour',
+    ].filter(Boolean) as string[]
+    demo.ecrire({ contrats: preparerContrats(demo.etatConsole().contrats.map((x) => (x.id === c.id ? n : x))) })
+    if (details.length) {
+      const texte = details.join(', ')
+      demo.journaliser('CONTRAT', c.entreprise, `${texte[0].toUpperCase()}${texte.slice(1)}.`)
+    }
+  }, messagesContrat)
+
+export type ActionVisite = 'planifier' | 'faite' | 'annuler' | 'retablir'
+
+export const agirVisite = (c: Contrat, v: VisiteContrat, action: ActionVisite, valeurs: { le?: string; prestataire?: string; compteRendu?: string } = {}) =>
+  essayer(() => {
+    if (serveurActif)
+      return agir('admin_visite', {
+        p_id: v.id,
+        p_action: action,
+        p_valeurs: { le: valeurs.le ? new Date(valeurs.le).toISOString() : '', prestataire: valeurs.prestataire ?? '', compte_rendu: valeurs.compteRendu ?? '' },
+      })
+    return visiteDemo(c, v, action, valeurs, 'Administration Hud Hud')
+  }, messagesContrat)
+
+/** Démonstration : même règle que admin_visite / prestataire_visite. Rend le code d'erreur ou ''. */
+export function visiteDemo(c: Contrat, v: VisiteContrat, action: ActionVisite, valeurs: { le?: string; prestataire?: string; compteRendu?: string }, acteur: string) {
+  const ouverte = v.statut === 'a_planifier' || v.statut === 'planifiee'
+  let suite: VisiteContrat
+  let texte: string
+  if (action === 'planifier' && ouverte) {
+    const nom = valeurs.prestataire && demo.etatConsole().prestataires.find((p) => p.id === valeurs.prestataire)?.nom
+    suite = { ...v, prevueLe: valeurs.le || undefined, prestataire: valeurs.prestataire || undefined, statut: valeurs.le ? 'planifiee' : 'a_planifier' }
+    texte = valeurs.le ? `Visite d’entretien prévue le ${demo.dateFr(valeurs.le).toLowerCase()}${nom ? ` avec ${nom}` : ''}.` : 'Visite d’entretien à replanifier.'
+  } else if (action === 'faite' && ouverte) {
+    const cr = (valeurs.compteRendu ?? '').trim().slice(0, 2000)
+    if (cr.length < 5) return 'compte_rendu_requis'
+    const maintenant = new Date().toISOString()
+    suite = { ...v, statut: 'faite', compteRendu: cr, faiteLe: maintenant, faitePar: acteur, prevueLe: v.prevueLe ?? maintenant }
+    texte = `Visite d’entretien faite : ${cr}`
+  } else if (action === 'annuler' && ouverte) {
+    suite = { ...v, statut: 'annulee' }
+    texte = 'Visite d’entretien annulée.'
+  } else if (action === 'retablir' && v.statut === 'annulee' && c.statut === 'actif') {
+    suite = { ...v, statut: v.prevueLe ? 'planifiee' : 'a_planifier' }
+    texte = 'Visite d’entretien rétablie.'
+  } else return 'etape_invalide'
+  demo.ecrire({
+    contrats: demo.etatConsole().contrats.map((x) => (x.id === c.id ? { ...x, visites: x.visites.map((y) => (y.id === v.id ? suite : y)) } : x)),
+  })
+  demo.journaliser('VISITE', c.entreprise, texte, acteur)
+  return ''
+}
+
+/** Encaissement d'une facture de contrat (moyen vide : annulé). */
+export const encaisserFactureContrat = (c: Contrat, f: Contrat['factures'][number], moyen: MoyenContrat | '') =>
+  essayer(() => {
+    if (moyen === (f.paiement?.moyen ?? '')) return
+    if (serveurActif) return agir('admin_facture_contrat', { p_id: f.id, p_moyen: moyen })
+    demo.ecrire({
+      contrats: demo.etatConsole().contrats.map((x) =>
+        x.id === c.id
+          ? {
+              ...x,
+              factures: x.factures.map((y) =>
+                y.id === f.id ? { ...y, paiement: moyen ? { moyen, le: y.paiement?.le ?? new Date().toISOString() } : undefined } : y,
+              ),
+            }
+          : x,
+      ),
+    })
+    demo.journaliser(
+      'FACTURE CONTRAT',
+      c.entreprise,
+      moyen ? `Facture ${f.numero} encaissée : ${fcfa(f.montant)} (${moyensContrat[moyen].toLowerCase()}).` : `Encaissement de la facture ${f.numero} annulé.`,
+    )
+  }, messagesContrat)
 
 /** Publie ou retire un avis client de la page d'accueil (accord du client exigé pour publier). */
 export async function publierAvis(d: DossierConsole, publie: boolean) {

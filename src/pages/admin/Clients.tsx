@@ -8,7 +8,7 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole, Portrait } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Badge, Carte, Champ } from '../../components/ui'
-import { lienWhatsappVers, majAbonnement, repondreReclamation, useAdmin, type CompteGoogle } from '../../donnees/administration'
+import { lienWhatsappVers, repondreReclamation, useAdmin, type CompteGoogle } from '../../donnees/administration'
 import {
   statutsCommande,
   totalCommande,
@@ -218,10 +218,8 @@ const etatsAbonnement = {
   resilie: { nom: 'Arrêté', ton: 'neutre' },
 } as const
 
+/** Migration 0024 : l'activation (début, paiement, visites) se fait dans « Contrats entreprises ». */
 function LigneAbonnement({ a }: { a: Abonnement }) {
-  const agir = useAction()
-  const changer = (statut: Abonnement['statut'], texte: string) =>
-    void agir(() => majAbonnement(a, statut), 'Action enregistrée', `${a.entreprise} : ${texte}`)
   return (
     <div className={`${styles.cadre} ${styles.entre}`}>
       <span>
@@ -233,16 +231,9 @@ function LigneAbonnement({ a }: { a: Abonnement }) {
       </span>
       <span className={styles.groupe}>
         <Badge ton={etatsAbonnement[a.statut].ton}>{etatsAbonnement[a.statut].nom}</Badge>
-        {a.statut !== 'actif' && (
-          <Bouton variante="succes" onClick={() => changer('actif', 'abonnement activé.')}>
-            Activer
-          </Bouton>
-        )}
-        {a.statut !== 'resilie' && (
-          <Bouton variante="contour" onClick={() => changer('resilie', 'abonnement arrêté.')}>
-            {a.statut === 'actif' ? 'Arrêter' : 'Refuser'}
-          </Bouton>
-        )}
+        <Bouton variante={a.statut === 'demande' ? 'succes' : 'contour'} to={`/admin/contrats?contrat=${a.id}`}>
+          {a.statut === 'demande' ? 'Traiter la demande' : 'Gérer le contrat'}
+        </Bouton>
       </span>
     </div>
   )

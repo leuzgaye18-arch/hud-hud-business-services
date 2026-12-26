@@ -1448,3 +1448,61 @@ tr > td.celluleLarge {
   gap: 2px;
   min-width: 0;
 }
+
+/* Pièces posées sur un dossier (migration 0024) : pièce, quantité, retrait. */
+.lignePiece {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.lignePiece > button {
+  margin-bottom: 4px;
+}
+
+/* Barres horizontales des statistiques. */
+.lignesBarres {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.lignesBarres > li {
+  display: grid;
+  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font: var(--texte-legende);
+}
+
+.lignesBarres > li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barre {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--bordure-defaut);
+  overflow: hidden;
+}
+
+.barre > span {
+  display: block;
+  height: 100%;
+  border-radius: 5px;
+  background: var(--action-orange);
+}
+
+@media (max-width: 560px) {
+  .lignesBarres > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .lignesBarres > li > .barre {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

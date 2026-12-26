@@ -41,6 +41,7 @@ const DetailCommande = lazy(() => import('./pages/commande/DetailCommande').then
 const Factures = lazy(() => import('./pages/commande/Commandes').then((m) => ({ default: m.Factures })))
 const FactureCommande = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.FactureCommande })))
 const FactureDossier = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.FactureDossier })))
+const FactureContratClient = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.FactureContratClient })))
 const RecuIntervention = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.RecuIntervention })))
 const Connexion = lazy(() => import('./pages/compte/Connexion').then((m) => ({ default: m.Connexion })))
 const Inscription = lazy(() => import('./pages/compte/Inscription').then((m) => ({ default: m.Inscription })))
@@ -81,6 +82,10 @@ const CommandesAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m
 const DetailCommandeAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailCommandeAdmin })))
 const DetailFactureAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailFactureAdmin })))
 const Encaissements = lazy(() => import('./pages/admin/Encaissements').then((m) => ({ default: m.Encaissements })))
+const Stock = lazy(() => import('./pages/admin/Stock').then((m) => ({ default: m.Stock })))
+const Contrats = lazy(() => import('./pages/admin/Contrats').then((m) => ({ default: m.Contrats })))
+const FactureContratAdmin = lazy(() => import('./pages/admin/Contrats').then((m) => ({ default: m.FactureContratAdmin })))
+const Statistiques = lazy(() => import('./pages/admin/Statistiques').then((m) => ({ default: m.Statistiques })))
 const PaiementsPrestataires = lazy(() =>
   import('./pages/admin/PaiementsPrestataires').then((m) => ({ default: m.PaiementsPrestataires })),
 )
@@ -138,6 +143,7 @@ const routeur = createBrowserRouter([
           { path: 'commandes/:numero/facture', element: charger(<FactureCommande />) },
           { path: 'factures', element: charger(<Factures />) },
           { path: 'factures/FAC-2026-0102', element: charger(<FactureDossier />) },
+          { path: 'factures/contrat/:numero', element: charger(<FactureContratClient />) },
           { path: 'connexion', element: charger(<Connexion />) },
           { path: 'inscription', element: charger(<Inscription />) },
           { path: 'mot-de-passe-oublie', element: charger(<MotDePasseOublie />) },
@@ -196,6 +202,10 @@ const routeur = createBrowserRouter([
           { path: 'factures/:numero', element: charger(<DetailFactureAdmin />) },
           { path: 'encaissements', element: charger(<Encaissements />) },
           { path: 'paiements', element: charger(<PaiementsPrestataires />) },
+          { path: 'stock', element: charger(<Stock />) },
+          { path: 'contrats', element: charger(<Contrats />) },
+          { path: 'contrats/facture/:numero', element: charger(<FactureContratAdmin />) },
+          { path: 'statistiques', element: charger(<Statistiques />) },
           { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },
           { path: 'facturation', element: <Navigate to="/admin/clients" replace /> },

@@ -8,6 +8,7 @@ import { estActive, moyensFrais } from '../../donnees/console'
 import { dateFr } from '../../donnees/dates'
 import { dateLongue, fcfa } from '../../donnees/format'
 import { EnTeteProfil, useMoi } from './moi'
+import { VisitesEntretien } from './Visites'
 
 const etapes = [
   [Inbox, '1. Recevoir & accepter', 'Consultez la demande et acceptez la mission'],
@@ -59,6 +60,7 @@ export function TableauDeBord() {
         ))}
       </div>
       {moi.gagne !== undefined && <MesGains />}
+      <VisitesEntretien />
       <Carte>
         <div className={styles.entre}>
           <h2 className={styles.fort}>Missions actives attribuées par le Super Administrateur</h2>

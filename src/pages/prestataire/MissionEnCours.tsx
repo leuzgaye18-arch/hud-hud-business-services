@@ -2,12 +2,15 @@ import { Check } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
 import { BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
 import { aLAtelier, heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
-import { agir } from '../../donnees/espacePrestataire'
+import { appliquerPiecesDemo } from '../../donnees/administration'
+import { agir, noterPieces } from '../../donnees/espacePrestataire'
+import { messagesStock, type ChoixPiece } from '../../donnees/stock'
 import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 
@@ -116,12 +119,15 @@ export function MissionEnCours() {
 /** Figma : « Prestataire Rapport d’intervention » (1325:173118). */
 export function Rapport() {
   const mission = useMission('cours')
-  const { moi, reel } = useMoi()
+  const { moi, reel, pieces: catalogue } = useMoi()
   const naviguer = useNavigate()
   const notifier = useNotifier()
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [depart] = useState(heure)
+  const [pieces, setPieces] = useState<ChoixPiece[]>(() =>
+    'd' in mission ? (mission.d.pieces ?? []).map((p) => ({ piece: p.piece, quantite: p.quantite })) : [],
+  )
   if ('ailleurs' in mission) return mission.ailleurs
   const { d } = mission
   const duree = d.rapport?.duree || (d.arrivee ? dureeEntre(d.arrivee, depart) : '')
@@ -141,6 +147,14 @@ export function Rapport() {
     if (!brouillon && (!rapport.travaux || !rapport.duree)) {
       setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
       return
+    }
+    if (!choixValides(pieces)) return setErreur('Indiquez une quantité pour chaque pièce, ou retirez la ligne.')
+    // Les pièces d'abord : le stock baisse, et une pièce manquante arrête l'envoi avant la fin de la mission.
+    if (piecesChangees(pieces, d.pieces ?? [])) {
+      setEnvoi(true)
+      const probleme = reel ? await noterPieces(d.code, pieces) : messagesStock[appliquerPiecesDemo(d, pieces, moi.nom)] ?? ''
+      setEnvoi(false)
+      if (probleme) return setErreur(probleme)
     }
     if (reel) {
       setEnvoi(true)
@@ -180,7 +194,7 @@ export function Rapport() {
               placeholder="Remplacement de la pâte thermique et nettoyage du ventilateur."
             />
             <Champ
-              label="Matériel utilisé"
+              label="Autre matériel utilisé (hors stock)"
               name="materiel"
               defaultValue={d.rapport?.materiel}
               placeholder="1 × Pâte thermique haute conductivité"
@@ -195,6 +209,10 @@ export function Rapport() {
             <Case name="valide" defaultChecked={d.rapport?.valide}>
               Le client a validé l’intervention sur place
             </Case>
+          </Carte>
+          <Carte titre="Pièces du stock utilisées">
+            <p className={styles.discret}>Notez les pièces prises à l’atelier : le stock est mis à jour tout seul.</p>
+            <EditeurPieces catalogue={catalogue} avant={d.pieces ?? []} valeur={pieces} onChange={setPieces} desactive={envoi} />
           </Carte>
           <Carte titre="Photos jointes">
             <Photos code={d.code} />

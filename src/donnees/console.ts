@@ -7,7 +7,9 @@ import type { Ton } from '../components/ui'
 import { contact } from '../mise-en-page/contact'
 import { zones } from '../mise-en-page/zones'
 import { dateFr, jourIso } from './dates'
+import { contratsMaquette, type Contrat } from './contrats'
 import { ecrireHoraires, horairesOrigine } from './horaires'
+import { piecesMaquette, type Piece, type PieceDossier } from './stock'
 
 /**
  * Données de démonstration communes aux sites Prestataire et Administration, gardées dans ce navigateur :
@@ -100,6 +102,8 @@ export type DossierConsole = {
   garantie?: { debut: string; mois: number }
   /** Retour sous garantie : code du dossier d'origine. */
   retourDe?: string
+  /** Migration 0024 : pièces du stock posées sur ce dossier. */
+  pieces?: PieceDossier[]
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -321,6 +325,7 @@ dossiersMaquette.push({
   paiement: { moyen: 'especes', le: '20 novembre 2026 · 12:10', iso: '2026-11-20T12:10:00' },
   recu: 'REC-2026-0000',
   partPrestataire: 15400,
+  pieces: [{ piece: 'pc5', nom: 'Pâte thermique', quantite: 1, prixAchat: 2500, par: 'Moussa Diop' }],
   garantie: { debut: '2026-11-20', mois: 3 },
   rapportEnvoye: true,
   arrivee: '09 h 20',
@@ -554,6 +559,9 @@ const initial = {
   versements: [
     { id: 'v1', prestataire: 'cheikh', montant: 10000, moyen: 'wave', note: 'Acompte sur HH-2026-0036', le: '2026-11-28T10:00:00' },
   ] as Versement[],
+  /** Migration 0024 : stock de l'atelier et contrats d'entretien. */
+  pieces: piecesMaquette as Piece[],
+  contrats: contratsMaquette() as Contrat[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }

@@ -7,7 +7,8 @@ import { Badge, Carte, EnTetePage, Page, type Ton } from '../../components/ui'
 import { dateLongue, fcfa, milliers } from '../../donnees/format'
 import { dateFr } from '../../donnees/dates'
 import { Chargement } from '../../components/Chargement'
-import { useCommandesClient } from '../../donnees/espaceClient'
+import { factureEnRetard, moyensContrat, periodeFr, rythmes, type FactureContrat, type Rythme } from '../../donnees/contrats'
+import { useCommandesClient, useEspaceClient } from '../../donnees/espaceClient'
 import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
@@ -154,9 +155,78 @@ export function RecuIntervention() {
   )
 }
 
+/** Migration 0024 : facture d'une échéance de contrat d'entretien (espace client et administration). */
+export function DocumentFactureContrat({
+  c,
+  f,
+  fil,
+  console: depuisConsole = true,
+}: {
+  c: { formule: string; entreprise?: string | null; nom: string; telephone: string; adresse: string; rythme: Rythme }
+  f: Omit<FactureContrat, 'id'>
+  fil: { libelle: string; vers?: string }[]
+  /** Ouverte depuis l'administration : pas de lien « Mon Espace ». */
+  console?: boolean
+}) {
+  const prix = f.mois === 12 ? Math.round(f.montant / 11) : Math.round(f.montant / f.mois)
+  const echeance = new Date(`${f.debut}T12:00:00`)
+  echeance.setDate(echeance.getDate() + 10)
+  const [etat, ton]: [string, Ton] = f.paiement ? ['Payée', 'succes'] : factureEnRetard(f) ? ['En retard', 'erreur'] : ['À régler', 'attente']
+  return (
+    <DocumentFacture
+      numero={f.numero}
+      racine={!depuisConsole}
+      fil={fil}
+      date={f.emiseLe}
+      etat={etat}
+      ton={ton}
+      client={[c.entreprise, c.nom, c.telephone, c.adresse || 'Dakar'].filter(Boolean).join('\n')}
+      origine={['Contrat d’entretien', `${c.formule}\n${periodeFr(f)}`]}
+      paiement={
+        f.paiement
+          ? `${moyensContrat[f.paiement.moyen]}, le ${dateLongue(f.paiement.le)}`
+          : `À régler avant le ${dateLongue(echeance.toISOString())}\nWave, Orange Money, espèces ou virement`
+      }
+      lignes={[
+        {
+          nom: `Contrat d’entretien ${c.formule}`,
+          detail: `Visites préventives et interventions prioritaires · ${periodeFr(f)}`,
+          qte: f.mois,
+          prix: milliers(prix),
+          total: milliers(prix * f.mois),
+        },
+        ...(f.mois === 12 ? [{ nom: 'Mois offert', detail: 'Paiement annuel : 12 mois pour le prix de 11', qte: 1, prix: `-${milliers(prix)}`, total: `-${milliers(prix)}` }] : []),
+      ]}
+      sommes={f.mois === 12 ? [['12 mois', fcfa(prix * 12)], ['Mois offert', `-${fcfa(prix)}`]] : []}
+      total={[f.paiement ? 'Total payé' : 'Total à payer', fcfa(f.montant)]}
+      mention={`Merci de votre confiance. Paiement ${rythmes[c.rythme].nom.toLowerCase()} (${rythmes[c.rythme].detail}). Une question sur cette facture ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
+    />
+  )
+}
+
+/** Facture de contrat dans l'espace du client connecté. */
+export function FactureContratClient() {
+  const { numero = '' } = useParams()
+  const espace = useEspaceClient()
+  if (espace?.etat === 'chargement') return <Chargement />
+  const b = espace?.etat === 'pret' ? espace.espace.abonnements.find((x) => x.contrat?.factures.some((f) => f.numero === numero)) : undefined
+  const f = b?.contrat?.factures.find((x) => x.numero === numero)
+  if (!b?.contrat || !f) return <PageIntrouvable />
+  return (
+    <DocumentFactureContrat
+      console={false}
+      c={{ ...b.contrat, formule: b.formule, entreprise: b.entreprise }}
+      f={f}
+      fil={[{ libelle: 'Factures', vers: '/client/factures' }]}
+    />
+  )
+}
+
 type Props = {
   /** Reçu d'intervention : mêmes rubriques, autres intitulés, ouvert depuis le suivi. */
   genre?: 'Facture' | 'Reçu'
+  /** Faux : pas de lien « Mon Espace » en tête (administration). */
+  racine?: boolean
   mention?: string
   numero: string
   /** Commande simulée : l'avertissement figure aussi sur la facture imprimée. */
@@ -175,7 +245,7 @@ type Props = {
   total: [string, string]
 }
 
-function DocumentFacture({ genre = 'Facture', mention, numero, demo, fictive, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
+function DocumentFacture({ genre = 'Facture', racine = true, mention, numero, demo, fictive, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
   const recu = genre === 'Reçu'
   const courriel = `mailto:?subject=${encodeURIComponent(`${genre} ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
     `${genre} ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
@@ -183,7 +253,7 @@ function DocumentFacture({ genre = 'Facture', mention, numero, demo, fictive, fi
   return (
     <Page serre>
       <EnTetePage
-        fil={[...(recu ? [] : [{ libelle: 'Mon Espace', vers: '/client/espace' }]), ...fil, { libelle: genre }]}
+        fil={[...(recu || !racine ? [] : [{ libelle: 'Mon Espace', vers: '/client/espace' }]), ...fil, { libelle: genre }]}
         titre={`${genre} ${numero}`}
         actions={
           <>

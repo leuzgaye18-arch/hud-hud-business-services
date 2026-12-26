@@ -110,3 +110,44 @@
     padding-right: 20px;
   }
 }
+
+/* Mes factures : garanties des appareils (migration 0024). */
+.garanties {
+  display: grid;
+}
+
+.garanties > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.garanties > li + li {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.garanties > li > svg {
+  color: var(--texte-orange);
+}
+
+.garanties p {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.garanties a {
+  color: var(--texte-orange);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .garanties > li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .garanties > li > :last-child {
+    grid-column: 2;
+  }
+}

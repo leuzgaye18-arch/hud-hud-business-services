@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { compteOuvert, lireEspace } from '../serveur'
+import type { FactureContrat, MoyenContrat, Rythme, StatutVisite } from './contrats'
 import { fcfa } from './format'
 import { numerosMaquette, useMagasin, type Commande, type Mode, type Moyen, type Statut } from './magasin'
 
@@ -49,7 +50,69 @@ type CommandeLue =
       lignes: { nom: string; prix: number; qte: number }[]
     }
 
-export type AbonnementClient = { complet: boolean; formule: string; statut: 'demande' | 'actif' | 'resilie'; cree_le: string; entreprise?: string | null }
+/** Migration 0024 : le contrat d'entretien, pour un abonnement relié au compte et activé. */
+export type ContratClient = {
+  nom: string
+  telephone: string
+  adresse: string
+  debut: string
+  rythme: Rythme
+  prixMensuel: number
+  visitesMois: number
+  referent: string | null
+  visites: { mois: string; prevueLe?: string; statut: StatutVisite; compteRendu: string; faiteLe?: string }[]
+  factures: Omit<FactureContrat, 'id'>[]
+}
+export type AbonnementClient = {
+  complet: boolean
+  formule: string
+  statut: 'demande' | 'actif' | 'resilie'
+  cree_le: string
+  entreprise?: string | null
+  contrat?: ContratClient | null
+}
+
+/** Migration 0024 : intervention terminée du compte, avec son reçu (si encaissée) et sa garantie. */
+export type InterventionClient = {
+  code: string
+  appareil: string
+  service: string
+  creeLe: string
+  recu?: { numero: string; le: string; moyen: string; montant: number }
+  garantie?: { mois: number; jusquAu: string; active: boolean }
+  retourGarantie: boolean
+}
+
+type ContratLu = {
+  nom: string
+  telephone: string
+  adresse: string
+  debut: string
+  rythme: Rythme
+  prix_mensuel: number
+  visites_mois: number
+  referent: string | null
+  visites: { mois: string; prevue_le: string | null; statut: StatutVisite; compte_rendu: string; faite_le: string | null }[]
+  factures: {
+    numero: string
+    debut: string
+    fin: string
+    mois: 1 | 3 | 12
+    montant: number
+    emise_le: string
+    paiement_moyen: MoyenContrat | null
+    paiement_le: string | null
+  }[]
+}
+type InterventionLue = {
+  code: string
+  appareil: string
+  service: string
+  creee_le: string
+  recu: { numero: string; le: string; moyen: string; montant: number } | null
+  garantie: { mois: number; jusqu_au: string; active: boolean } | null
+  retour_garantie: boolean
+}
 export type MessageClient = { objet: string; dossier: string; message: string; cree_le: string; reponse: string | null; repondu_le: string | null }
 
 export type DemandeClient = {
@@ -69,6 +132,7 @@ export type EspaceClient = {
   anciennesCommandes: ResumeCommande[]
   abonnements: AbonnementClient[]
   messages: MessageClient[]
+  interventions: InterventionClient[]
 }
 
 /** Statuts de la migration 0003, regroupés comme les filtres de l'espace client. */
@@ -115,16 +179,58 @@ function commande(c: Extract<CommandeLue, { complet: true }>): Commande {
 }
 
 function lire(brut: unknown): EspaceClient {
-  const r = (brut ?? {}) as { demandes?: DemandeLue[]; commandes?: CommandeLue[]; abonnements?: AbonnementClient[]; messages?: MessageClient[] }
+  const r = (brut ?? {}) as {
+    demandes?: DemandeLue[]
+    commandes?: CommandeLue[]
+    abonnements?: (Omit<AbonnementClient, 'contrat'> & { contrat?: ContratLu | null })[]
+    messages?: MessageClient[]
+    interventions?: InterventionLue[]
+  }
   const commandes = r.commandes ?? []
   return {
     demandes: (r.demandes ?? []).map(demande),
     commandes: commandes.flatMap((c) => (c.complet ? [commande(c)] : [])),
     anciennesCommandes: commandes.flatMap((c) => (c.complet ? [] : [{ numero: c.numero, statut: statutDe(c.statut), date: c.creee_le }])),
-    abonnements: r.abonnements ?? [],
+    abonnements: (r.abonnements ?? []).map((b) => ({ ...b, contrat: b.contrat ? contrat(b.contrat) : null })),
     messages: r.messages ?? [],
+    interventions: (r.interventions ?? []).map((i) => ({
+      code: i.code,
+      appareil: i.appareil,
+      service: i.service,
+      creeLe: i.creee_le,
+      recu: i.recu ?? undefined,
+      garantie: i.garantie ? { mois: i.garantie.mois, jusquAu: i.garantie.jusqu_au, active: i.garantie.active } : undefined,
+      retourGarantie: i.retour_garantie,
+    })),
   }
 }
+
+const contrat = (c: ContratLu): ContratClient => ({
+  nom: c.nom,
+  telephone: c.telephone.replace(/^\+221(\d{2})(\d{3})(\d{2})(\d{2})$/, '+221 $1 $2 $3 $4'),
+  adresse: c.adresse,
+  debut: c.debut,
+  rythme: c.rythme,
+  prixMensuel: c.prix_mensuel,
+  visitesMois: c.visites_mois,
+  referent: c.referent,
+  visites: c.visites.map((v) => ({
+    mois: v.mois,
+    prevueLe: v.prevue_le ?? undefined,
+    statut: v.statut,
+    compteRendu: v.compte_rendu,
+    faiteLe: v.faite_le ?? undefined,
+  })),
+  factures: c.factures.map((f) => ({
+    numero: f.numero,
+    debut: f.debut,
+    fin: f.fin,
+    mois: f.mois,
+    montant: f.montant,
+    emiseLe: f.emise_le,
+    paiement: f.paiement_moyen && f.paiement_le ? { moyen: f.paiement_moyen, le: f.paiement_le } : undefined,
+  })),
+})
 
 /* ---------- Mémoire partagée par l'espace et les pages de commandes ---------- */
 

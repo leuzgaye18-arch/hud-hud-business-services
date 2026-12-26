@@ -395,6 +395,18 @@ export async function agirMission(code: string, action: ActionMission, valeurs: 
   if (error) throw error
 }
 
+/** Pièces du stock posées sur la mission (migration 0024). */
+export async function noterPiecesMission(code: string, pieces: { piece: string; quantite: number }[]) {
+  const { error } = await (await clientCompte()).rpc('prestataire_pieces', { p_code: code, p_pieces: pieces })
+  if (error) throw error
+}
+
+/** Compte rendu d'une visite d'entretien (migration 0024). */
+export async function envoyerCompteRendu(visite: string, texte: string) {
+  const { error } = await (await clientCompte()).rpc('prestataire_visite', { p_id: visite, p_compte_rendu: texte })
+  if (error) throw error
+}
+
 export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
   const { error } = await (await clientCompte()).rpc('prestataire_disponibilite', { p_dispo: dispo, p_zones: zones })
   if (error) throw error

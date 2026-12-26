@@ -114,6 +114,24 @@ export function useAction() {
   }
 }
 
+/** Comme useAction, pour les actions qui rendent leur propre message d'erreur ('' : enregistrée). */
+export function useEssai() {
+  const notifier = useNotifier()
+  const occupe = useRef(false)
+  return async (action: () => Promise<string>, titre: string, texte: string) => {
+    if (occupe.current) return false
+    occupe.current = true
+    try {
+      const probleme = await action()
+      if (probleme) notifier('Action non enregistrée', probleme, 'erreur')
+      else notifier(titre, texte)
+      return !probleme
+    } finally {
+      occupe.current = false
+    }
+  }
+}
+
 /** Photos envoyées par le prestataire pendant la mission (migration 0015). Réservées à l'équipe. */
 export function PhotosIntervention({ code }: { code: string }) {
   const [photos, setPhotos] = useState<PhotoIntervention[] | null>()

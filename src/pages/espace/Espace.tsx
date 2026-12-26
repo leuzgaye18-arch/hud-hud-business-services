@@ -4,8 +4,18 @@ import { Link, Navigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Champ, EnTetePage, Encart, EtatVide, Filtres, Page, Zone } from '../../components/ui'
+import { factureEnRetard, rythmes } from '../../donnees/contrats'
+import { dateFr } from '../../donnees/dates'
 import { dossiers } from '../../donnees/dossiers'
-import { oublierEspace, rafraichirEspace, rechargerEspace, useCommandesClient, useEspaceClient, type DemandeClient } from '../../donnees/espaceClient'
+import {
+  oublierEspace,
+  rafraichirEspace,
+  rechargerEspace,
+  useCommandesClient,
+  useEspaceClient,
+  type AbonnementClient,
+  type DemandeClient,
+} from '../../donnees/espaceClient'
 import { fcfa } from '../../donnees/format'
 import { connecter, statuts, totalDe, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
@@ -206,6 +216,7 @@ export function Espace() {
                     <p>
                       {b.entreprise ? `${b.entreprise} · ` : ''}Demandé le {dateCourte(b.cree_le)}
                     </p>
+                    {b.contrat && <ResumeContrat c={b.contrat} />}
                   </div>
                 )
               })
@@ -220,6 +231,39 @@ export function Espace() {
 
       <Assistance nom={session.nom} contact={session.contact} />
     </Page>
+  )
+}
+
+/** Migration 0024 : prochaine visite, dernier compte rendu et factures du contrat d'entretien. */
+function ResumeContrat({ c }: { c: NonNullable<AbonnementClient['contrat']> }) {
+  const prochaine = c.visites
+    .filter((v) => v.statut === 'a_planifier' || v.statut === 'planifiee')
+    .sort((a, b) => (a.prevueLe ?? `${a.mois}T99`).localeCompare(b.prevueLe ?? `${b.mois}T99`))[0]
+  const derniere = c.visites.filter((v) => v.statut === 'faite').sort((a, b) => (b.faiteLe ?? '').localeCompare(a.faiteLe ?? ''))[0]
+  const aRegler = c.factures.filter((f) => !f.paiement)
+  return (
+    <>
+      <p>
+        {fcfa(c.prixMensuel)}/mois · paiement {rythmes[c.rythme].nom.toLowerCase()} · {c.visitesMois} visite{c.visitesMois > 1 && 's'}/mois
+        {c.referent && ` · technicien : ${c.referent}`}
+      </p>
+      <p>
+        Prochaine visite :{' '}
+        {prochaine ? (prochaine.prevueLe ? dateFr(prochaine.prevueLe) : 'date bientôt fixée par notre équipe') : 'aucune pour le moment'}
+      </p>
+      {derniere && (
+        <p>
+          Dernière visite{derniere.faiteLe && ` (${dateFr(derniere.faiteLe, false).toLowerCase()})`} : {derniere.compteRendu}
+        </p>
+      )}
+      <p>
+        <Link to="/client/factures">
+          {aRegler.length
+            ? `${aRegler.length} facture${aRegler.length > 1 ? 's' : ''} à régler${aRegler.some((f) => factureEnRetard(f)) ? ' (en retard)' : ''}`
+            : 'Factures du contrat'}
+        </Link>
+      </p>
+    </>
   )
 }
 

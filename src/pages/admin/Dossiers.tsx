@@ -1,12 +1,14 @@
-import { Ban, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
+import { Ban, Boxes, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
 import {
   changerGarantie,
+  changerPiecesDossier,
   enregistrerLivraison,
   enregistrerPaiement,
   fixerRendezVous,
@@ -18,9 +20,10 @@ import {
 import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } from '../../donnees/dates'
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
+import { coutPieces, margeDossier, type ChoixPiece } from '../../donnees/stock'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
-import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction } from './commun'
+import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } from './commun'
 import { MessageWhatsapp } from './MessageWhatsapp'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
@@ -265,6 +268,44 @@ function GarantieAdmin({ d }: { d: DossierConsole }) {
   )
 }
 
+/** Migration 0024 : pièces du stock posées sur le dossier (notées par le technicien, corrigées ici). */
+function PiecesAdmin({ d }: { d: DossierConsole }) {
+  const essai = useEssai()
+  const { pieces = [] } = useAdmin()
+  const [choix, setChoix] = useState<ChoixPiece[]>(() => (d.pieces ?? []).map((p) => ({ piece: p.piece, quantite: p.quantite })))
+  const catalogue = pieces.filter((p) => p.actif).map(({ id, nom, categorie, quantite }) => ({ id, nom, categorie, quantite }))
+  const poses = d.pieces ?? []
+  const change = piecesChangees(choix, poses)
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <Boxes size={16} aria-hidden="true" />
+        Pièces du stock
+      </p>
+      <p className={styles.discret} role="status">
+        {poses.length
+          ? `${poses.map((p) => `${p.quantite} × ${p.nom}`).join(', ')} · coût d’achat ${fcfa(coutPieces(poses))}`
+          : 'Aucune pièce du stock notée sur ce dossier.'}
+      </p>
+      <EditeurPieces catalogue={catalogue} avant={poses} valeur={choix} onChange={setChoix} />
+      {change && (
+        <div className={styles.rangee}>
+          <Bouton
+            variante="marine"
+            disabled={!choixValides(choix)}
+            onClick={() => void essai(() => changerPiecesDossier(d, choix), 'Pièces enregistrées', 'Le stock de l’atelier est mis à jour.')}
+          >
+            Enregistrer les pièces
+          </Bouton>
+          <Bouton variante="contour" onClick={() => setChoix(poses.map((p) => ({ piece: p.piece, quantite: p.quantite })))}>
+            Annuler
+          </Bouton>
+        </div>
+      )}
+    </div>
+  )
+}
+
 /** Migration 0022 : paiement de la réparation ; le premier encaissement crée le reçu du client. */
 function SuiviPaiement({ d }: { d: DossierConsole }) {
   const agir = useAction()
@@ -283,7 +324,7 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
             {d.paiement
               ? `Encaissé · ${fcfa(d.tarif)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}${
                   d.partPrestataire !== undefined ? ` · Part du technicien : ${fcfa(d.partPrestataire)}` : ''
-                }`
+                }${d.pieces?.length ? ` · Pièces : ${fcfa(coutPieces(d.pieces))}` : ''} · Marge Hud Hud : ${fcfa(margeDossier(d) ?? 0)}`
               : `${fcfa(d.tarif)} à encaisser`}
           </p>
           <div className={styles.champs}>
@@ -407,6 +448,7 @@ function Fiche({ d }: { d: DossierConsole }) {
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
         {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
         {d.garantie && <GarantieAdmin d={d} />}
+        {(d.statut !== 'annulee' || Boolean(d.pieces?.length)) && d.statut !== 'nouvelle' && <PiecesAdmin d={d} />}
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>

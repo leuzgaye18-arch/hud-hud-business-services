@@ -2,7 +2,8 @@ import { BadgeDispo, BadgePrestataire, Portrait } from '../../components/espaces
 import styles from '../../components/espaces.module.css'
 import { Encart } from '../../components/ui'
 import { experience, useConsole, type DossierConsole } from '../../donnees/console'
-import { useEspacePrestataire } from '../../donnees/espacePrestataire'
+import { useEspacePrestataire, type VisiteTechnicien } from '../../donnees/espacePrestataire'
+import type { PieceAtelier } from '../../donnees/stock'
 
 /** Compte de démonstration (identifiant et mot de passe) : Moussa Diop et ses missions d'exemple. */
 export const MOI = 'moussa'
@@ -14,7 +15,7 @@ export const MOI = 'moussa'
 export function useMoi() {
   const etat = useConsole()
   const reel = useEspacePrestataire()
-  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, reel }
+  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, reel }
   const trouve = etat.prestataires.find((p) => p.id === MOI)!
   const missions = etat.dossiers.filter((d) => d.prestataire === MOI)
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
@@ -25,7 +26,27 @@ export function useMoi() {
     recu: versementsRecus.reduce((s, v) => s + v.montant, 0),
     versementsRecus,
   }
-  return { ...etat, moi, missions, reel: null }
+  const pieces: PieceAtelier[] = (etat.pieces ?? [])
+    .filter((p) => p.actif)
+    .map(({ id, nom, categorie, quantite }) => ({ id, nom, categorie, quantite }))
+  const visites: VisiteTechnicien[] = (etat.contrats ?? []).flatMap((c) =>
+    c.visites
+      .filter((v) => v.prestataire === MOI && v.statut !== 'annulee')
+      .map((v) => ({
+        id: v.id,
+        mois: v.mois,
+        prevueLe: v.prevueLe,
+        statut: v.statut,
+        compteRendu: v.compteRendu,
+        faiteLe: v.faiteLe,
+        entreprise: c.entreprise,
+        formule: c.formule,
+        contact: c.nom,
+        adresse: c.adresse,
+        note: c.note,
+      })),
+  )
+  return { ...etat, moi, missions, pieces, visites, reel: null }
 }
 
 /** « Zone (adresse) » quand l'adresse est connue ; les vraies missions ne donnent que la zone. */
