@@ -1,0 +1,47 @@
+.pad {
+  display: grid;
+  gap: 8px;
+}
+
+.toile {
+  width: 100%;
+  max-width: 600px;
+  aspect-ratio: 600 / 220;
+  border: 2px dashed var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: #fff;
+  cursor: crosshair;
+  /* Le doigt dessine au lieu de faire défiler la page. */
+  touch-action: none;
+}
+
+.toile[data-desactive] {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 600px;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.pied button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--texte-orange);
+  font: 700 13px/18px var(--police-corps);
+  cursor: pointer;
+}
+
+.pied button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

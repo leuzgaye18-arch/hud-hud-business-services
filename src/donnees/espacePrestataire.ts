@@ -245,6 +245,8 @@ const messages: Record<string, string> = {
   mission_introuvable: 'Cette mission ne vous est plus confiée.',
   motif_requis: 'Indiquez le motif de votre refus (5 caractères au moins).',
   rapport_incomplet: 'Décrivez les travaux réalisés et la durée de l’intervention.',
+  signature_requise: 'Faites signer le client, ou cochez « Client absent ou refus » et écrivez la raison (5 caractères au moins).',
+  signature_invalide: 'La signature n’a pas pu être lue. Effacez-la et faites signer de nouveau.',
   acces_refuse: 'Votre accès à l’espace prestataire n’est plus ouvert.',
 }
 

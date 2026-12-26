@@ -6,7 +6,7 @@ import { Carte } from '../../components/ui'
 import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
 import type { DossierConsole } from '../../donnees/console'
 import { factureEnRetard, periodeFr, type Contrat } from '../../donnees/contrats'
-import { dateFr, estDemain, jourIso, souhaitFr } from '../../donnees/dates'
+import { jourIso, souhaitFr } from '../../donnees/dates'
 import { stockBas, type Piece } from '../../donnees/stock'
 import { fcfa } from '../../donnees/format'
 import { modeleDossier } from '../../donnees/messagesWhatsapp'
@@ -29,11 +29,8 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
   for (const d of dossiers) {
     if (d.statut === 'annulee') continue
     const surPlace = !d.mode || d.mode === 'sur_place'
-    const ouvert = d.statut !== 'terminee'
-    // Migration 0023 : rappel la veille du rendez-vous fixé, ou rendez-vous à fixer si le client a donné un souhait.
-    if (ouvert && d.mode !== 'depot' && estDemain(d.rdvLe))
-      liste.push({ d, raison: `Rendez-vous demain · ${dateFr(d.rdvLe!)}`, modele: 'rappelRdv' })
-    else if (surPlace && d.statut === 'acceptee' && !d.enRoute && !d.rdvLe)
+    // Les rendez-vous de demain sont dans la carte « À prévenir pour demain » (migration 0027).
+    if (surPlace && d.statut === 'acceptee' && !d.enRoute && !d.rdvLe)
       liste.push({ d, raison: `Rendez-vous à rappeler · ${d.creneau}`, modele: 'rappelRdv' })
     if (d.souhait && !d.rdvLe && d.mode !== 'depot' && ['nouvelle', 'attente', 'sollicite', 'acceptee'].includes(d.statut))
       liste.push({ d, raison: `Rendez-vous à fixer · souhait du client : ${souhaitFr(d.souhait)}` })
@@ -50,29 +47,13 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
 
 type AutreRelance = { cle: string; titre: string; raison: string; vers: string; ouvrir: string; telephone?: string; message?: { titre: string; texte: string } }
 
-/** Migration 0024 : visites d'entretien de demain, factures de contrat en retard, visites à planifier, pièces à racheter. */
-export function autresRelances(contrats: Contrat[], pieces: Piece[], nomDe: (id?: string) => string | undefined): AutreRelance[] {
+/** Migration 0024 : factures de contrat en retard, visites à planifier, pièces à racheter. */
+export function autresRelances(contrats: Contrat[], pieces: Piece[]): AutreRelance[] {
   const liste: AutreRelance[] = []
   const mois = `${jourIso().slice(0, 7)}-01`
   for (const c of contrats) {
     const vers = `/admin/contrats?contrat=${c.id}`
     if (c.statut === 'actif') {
-      for (const v of c.visites)
-        if (v.statut === 'planifiee' && estDemain(v.prevueLe)) {
-          const prenom = nomDe(v.prestataire)?.split(' ')[0]
-          liste.push({
-            cle: `visite ${v.id}`,
-            titre: c.entreprise,
-            raison: `Visite d’entretien demain · ${dateFr(v.prevueLe!)}${prenom ? ` · ${prenom}` : ' · technicien à choisir'}`,
-            vers,
-            ouvrir: 'Ouvrir le contrat',
-            telephone: c.telephone,
-            message: {
-              titre: 'Rappel de visite',
-              texte: `Bonjour ${c.nom}, c’est Hud Hud Business Services. Petit rappel : notre technicien${prenom ? ` ${prenom}` : ''} passe demain, ${dateFr(v.prevueLe!).toLowerCase()}, pour la visite d’entretien de ${c.entreprise}. À demain !`,
-            },
-          })
-        }
       const aFixer = c.visites.filter((v) => v.mois === mois && v.statut === 'a_planifier').length
       if (aFixer)
         liste.push({ cle: `planifier ${c.id}`, titre: c.entreprise, raison: `${aFixer} visite${aFixer > 1 ? 's' : ''} d’entretien à planifier ce mois-ci`, vers, ouvrir: 'Planifier' })
@@ -105,10 +86,10 @@ export function autresRelances(contrats: Contrat[], pieces: Piece[], nomDe: (id?
 }
 
 export function RelancesDuJour() {
-  const { dossiers, contrats = [], pieces = [], prestataires } = useAdmin()
+  const { dossiers, contrats = [], pieces = [] } = useAdmin()
   const notifier = useNotifier()
   const dossiersARelancer = relancesDuJour(dossiers)
-  const autres = autresRelances(contrats, pieces, (id) => prestataires.find((p) => p.id === id)?.nom)
+  const autres = autresRelances(contrats, pieces)
   const liste = [...dossiersARelancer, ...autres]
   return (
     <Carte>

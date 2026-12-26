@@ -1,4 +1,4 @@
-import type { Dossier, RecuDossier, RemiseDossier } from './donnees/dossiers'
+import type { Dossier, RecuDossier, RemiseDossier, SignatureDossier } from './donnees/dossiers'
 import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
@@ -118,6 +118,8 @@ type DossierServeur = {
   retour_ouvert?: string | null
   /** Migration 0026. */
   remise?: RemiseDossier | null
+  /** Migration 0027. */
+  signature?: SignatureDossier | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -167,6 +169,7 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       retourGarantie: d.retour_garantie,
       retourOuvert: d.retour_ouvert ?? undefined,
       remise: d.remise ?? undefined,
+      signature: d.signature ?? undefined,
     },
     note: d.note,
   }

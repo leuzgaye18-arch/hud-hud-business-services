@@ -420,3 +420,16 @@
   display: grid;
   gap: 14px;
 }
+
+/* Migration 0027 : bon d'intervention signé. */
+.signature {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 1px solid var(--bordure-succes);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-succes);
+  color: var(--texte-succes);
+  font: var(--texte-legende);
+}

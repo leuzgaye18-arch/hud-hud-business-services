@@ -1606,3 +1606,42 @@ tr > td.celluleLarge {
   flex: none;
   gap: 8px;
 }
+
+/* Migration 0027 : signature du client (fond blanc, comme dans le cadre de signature). */
+.signature {
+  width: 100%;
+  max-width: 420px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: #fff;
+}
+
+/* Migration 0027 : boutons d'une ligne qui passent à la ligne sur mobile (rappels, bons de commande). */
+.boutonsLigne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Cases à cocher en colonnes (pièces d'un fournisseur). */
+.cases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cases > legend {
+  margin-bottom: 8px;
+}
+
+/* Bon de commande : la ligne garde son détail au-dessus du formulaire de réception. */
+.relances > li.colonneLigne {
+  display: grid;
+}
+
+.quantite {
+  width: 110px;
+}

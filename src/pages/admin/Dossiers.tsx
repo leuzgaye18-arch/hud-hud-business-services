@@ -1,5 +1,5 @@
 import { Ban, Boxes, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
@@ -14,6 +14,7 @@ import {
   fixerRendezVous,
   majDossier,
   priseEnCharge,
+  lireSignature,
   publierAvis,
   useAdmin,
 } from '../../donnees/administration'
@@ -746,6 +747,7 @@ export function DetailMissionAdmin() {
             </Carte>
           )}
           {d.avis && <AvisClient d={d} />}
+          {d.signature && <SignatureClient d={d} />}
           {d.rapportEnvoye && d.rapport && (
             <Carte titre="Rapport d’intervention">
               <p>{d.rapport.travaux}</p>
@@ -805,5 +807,41 @@ export function DetailMissionAdmin() {
         </div>
       </div>
     </PageConsole>
+  )
+}
+
+/** Migration 0027 : signature du client à la clôture, ou raison écrite par le technicien. */
+function SignatureClient({ d }: { d: DossierConsole }) {
+  const s = d.signature!
+  const [image, setImage] = useState<string | null | undefined>(s.image ?? (s.le && serveurActif ? undefined : null))
+  useEffect(() => {
+    if (image !== undefined) return
+    let actif = true
+    void lireSignature(d.code).then((i) => actif && setImage(i))
+    return () => {
+      actif = false
+    }
+  }, [d.code, image])
+  return (
+    <Carte titre="Signature du client">
+      {s.le ? (
+        <>
+          <p className={styles.vert}>
+            Signé{s.nom ? ` par ${s.nom}` : ''} le {dateFr(s.le)}
+          </p>
+          {image === undefined ? (
+            <p className={styles.discret}>Chargement de la signature…</p>
+          ) : image ? (
+            <img src={image} alt={`Signature du client pour ${d.code}`} className={styles.signature} />
+          ) : (
+            <p className={styles.discret}>Image indisponible.</p>
+          )}
+        </>
+      ) : (
+        <p className={styles.orange} role="status">
+          Non signé · raison donnée par le technicien : {s.refus}
+        </p>
+      )}
+    </Carte>
   )
 }

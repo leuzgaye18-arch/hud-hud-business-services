@@ -9,6 +9,7 @@ import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece
 import { messagesCode, type CodePromo, type ReductionDossier } from './promo'
 import { categoriesDepense, messagesDepense, type Depense } from './depenses'
 import { messagesEquipe, roles, type Membre, type RoleAdmin } from './equipe'
+import { messageCommande, type CommandeFournisseur, type Fournisseur, type StatutCommandeF } from './fournisseurs'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -74,6 +75,9 @@ const vide: Etat = {
   equipe: [],
   codes: [],
   depenses: [],
+  rappels: [],
+  fournisseurs: [],
+  commandesFournisseurs: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -196,6 +200,10 @@ type Reponse = {
     remise_valeur?: number | null
     parrain_id?: string | null
     avoir?: number
+    /** Migration 0027. */
+    signature_le?: string | null
+    signature_nom?: string | null
+    signature_refus?: string | null
   }[]
   commandes: {
     numero: string
@@ -233,13 +241,39 @@ type Reponse = {
   }[]
   versements?: { id: string; prestataire_id: string; montant: number; moyen: MoyenFrais; note: string; cree_le: string }[]
   /** Migration 0024. */
-  pieces?: { id: string; nom: string; categorie: string; quantite: number; prix_achat?: number; prix_vente: number; seuil: number; actif: boolean; utilisees: number }[]
+  pieces?: {
+    id: string
+    nom: string
+    categorie: string
+    quantite: number
+    prix_achat?: number
+    prix_vente: number
+    seuil: number
+    actif: boolean
+    utilisees: number
+    fournisseur_id?: string | null
+  }[]
+  /** Migration 0027 : rappels faits (tous) ; fournisseurs et commandes (gérant). */
+  rappels?: string[]
+  fournisseurs?: { id: string; nom: string; whatsapp: string; note: string; actif: boolean }[]
+  commandes_fournisseurs?: {
+    id: string
+    numero: string
+    fournisseur_id: string
+    statut: StatutCommandeF
+    note: string
+    cree_par: string
+    cree_le: string
+    recue_le: string | null
+    total: number
+    lignes: { piece: string; nom: string; quantite: number; quantite_recue: number; prix_achat: number }[]
+  }[]
   /** Migration 0026 : rôle ; équipe, codes et dépenses pour le gérant seulement. */
   role?: RoleAdmin
   moi?: string
   equipe?: { user_id: string; nom: string; role: RoleAdmin; courriel: string; ajoute_le: string }[]
   codes?: { id: string; code: string; type: CodePromo['type']; valeur: number; cible: CodePromo['cible']; fin: string | null; max_utilisations: number | null; utilisations: number; actif: boolean; note: string }[]
-  depenses?: { id: string; le: string; categorie: Depense['categorie']; libelle: string; montant: number; ajoute_par: string }[]
+  depenses?: { id: string; le: string; categorie: Depense['categorie']; libelle: string; montant: number; ajoute_par: string; commande_fournisseur_id?: string | null }[]
   contrats?: {
     id: string
     formule: string
@@ -342,6 +376,10 @@ function traduire(r: Reponse) {
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
+    signature:
+      d.signature_le || d.signature_refus
+        ? { le: d.signature_le ?? undefined, nom: d.signature_nom ?? undefined, refus: d.signature_refus ?? undefined }
+        : undefined,
     depart: d.rapport_le ? heureDe(d.rapport_le) : undefined,
     publicationBloquee: d.publication_bloquee,
     restitue: d.restitue,
@@ -437,6 +475,7 @@ function traduire(r: Reponse) {
     seuil: p.seuil,
     actif: p.actif,
     utilisees: p.utilisees,
+    fournisseur: p.fournisseur_id ?? undefined,
   }))
   const contrats: Contrat[] = (r.contrats ?? []).map((c) => ({
     id: c.id,
@@ -489,10 +528,48 @@ function traduire(r: Reponse) {
     actif: c.actif,
     note: c.note,
   }))
-  const depenses: Depense[] = (r.depenses ?? []).map((x) => ({ id: x.id, le: x.le, categorie: x.categorie, libelle: x.libelle, montant: x.montant, par: x.ajoute_par }))
+  const depenses: Depense[] = (r.depenses ?? []).map((x) => ({
+    id: x.id,
+    le: x.le,
+    categorie: x.categorie,
+    libelle: x.libelle,
+    montant: x.montant,
+    par: x.ajoute_par,
+    commandeFournisseur: x.commande_fournisseur_id ?? undefined,
+  }))
+  const fournisseurs: Fournisseur[] = r.fournisseurs ?? []
+  const commandesFournisseurs: CommandeFournisseur[] = (r.commandes_fournisseurs ?? []).map((c) => ({
+    id: c.id,
+    numero: c.numero,
+    fournisseur: c.fournisseur_id,
+    statut: c.statut,
+    note: c.note,
+    par: c.cree_par,
+    creeLe: c.cree_le,
+    recueLe: c.recue_le ?? undefined,
+    total: c.total,
+    lignes: c.lignes.map((l) => ({ piece: l.piece, nom: l.nom, quantite: l.quantite, quantiteRecue: l.quantite_recue, prixAchat: l.prix_achat })),
+  }))
   // Sans la migration 0026, le compte est gérant (seul rôle qui existait).
   const role: RoleAdmin = r.role ?? 'gerant'
-  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements, pieces, contrats, role, moiAdmin: r.moi ?? '', equipe, codes, depenses }
+  return {
+    nomAdmin: r.nom,
+    dossiers,
+    prestataires,
+    commandes,
+    journal,
+    versements,
+    pieces,
+    contrats,
+    role,
+    moiAdmin: r.moi ?? '',
+    equipe,
+    codes,
+    depenses,
+    rappels: r.rappels ?? [],
+    fournisseurs,
+    commandesFournisseurs,
+  }
 }
 
 type ReponseSite = {
@@ -594,6 +671,12 @@ export async function quitter() {
 }
 
 /** Adresse de la photo, valable dix minutes. */
+/** Migration 0027 : image de la signature du client (lue seulement quand la fiche du dossier l'affiche). */
+export async function lireSignature(code: string): Promise<string | null> {
+  const { data, error } = await (await clientAdmin()).rpc('admin_signature', { p_code: code })
+  return error ? null : ((data as string | null) ?? null)
+}
+
 export async function lienPhoto(nom: string) {
   const { data } = await (await clientAdmin()).storage.from('photos-demandes').createSignedUrl(nom, 600)
   return data?.signedUrl
@@ -1182,6 +1265,7 @@ export const enregistrerDepense = (id: string | null, v: ValeursDepense) =>
     if (!v.le || !(v.montant > 0)) return 'depense_invalide'
     if (serveurActif) return agir('admin_depense', { p_id: id, p_valeurs: { le: v.le, categorie: v.categorie, libelle: v.libelle.trim(), montant: v.montant } })
     const { depenses } = demo.etatConsole()
+    if (id && depenses.find((d) => d.id === id)?.commandeFournisseur) return 'depense_liee'
     const neuve: Depense = { ...v, libelle: v.libelle.trim(), id: id ?? `dp${Date.now()}`, par: 'Administration Hud Hud' }
     demo.ecrire({ depenses: id ? depenses.map((d) => (d.id === id ? neuve : d)) : [neuve, ...depenses] })
     demo.journaliser('DÉPENSE', neuve.libelle || categoriesDepense[v.categorie], `${id ? 'Dépense modifiée' : 'Dépense notée'} : ${fcfa(v.montant)}.`)
@@ -1190,6 +1274,7 @@ export const enregistrerDepense = (id: string | null, v: ValeursDepense) =>
 export const supprimerDepense = (d: Depense) =>
   essayer(() => {
     if (serveurActif) return agir('admin_supprimer_depense', { p_id: d.id })
+    if (d.commandeFournisseur) return 'depense_liee'
     demo.ecrire({ depenses: demo.etatConsole().depenses.filter((x) => x.id !== d.id) })
     demo.journaliser('DÉPENSE', d.libelle || categoriesDepense[d.categorie], `Dépense de ${fcfa(d.montant)} supprimée.`)
   }, messagesGerant)
@@ -1217,3 +1302,154 @@ export const retirerMembre = (m: Membre) =>
     demo.ecrire({ equipe: equipe.filter((x) => x.id !== m.id) })
     demo.journaliser('ÉQUIPE', m.nom, 'Membre retiré de l’administration.')
   }, messagesGerant)
+
+/* ---------- Rappels de la veille (migration 0027, toute l'équipe) ---------- */
+
+/** Note le client comme prévenu (ou remet le rappel à faire). Lève une erreur en cas d'échec. */
+export async function marquerPrevenu(cle: string, prevenu: boolean) {
+  if (serveurActif) return agir('admin_rappel', { p_cle: cle, p_prevenu: prevenu })
+  const { rappels } = demo.etatConsole()
+  demo.ecrire({ rappels: prevenu ? [...rappels.filter((c) => c !== cle), cle] : rappels.filter((c) => c !== cle) })
+}
+
+/* ---------- Fournisseurs et bons de commande (migration 0027, gérant) ---------- */
+
+const messagesFournisseur: Record<string, string> = {
+  fournisseur_invalide: 'Indiquez un nom (2 à 80 caractères) et un numéro WhatsApp sénégalais (+221 suivi de 9 chiffres), ou laissez-le vide.',
+  fournisseur_existe: 'Un fournisseur porte déjà ce nom.',
+  fournisseur_introuvable: 'Ce fournisseur n’existe plus.',
+  commande_invalide: 'Vérifiez les quantités (de 1 à 10 000) et les prix.',
+  commande_introuvable: 'Ce bon de commande n’existe plus.',
+  commande_deja_traitee: 'Ce bon de commande est déjà reçu ou annulé.',
+  piece_introuvable: 'Une des pièces n’existe plus dans le stock.',
+  reserve_gerant: 'Réservé au gérant.',
+}
+
+export type ValeursFournisseur = Omit<Fournisseur, 'id'> & { pieces: string[] }
+
+/** Numéro saisi librement (« 77 000 01 01 ») ramené à +221XXXXXXXXX ; '' si vide ; null si invalide. */
+export function numeroWhatsapp(saisie: string) {
+  const chiffres = saisie.replace(/\D/g, '')
+  if (!chiffres) return ''
+  const local = chiffres.startsWith('221') ? chiffres.slice(3) : chiffres
+  return /^[0-9]{9}$/.test(local) ? `+221${local}` : null
+}
+
+export const enregistrerFournisseur = (id: string | null, v: ValeursFournisseur) =>
+  essayer(() => {
+    const nom = v.nom.trim()
+    const whatsapp = numeroWhatsapp(v.whatsapp)
+    if (nom.length < 2 || nom.length > 80 || whatsapp === null) return 'fournisseur_invalide'
+    const valeurs = { nom, whatsapp, note: v.note.trim().slice(0, 300), actif: v.actif, pieces: v.pieces }
+    if (serveurActif) return agir('admin_fournisseur', { p_id: id, p_valeurs: valeurs })
+    const { fournisseurs, pieces } = demo.etatConsole()
+    if (fournisseurs.some((f) => f.nom.toLowerCase() === nom.toLowerCase() && f.id !== id)) return 'fournisseur_existe'
+    const fid = id ?? `f${Date.now()}`
+    const fiche: Fournisseur = { id: fid, nom, whatsapp, note: valeurs.note, actif: v.actif }
+    demo.ecrire({
+      fournisseurs: id ? fournisseurs.map((f) => (f.id === id ? fiche : f)) : [...fournisseurs, fiche],
+      // Comme le serveur : les pièces cochées passent à ce fournisseur, les autres le quittent.
+      pieces: pieces.map((p) =>
+        v.pieces.includes(p.id) ? { ...p, fournisseur: fid } : p.fournisseur === fid ? { ...p, fournisseur: undefined } : p,
+      ),
+    })
+    demo.journaliser('FOURNISSEUR', nom, id ? 'Fiche modifiée.' : 'Fournisseur ajouté.')
+  }, messagesFournisseur)
+
+export const supprimerFournisseur = (f: Fournisseur) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_supprimer_fournisseur', { p_id: f.id })
+    const { fournisseurs, pieces, commandesFournisseurs } = demo.etatConsole()
+    const garde = commandesFournisseurs.some((c) => c.fournisseur === f.id)
+    demo.ecrire({
+      fournisseurs: garde ? fournisseurs.map((x) => (x.id === f.id ? { ...x, actif: false } : x)) : fournisseurs.filter((x) => x.id !== f.id),
+      pieces: pieces.map((p) => (p.fournisseur === f.id ? { ...p, fournisseur: undefined } : p)),
+    })
+    demo.journaliser('FOURNISSEUR', f.nom, garde ? 'Fournisseur retiré (gardé pour ses anciennes commandes).' : 'Fournisseur supprimé.')
+  }, messagesFournisseur)
+
+/** Prépare un bon de commande. Rend { erreur } ou { numero } pour le message WhatsApp. */
+export async function creerCommandeFournisseur(f: Fournisseur, lignes: { piece: string; quantite: number }[], note: string) {
+  let numero = ''
+  const erreur = await essayer(async () => {
+    if (!lignes.length || lignes.some((l) => !Number.isInteger(l.quantite) || l.quantite < 1 || l.quantite > 10000)) return 'commande_invalide'
+    if (serveurActif) {
+      const { data, error } = await (await clientAdmin()).rpc('admin_commande_fournisseur', { p_fournisseur: f.id, p_lignes: lignes, p_note: note.trim().slice(0, 300) })
+      if (error) throw error
+      numero = (data as { numero: string }).numero
+      await verifierAcces()
+      return
+    }
+    const { commandesFournisseurs, pieces } = demo.etatConsole()
+    const annee = new Date().getFullYear()
+    numero = `BC-${annee}-${String(commandesFournisseurs.length + 1).padStart(4, '0')}`
+    const commande: CommandeFournisseur = {
+      id: `cf${Date.now()}`,
+      numero,
+      fournisseur: f.id,
+      statut: 'envoyee',
+      note: note.trim().slice(0, 300),
+      par: 'Administration Hud Hud',
+      creeLe: new Date().toISOString(),
+      total: 0,
+      lignes: lignes.map((l) => {
+        const p = pieces.find((x) => x.id === l.piece)
+        return { piece: l.piece, nom: p?.nom ?? 'Pièce', quantite: l.quantite, quantiteRecue: 0, prixAchat: p?.prixAchat ?? 0 }
+      }),
+    }
+    demo.ecrire({ commandesFournisseurs: [commande, ...commandesFournisseurs] })
+    demo.journaliser('FOURNISSEUR', numero, `Commande préparée pour ${f.nom} (${lignes.length} pièce(s)).`)
+  }, messagesFournisseur)
+  return { erreur, numero }
+}
+
+export const texteCommande = (f: Fournisseur, c: CommandeFournisseur) => messageCommande(f, c.numero, c.lignes, c.note)
+
+/** Réception : quantités reçues et prix payé à l'unité. Le stock et le prix d'achat se mettent à jour ; la dépense « Achats » est créée. */
+export const recevoirCommande = (c: CommandeFournisseur, lignes: { piece: string; quantite: number; prixAchat: number }[]) =>
+  essayer(() => {
+    if (lignes.some((l) => !Number.isInteger(l.quantite) || l.quantite < 0 || l.quantite > 10000 || !Number.isInteger(l.prixAchat) || l.prixAchat < 0))
+      return 'commande_invalide'
+    if (serveurActif)
+      return agir('admin_recevoir_commande', { p_id: c.id, p_lignes: lignes.map((l) => ({ piece: l.piece, quantite: l.quantite, prix_achat: l.prixAchat })) })
+    const etat = demo.etatConsole()
+    const actuelle = etat.commandesFournisseurs.find((x) => x.id === c.id)
+    if (!actuelle) return 'commande_introuvable'
+    if (actuelle.statut !== 'envoyee') return 'commande_deja_traitee'
+    const recu = (piece: string) => lignes.find((l) => l.piece === piece)
+    const nouvelles = actuelle.lignes.map((l) => ({ ...l, quantiteRecue: recu(l.piece)?.quantite ?? 0, prixAchat: recu(l.piece)?.prixAchat ?? l.prixAchat }))
+    const total = nouvelles.reduce((s, l) => s + l.quantiteRecue * l.prixAchat, 0)
+    const f = etat.fournisseurs.find((x) => x.id === c.fournisseur)
+    demo.ecrire({
+      commandesFournisseurs: etat.commandesFournisseurs.map((x) => (x.id === c.id ? { ...x, statut: 'recue', recueLe: new Date().toISOString(), total, lignes: nouvelles } : x)),
+      pieces: etat.pieces.map((p) => {
+        const l = nouvelles.find((x) => x.piece === p.id)
+        return l && l.quantiteRecue > 0 ? { ...p, quantite: p.quantite + l.quantiteRecue, prixAchat: l.prixAchat } : p
+      }),
+      depenses:
+        total > 0
+          ? [
+              {
+                id: `dp${Date.now()}`,
+                le: demo.aujourdhuiIso(),
+                categorie: 'achats',
+                libelle: `Pièces · ${f?.nom ?? 'fournisseur'} · ${c.numero}`,
+                montant: total,
+                par: 'Administration Hud Hud',
+                commandeFournisseur: c.id,
+              },
+              ...etat.depenses,
+            ]
+          : etat.depenses,
+    })
+    demo.journaliser('STOCK', c.numero, `Commande reçue de ${f?.nom ?? 'fournisseur'} : ${fcfa(total)}, stock mis à jour.`)
+  }, messagesFournisseur)
+
+export const annulerCommande = (c: CommandeFournisseur) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_annuler_commande', { p_id: c.id })
+    const { commandesFournisseurs } = demo.etatConsole()
+    if (commandesFournisseurs.find((x) => x.id === c.id)?.statut !== 'envoyee') return 'commande_deja_traitee'
+    demo.ecrire({ commandesFournisseurs: commandesFournisseurs.map((x) => (x.id === c.id ? { ...x, statut: 'annulee' } : x)) })
+    demo.journaliser('FOURNISSEUR', c.numero, 'Commande annulée.')
+  }, messagesFournisseur)

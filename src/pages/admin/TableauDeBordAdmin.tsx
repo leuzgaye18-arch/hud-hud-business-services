@@ -7,6 +7,7 @@ import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
 import { AlertesTelephone } from './AlertesTelephone'
 import { EnTeteAdmin, useAlertes } from './commun'
+import { PrevenirDemain } from './PrevenirDemain'
 import { RelancesDuJour } from './Relances'
 
 const semainesFictives: [string, number][] = [
@@ -78,6 +79,7 @@ export function TableauDeBordAdmin() {
           </p>
         ))}
       </div>
+      <PrevenirDemain />
       <RelancesDuJour />
       <AlertesTelephone />
       <div className={styles.duo}>

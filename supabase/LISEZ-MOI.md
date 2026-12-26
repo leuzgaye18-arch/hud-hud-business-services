@@ -208,6 +208,23 @@ Tant que 0025 n'est pas exécutée, la part reste calculée sur le prix entier.
 
 Tant que 0026 n'est pas exécutée, le site marche comme avant : les codes sont refusés (« Ce code n'existe pas »).
 
+## 0027 : signature du client, rappels de la veille, bilan du mois, fournisseurs
+
+À exécuter après 0026 (SQL Editor → New query → coller `0027_signature_rappels_fournisseurs.sql` → Run).
+
+- **Signature** : le technicien ne peut plus clôturer sans faire signer le client au doigt, sauf s'il coche
+  « Client absent ou refus de signer » et écrit la raison. L'image est rangée à part (`signatures_dossiers`) et seule
+  l'administration la voit. Le client voit « Signé par … le … » dans son suivi et sur son reçu, jamais l'image ni la raison.
+- **Rappels** : carte « À prévenir pour demain » sur le tableau de bord (rendez-vous et visites d'entretien du lendemain),
+  message WhatsApp prêt, puis bouton « Prévenu » (table `rappels_rdv`, gardée 60 jours). La secrétaire y a accès.
+- **Bilan du mois** (gérant) : Statistiques → « Télécharger le bilan (Excel) ». Calculé dans le navigateur, rien en base.
+- **Fournisseurs** (gérant) : tables `fournisseurs`, `commandes_fournisseurs`, `lignes_commandes_fournisseurs`.
+  La réception d'un bon augmente le stock, met à jour le prix d'achat et crée une dépense « Achats » liée. Cette dépense
+  ne se modifie pas et n'est pas retirée du bénéfice, car les pièces comptent quand elles sont posées.
+
+Tant que 0027 n'est pas exécutée, le technicien fait signer mais la signature n'est pas gardée (l'ancien serveur
+clôture sans elle), et les boutons « Prévenu » et les fournisseurs affichent une erreur. Exécuter 0027 juste après la mise en ligne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

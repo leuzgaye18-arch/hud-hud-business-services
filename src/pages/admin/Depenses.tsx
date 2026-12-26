@@ -1,4 +1,4 @@
-import { Pencil, Plus, Receipt, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Receipt, Trash2, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
@@ -44,8 +44,9 @@ export function Depenses() {
       <Carte>
         <div className={styles.entre}>
           <p className={styles.discret}>
-            Notez ici les dépenses de Hud Hud : loyer, transport, carburant, salaires, achats hors stock… Les pièces du stock n’y
-            figurent pas : elles comptent quand elles sont posées. Le bénéfice réel apparaît dans Statistiques.
+            Notez ici les dépenses de Hud Hud : loyer, transport, carburant, salaires, achats hors stock… Les achats de pièces
+            reçus des fournisseurs s’ajoutent tout seuls ; ils ne sont pas retirés du bénéfice, car les pièces comptent quand elles
+            sont posées. Le bénéfice réel apparaît dans Statistiques.
           </p>
           <Bouton onClick={() => setEdition('nouvelle')}>
             <Plus size={14} aria-hidden="true" /> Nouvelle dépense
@@ -72,15 +73,21 @@ export function Depenses() {
                     <div>
                       <p className={styles.fort}>{d.libelle || categoriesDepense[d.categorie]}</p>
                       <p className={styles.discret}>
-                        {dateFr(d.le, false)} · {categoriesDepense[d.categorie]}
+                        {dateFr(d.le, false)} · {d.commandeFournisseur ? 'Achat de pièces pour le stock' : categoriesDepense[d.categorie]}
                         {d.par && ` · noté par ${d.par}`}
                       </p>
                     </div>
                     <div className={styles.enLigne} style={{ alignItems: 'center' }}>
                       <b>{fcfa(d.montant)}</b>
-                      <Bouton variante="contour" taille="petit" aria-label={`Modifier ${d.libelle || categoriesDepense[d.categorie]}`} onClick={() => setEdition(d)}>
-                        <Pencil size={14} aria-hidden="true" />
-                      </Bouton>
+                      {d.commandeFournisseur ? (
+                        <Bouton variante="contour" taille="petit" to="/admin/fournisseurs" aria-label={`Voir la commande de ${d.libelle}`}>
+                          <Truck size={14} aria-hidden="true" />
+                        </Bouton>
+                      ) : (
+                        <Bouton variante="contour" taille="petit" aria-label={`Modifier ${d.libelle || categoriesDepense[d.categorie]}`} onClick={() => setEdition(d)}>
+                          <Pencil size={14} aria-hidden="true" />
+                        </Bouton>
+                      )}
                     </div>
                   </li>
                 ))}

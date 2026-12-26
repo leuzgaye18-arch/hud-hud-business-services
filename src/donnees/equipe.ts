@@ -13,7 +13,7 @@ export const roles: Record<RoleAdmin, { nom: string; texte: string }> = {
 }
 
 /** Pages réservées au gérant (la base refuse aussi ces données et actions à une secrétaire). */
-export const pagesGerant = ['encaissements', 'statistiques', 'paiements', 'depenses', 'codes', 'equipe']
+export const pagesGerant = ['encaissements', 'statistiques', 'paiements', 'depenses', 'codes', 'equipe', 'fournisseurs']
 
 export const messagesEquipe: Record<string, string> = {
   reserve_gerant: 'Action réservée au gérant.',

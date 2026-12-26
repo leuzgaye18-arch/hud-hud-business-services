@@ -14,6 +14,8 @@ export type Piece = {
   actif: boolean
   /** Total déjà posé sur des dossiers. */
   utilisees: number
+  /** Migration 0027 : fournisseur habituel. */
+  fournisseur?: string
 }
 
 /** Pièce posée sur un dossier. Le prix d'achat est celui du jour de la pose (absent côté technicien). */

@@ -13,6 +13,7 @@ import { agir, noterPieces } from '../../donnees/espacePrestataire'
 import { messagesStock, type ChoixPiece } from '../../donnees/stock'
 import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
+import { PadSignature } from '../../components/PadSignature'
 
 const minutes = (h: string) => {
   const [heures = 0, min = 0] = h.split(' h ').map(Number)
@@ -125,6 +126,11 @@ export function Rapport() {
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
   const [depart] = useState(heure)
+  // Migration 0027 : signature obligatoire pour clôturer, sauf client absent ou refus (raison écrite).
+  const [signature, setSignature] = useState('')
+  const [signataire, setSignataire] = useState('')
+  const [sansSignature, setSansSignature] = useState(false)
+  const [raison, setRaison] = useState('')
   const [pieces, setPieces] = useState<ChoixPiece[]>(() =>
     'd' in mission ? (mission.d.pieces ?? []).map((p) => ({ piece: p.piece, quantite: p.quantite })) : [],
   )
@@ -148,7 +154,10 @@ export function Rapport() {
       setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
       return
     }
+    if (!brouillon && !sansSignature && !signature) return setErreur('Faites signer le client dans le cadre, ou cochez « Client absent ou refus ».')
+    if (!brouillon && sansSignature && raison.trim().length < 5) return setErreur('Écrivez pourquoi le client n’a pas signé (5 caractères au moins).')
     if (!choixValides(pieces)) return setErreur('Indiquez une quantité pour chaque pièce, ou retirez la ligne.')
+    const signe = sansSignature ? { sans_signature: raison.trim() } : { signature, signataire: signataire.trim() }
     // Les pièces d'abord : le stock baisse, et une pièce manquante arrête l'envoi avant la fin de la mission.
     if (piecesChangees(pieces, d.pieces ?? [])) {
       setEnvoi(true)
@@ -158,7 +167,7 @@ export function Rapport() {
     }
     if (reel) {
       setEnvoi(true)
-      const probleme = await agir(d.code, brouillon ? 'brouillon' : 'terminer', rapport)
+      const probleme = await agir(d.code, brouillon ? 'brouillon' : 'terminer', brouillon ? rapport : { ...rapport, ...signe })
       setEnvoi(false)
       if (probleme) return setErreur(probleme)
       if (brouillon) return notifier('Brouillon enregistré', 'Vous pourrez le compléter plus tard.')
@@ -171,8 +180,16 @@ export function Rapport() {
     }
     majDossier(
       d.code,
-      { rapport, depart, rapportEnvoye: true, statut: 'terminee' },
-      'Rapport d’intervention envoyé. Mission terminée.',
+      {
+        rapport,
+        depart,
+        rapportEnvoye: true,
+        statut: 'terminee',
+        signature: sansSignature
+          ? { refus: raison.trim() }
+          : { le: new Date().toISOString(), nom: signataire.trim() || undefined, image: signature },
+      },
+      sansSignature ? `Rapport envoyé. Mission terminée sans signature du client : ${raison.trim()}` : 'Rapport d’intervention envoyé. Mission terminée.',
       moi.nom,
     )
     majPrestataire(MOI, { terminees: moi.terminees + 1, dispo: 'disponible' })
@@ -209,6 +226,35 @@ export function Rapport() {
             <Case name="valide" defaultChecked={d.rapport?.valide}>
               Le client a validé l’intervention sur place
             </Case>
+          </Carte>
+          <Carte titre="Signature du client">
+            <p className={styles.discret}>
+              Obligatoire pour envoyer le rapport. Le client signe pour confirmer l’intervention ; il voit ensuite « Signé le … » dans son suivi.
+            </p>
+            {!sansSignature && (
+              <>
+                <PadSignature onChange={setSignature} desactive={envoi} />
+                <Champ
+                  label="Nom de la personne qui signe (facultatif)"
+                  value={signataire}
+                  maxLength={80}
+                  onChange={(e) => setSignataire(e.target.value)}
+                  placeholder="Aïda Sow"
+                />
+              </>
+            )}
+            <Case checked={sansSignature} onChange={(e) => setSansSignature(e.target.checked)}>
+              Client absent ou refus de signer
+            </Case>
+            {sansSignature && (
+              <Zone
+                label="Raison (visible par Hud Hud seulement)"
+                value={raison}
+                maxLength={300}
+                onChange={(e) => setRaison(e.target.value)}
+                placeholder="Client absent, appareil remis à son voisin Moussa."
+              />
+            )}
           </Carte>
           <Carte titre="Pièces du stock utilisées">
             <p className={styles.discret}>Notez les pièces prises à l’atelier : le stock est mis à jour tout seul.</p>

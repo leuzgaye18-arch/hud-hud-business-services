@@ -28,7 +28,15 @@ export type Dossier = {
   retourOuvert?: string
   /** Migration 0026 : code promo ou de parrainage et avoir déduits du montant confirmé. */
   remise?: RemiseDossier
+  /** Migration 0027 : bon d'intervention signé par le client (date, nom), ou non signé. Jamais l'image. */
+  signature?: SignatureDossier
 }
+
+export type SignatureDossier = { le: string | null; nom: string | null; refus: boolean }
+
+/** « Signé par Aïda Sow le mardi 3 novembre, 16 h 40 » ou « Non signé (client absent) ». */
+export const phraseSignature = (s: SignatureDossier, date: (iso: string) => string) =>
+  s.le ? `Signé${s.nom ? ` par ${s.nom}` : ''} le ${date(s.le)}` : 'Non signé : client absent ou refus de signer'
 
 export type RemiseDossier = {
   code: string | null
@@ -140,6 +148,7 @@ export const dossiers: Dossier[] = [
     ],
     avis: '« Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel. »',
     recu: { numero: 'REC-2026-0001', le: '2026-11-27T16:50:00', moyen: 'wave', montant: 28000 },
+    signature: { le: '2026-11-27T16:45:00', nom: 'Awa Mbaye', refus: false },
     garantie: { jusquAu: '2027-02-27', mois: 3, active: true },
   },
 ]

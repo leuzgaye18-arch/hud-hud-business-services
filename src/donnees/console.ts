@@ -13,6 +13,7 @@ import { piecesMaquette, type Piece, type PieceDossier } from './stock'
 import { codesMaquette, type CodePromo, type ReductionDossier } from './promo'
 import { depensesMaquette, type Depense } from './depenses'
 import { equipeMaquette, type Membre, type RoleAdmin } from './equipe'
+import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
 /**
  * Données de démonstration communes aux sites Prestataire et Administration, gardées dans ce navigateur :
@@ -116,6 +117,8 @@ export type DossierConsole = {
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
   rapportEnvoye?: boolean
+  /** Migration 0027 : signature du client à la clôture, ou raison de son absence. L'image n'est lue qu'à la demande. */
+  signature?: { le?: string; nom?: string; refus?: string; image?: string }
   telephoneAutorise?: boolean
   publicationBloquee?: boolean
   restitue?: boolean
@@ -568,7 +571,7 @@ const initial = {
     { id: 'v1', prestataire: 'cheikh', montant: 10000, moyen: 'wave', note: 'Acompte sur HH-2026-0036', le: '2026-11-28T10:00:00' },
   ] as Versement[],
   /** Migration 0024 : stock de l'atelier et contrats d'entretien. */
-  pieces: piecesMaquette as Piece[],
+  pieces: piecesMaquette.map((p) => ({ ...p, fournisseur: fournisseurDesPieces[p.id] })) as Piece[],
   contrats: contratsMaquette() as Contrat[],
   /** Migration 0026 : rôle du compte connecté, équipe, codes promo et dépenses (ces trois-là : gérant seulement). */
   role: 'gerant' as RoleAdmin,
@@ -576,6 +579,10 @@ const initial = {
   equipe: equipeMaquette as Membre[],
   codes: codesMaquette as CodePromo[],
   depenses: depensesMaquette() as Depense[],
+  /** Migration 0027 : rappels de la veille déjà faits (clés), fournisseurs et bons de commande (gérant). */
+  rappels: [] as string[],
+  fournisseurs: fournisseursMaquette as Fournisseur[],
+  commandesFournisseurs: commandesFournisseursMaquette() as CommandeFournisseur[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }

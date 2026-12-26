@@ -14,6 +14,8 @@ import { netDe } from '../../donnees/promo'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
 import { encaissementsDe, type Encaissement } from './Encaissements'
+import { BilanMois } from './BilanMois'
+import { compteDansBenefice } from '../../donnees/depenses'
 
 type Periode = 'mois' | 'trimestre' | 'annee'
 const periodes = [
@@ -123,9 +125,10 @@ export function Statistiques() {
   const payes = dossiers.filter((d) => d.paiement && dans(d.paiement.iso))
   const marge = payes.reduce((s, d) => s + (margeDossier(d) ?? 0), 0)
   // Migration 0026 : bénéfice réel = encaissé − parts des techniciens − pièces posées − dépenses notées.
+  // Migration 0027 : sans les achats de pièces aux fournisseurs, déjà comptés quand les pièces sont posées.
   const parts = payes.reduce((s, d) => s + (d.partPrestataire ?? 0), 0)
   const piecesPosees = payes.reduce((s, d) => s + coutPieces(d.pieces), 0)
-  const depensesPeriode = depenses.filter((x) => dans(x.le)).reduce((s, x) => s + x.montant, 0)
+  const depensesPeriode = depenses.filter((x) => dans(x.le) && compteDansBenefice(x)).reduce((s, x) => s + x.montant, 0)
   const benefice = ca - parts - piecesPosees - depensesPeriode
   const decides = recus.filter((d) => !['nouvelle', 'attente'].includes(d.statut))
   const acceptes = decides.filter((d) => d.statut !== 'annulee')
@@ -179,6 +182,7 @@ export function Statistiques() {
           comptent à leur prix de vente (leur prix d’achat n’est pas noté).
         </p>
       </Carte>
+      <BilanMois />
       <div className={styles.stats} data-n="4">
         <p className={styles.stat} data-ton="succes">
           Chiffre d’affaires encaissé

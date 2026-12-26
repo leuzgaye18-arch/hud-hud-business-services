@@ -12,7 +12,7 @@ import { useCommandesClient, useEspaceClient } from '../../donnees/espaceClient'
 import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalCommandeClient } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
-import { dossiers, libelleRemise, moyensRecu, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, moyensRecu, phraseSignature, type Dossier } from '../../donnees/dossiers'
 import { consulterDossier, serveurActif } from '../../serveur'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -137,7 +137,7 @@ export function RecuIntervention() {
       etat="Payé"
       ton="succes"
       client={`Client Hud Hud\n${zone}, Dakar`}
-      origine={['Dossier', `${d.code}\n${d.objet}`]}
+      origine={['Dossier', [d.code, d.objet, ...(d.signature ? [`Bon d’intervention : ${phraseSignature(d.signature, (iso) => dateLongue(iso))}`] : [])].join('\n')]}
       paiement={[
         `Intervention : ${moyensRecu[r.moyen]}, le ${dateLongue(r.le)}`,
         ...(f ? [`Livraison aller : ${moyensRecu[f.moyen]}, le ${dateLongue(f.le)}`] : []),

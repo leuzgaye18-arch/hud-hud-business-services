@@ -1,4 +1,4 @@
-import { CalendarClock, FileText, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
+import { CalendarClock, FileText, PenLine, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -7,7 +7,7 @@ import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../.
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { lienWhatsapp } from '../../mise-en-page/contact'
-import { dossiers, libelleRemise, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, phraseSignature, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, ErreurEnvoi, noterDossierServeur, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
@@ -249,6 +249,11 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                   ))}
                 </dl>
               </Carte>
+            )}
+            {dossier.signature && (
+              <p className={styles.signature} role="status">
+                <PenLine size={16} aria-hidden="true" /> Bon d’intervention · {phraseSignature(dossier.signature, (iso) => dateFr(iso))}
+              </p>
             )}
             {dossier.recu && (
               <Carte titre="Reçu de paiement">
