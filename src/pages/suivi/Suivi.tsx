@@ -7,7 +7,7 @@ import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../.
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { lienWhatsapp } from '../../mise-en-page/contact'
-import { dossiers, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, ErreurEnvoi, noterDossierServeur, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
@@ -159,6 +159,18 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
               <dt>Montant confirmé :</dt>
               <dd className={styles.confirme}>{dossier.confirme ?? 'En attente de validation'}</dd>
             </div>
+            {dossier.remise && (
+              <div>
+                <dt>{libelleRemise(dossier.remise)} :</dt>
+                <dd className={styles.confirme}>
+                  {dossier.confirme
+                    ? `− ${fcfa(dossier.remise.montant)}`
+                    : dossier.remise.type === 'pourcent'
+                      ? `− ${dossier.remise.valeur} % sur le montant confirmé`
+                      : `− ${fcfa((dossier.remise.valeur ?? 0) + dossier.remise.avoir)} sur le montant confirmé`}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
         <div className={styles.qr}>

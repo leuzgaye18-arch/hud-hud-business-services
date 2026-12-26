@@ -1,7 +1,8 @@
-import type { Dossier, RecuDossier } from './donnees/dossiers'
+import type { Dossier, RecuDossier, RemiseDossier } from './donnees/dossiers'
 import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
+import { messagesCode, type ApercuCode } from './donnees/promo'
 import type { Demande } from './pages/devis/Devis'
 import { appareilDe, detailComplet, modeDe, souhaitDe, type ModeRemise } from './pages/devis/services'
 
@@ -20,6 +21,15 @@ const messages: Record<string, string> = {
   trop_de_messages: 'Trop de messages aujourd’hui avec ce numéro. Écrivez-nous sur WhatsApp.',
   trop_d_abonnements: 'Nous avons déjà reçu vos demandes d’abonnement aujourd’hui.',
   stock_insuffisant: 'Un article de votre panier n’a plus assez de stock disponible.',
+  ...messagesCode,
+}
+
+/** Migration 0026 : vérifie un code avant l'envoi. Rend l'aperçu, null (code vide) ou le code d'erreur. */
+export async function verifierCodeServeur(code: string, cible: 'boutique' | 'reparations', telephone: string): Promise<ApercuCode | string | null> {
+  const supabase = await clientEnvoi()
+  const { data, error } = await supabase.rpc('verifier_code', { p_code: code, p_cible: cible, p_telephone: telephone })
+  if (error) return error.code === 'PGRST202' ? 'code_invalide' : messagesCode[error.message] ? error.message : 'code_invalide'
+  return (data as ApercuCode | null) ?? null
 }
 
 // Chargés seulement à l'appel, pour ne pas alourdir l'ouverture du site.
@@ -60,7 +70,13 @@ export async function envoyerDemande(demande: Demande) {
   }
   const mode = modeDe(demande)
   const souhait = demande.jour && mode !== 'depot' ? { p_jour: demande.jour, p_moment: demande.moment ?? '' } : {}
-  let { data, error } = await supabase.rpc('creer_demande', { ...champs, p_mode: mode, ...souhait })
+  const code = demande.codePromo ? { p_code: demande.codePromo.code } : {}
+  let { data, error } = await supabase.rpc('creer_demande', { ...champs, p_mode: mode, ...souhait, ...code })
+  // Base sans la migration 0026 : la demande part sans le code (il reste écrit dans le détail).
+  if (error?.code === 'PGRST202' && demande.codePromo) {
+    const detail = `${champs.p_detail}\nCode : ${demande.codePromo.code}`.slice(0, 1000)
+    ;({ data, error } = await supabase.rpc('creer_demande', { ...champs, p_detail: detail, p_mode: mode, ...souhait }))
+  }
   // Base sans la migration 0023 : le moment souhaité reste écrit dans le détail.
   if (error?.code === 'PGRST202' && demande.jour) {
     const detail = `${champs.p_detail}\nMoment souhaité : ${souhaitDe(demande)}`.slice(0, 1000)
@@ -100,6 +116,8 @@ type DossierServeur = {
   garantie?: { mois: number; jusqu_au: string; active: boolean } | null
   retour_garantie?: boolean
   retour_ouvert?: string | null
+  /** Migration 0026. */
+  remise?: RemiseDossier | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -148,6 +166,7 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       garantie: d.garantie ? { jusquAu: d.garantie.jusqu_au, mois: d.garantie.mois, active: d.garantie.active } : undefined,
       retourGarantie: d.retour_garantie,
       retourOuvert: d.retour_ouvert ?? undefined,
+      remise: d.remise ?? undefined,
     },
     note: d.note,
   }
@@ -196,9 +215,11 @@ export async function creerCommandeServeur(
   livraison: Livraison,
   moyen: Moyen,
   articles: { id: string; qte: number }[],
+  code = '',
 ) {
   const supabase = await clientEnvoi()
   const { data, error } = await supabase.rpc('creer_commande', {
+    ...(code && { p_code: code }),
     p_nom: livraison.nom,
     p_telephone: livraison.telephone,
     p_mode: livraison.mode,
@@ -210,7 +231,7 @@ export async function creerCommandeServeur(
     p_articles: articles,
   })
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
-  return data as { numero: string; facture: string; recu: string; total_ttc: number }
+  return data as { numero: string; facture: string; recu: string; total_ttc: number; remise?: number }
 }
 
 /** Enregistre une candidature prestataire côté serveur. */

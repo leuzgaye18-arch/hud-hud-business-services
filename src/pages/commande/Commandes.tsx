@@ -7,7 +7,7 @@ import { factureEnRetard, formulesContrat, periodeFr } from '../../donnees/contr
 import { dateFr } from '../../donnees/dates'
 import { dossiers } from '../../donnees/dossiers'
 import { useCommandesClient, useEspaceClient, type EspaceClient } from '../../donnees/espaceClient'
-import { statuts, totalDe, type Commande, type Statut } from '../../donnees/magasin'
+import { statuts, totalCommandeClient, type Commande, type Statut } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import styles from './listes.module.css'
 
@@ -58,7 +58,7 @@ export function Commandes() {
                 vers: `/client/commandes/${c.numero}`,
                 action: 'Voir le suivi',
                 code: c.numero,
-                cellules: [dateLongue(c.date), `${n} article${n > 1 ? 's' : ''}`, fcfa(totalDe(c.articles, c.livraison.mode))],
+                cellules: [dateLongue(c.date), `${n} article${n > 1 ? 's' : ''}`, fcfa(totalCommandeClient(c))],
                 badge: [statuts[c.statut].nom, statuts[c.statut].ton],
               }
             })}
@@ -84,7 +84,7 @@ const facturesDe = (commandes: Commande[], reel?: EspaceClient | null): LigneFac
         numero: c.facture,
         date: c.date,
         reference: `Commande ${c.numero}`,
-        montant: fcfa(totalDe(c.articles, c.livraison.mode)),
+        montant: fcfa(totalCommandeClient(c)),
         etat: c.moyen === 'remise' ? ['À régler', 'attente'] : ['Payée', 'succes'],
         vers: `/client/commandes/${c.numero}/facture`,
       })),

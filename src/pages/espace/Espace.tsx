@@ -1,7 +1,8 @@
-import { Bell, FileText, Printer, RefreshCw, Send } from 'lucide-react'
+import { Bell, Copy, FileText, Gift, Printer, RefreshCw, Send } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
+import { CODE_DEMO, PARRAINAGE } from '../../donnees/promo'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Champ, EnTetePage, Encart, EtatVide, Filtres, Page, Zone } from '../../components/ui'
 import { factureEnRetard, rythmes } from '../../donnees/contrats'
@@ -15,9 +16,10 @@ import {
   useEspaceClient,
   type AbonnementClient,
   type DemandeClient,
+  type ParrainageClient,
 } from '../../donnees/espaceClient'
 import { fcfa } from '../../donnees/format'
-import { connecter, statuts, totalDe, useMagasin } from '../../donnees/magasin'
+import { connecter, statuts, totalCommandeClient, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { deconnecterCompte, envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
@@ -61,6 +63,8 @@ export function Espace() {
   const anciennes = reel?.anciennesCommandes ?? []
   const abonnements = reel?.abonnements ?? []
   const reponses = (reel?.messages ?? []).filter((m) => m.reponse).slice(0, 3)
+  // Compte de démonstration : un filleul déjà récompensé.
+  const parrainage = espace ? reel?.parrainage : { code: CODE_DEMO, filleuls: 1, gagnes: 1, disponible: PARRAINAGE, enCours: 0 }
 
   return (
     <Page>
@@ -179,7 +183,7 @@ export function Espace() {
                     {n} article{n > 1 ? 's' : ''} · {c.articles.map((a) => a.nom).join(', ')}
                   </p>
                   <p>
-                    <b className={styles.code}>{fcfa(totalDe(c.articles, c.livraison.mode))}</b>
+                    <b className={styles.code}>{fcfa(totalCommandeClient(c))}</b>
                     <Link to={`/client/commandes/${c.numero}${livree ? '/facture' : ''}`}>
                       <Printer size={14} aria-hidden="true" />
                       {livree ? 'Facture' : 'Détail'}
@@ -226,11 +230,55 @@ export function Espace() {
               </p>
             )}
           </Carte>
+          {parrainage && <CarteParrainage p={parrainage} />}
         </div>
       </div>
 
       <Assistance nom={session.nom} contact={session.contact} />
     </Page>
+  )
+}
+
+/** Migration 0026 : code de parrainage à partager ; 2 000 FCFA pour le filleul et pour le parrain. */
+function CarteParrainage({ p }: { p: ParrainageClient }) {
+  const notifier = useNotifier()
+  const message = `Je fais réparer mes appareils chez Hud Hud. Avec mon code ${p.code}, tu as ${fcfa(PARRAINAGE)} de remise sur ta première réparation : ${location.origin}/client/devis`
+  return (
+    <Carte
+      titre={
+        <span className={styles.titre}>
+          <Gift size={16} aria-hidden="true" />
+          Parrainez vos proches
+        </span>
+      }
+    >
+      <p>
+        Votre proche a {fcfa(PARRAINAGE)} de remise sur sa première réparation. Vous recevez {fcfa(PARRAINAGE)} sur votre prochaine
+        réparation dès que la sienne est payée.
+      </p>
+      <p className={styles.codeParrainage}>
+        <b>{p.code}</b>
+        <button
+          type="button"
+          onClick={() =>
+            void navigator.clipboard?.writeText(p.code).then(
+              () => notifier('Code copié', 'Collez-le dans votre message.'),
+              () => notifier('Copie impossible', 'Notez le code à la main.'),
+            )
+          }
+        >
+          <Copy size={14} aria-hidden="true" /> Copier
+        </button>
+      </p>
+      <BoutonExterne href={`https://wa.me/?text=${encodeURIComponent(message)}`}>Partager sur WhatsApp</BoutonExterne>
+      <p className={styles.discret}>
+        {p.filleuls === 0
+          ? 'Aucun proche parrainé pour l’instant.'
+          : `${p.filleuls} proche${p.filleuls > 1 ? 's' : ''} parrainé${p.filleuls > 1 ? 's' : ''} · ${p.gagnes} récompense${p.gagnes > 1 ? 's' : ''} gagnée${p.gagnes > 1 ? 's' : ''}`}
+        {p.disponible > 0 && ` · ${fcfa(p.disponible)} à utiliser sur votre prochaine demande`}
+        {p.enCours > 0 && ` · ${fcfa(p.enCours)} déjà réservés sur une réparation en cours`}
+      </p>
+    </Carte>
   )
 }
 

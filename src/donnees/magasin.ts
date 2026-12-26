@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { trouverProduit } from './produits'
+import { reductionSur, type ApercuCode } from './promo'
 
 /**
  * Données de démonstration du client, gardées dans ce navigateur.
@@ -33,6 +34,8 @@ export type Commande = {
   statut: Statut
   /** Vrai seulement si Hud Hud a reçu la commande sur le serveur. */
   transmise?: boolean
+  /** Migration 0026 : code promo appliqué au sous-total. */
+  remise?: { code: string; montant: number }
 }
 
 /** Compte local de démonstration : aucun mot de passe n'est enregistré. */
@@ -47,6 +50,8 @@ type Etat = {
   avis: Record<string, number>
   /** Identifiants des matériels mis en favoris, du plus récent au plus ancien. */
   favoris: string[]
+  /** Migration 0026 : code promo accepté pour le panier en cours. */
+  codePromo?: ApercuCode
 }
 
 export const FRAIS_LIVRAISON = 2500
@@ -158,6 +163,11 @@ export const changerQuantite = (id: string, qte: number) => {
   })
 }
 
+export const appliquerCodePanier = (codePromo?: ApercuCode) => ecrire({ codePromo })
+
+/** Remise du code sur le sous-total des articles (jamais sur la livraison). */
+export const remisePanier = (articles: Article[], code?: ApercuCode) => (code && !code.parrainage ? reductionSur(sousTotal(articles), code) : 0)
+
 export const retirer = (id: string) => ecrire({ panier: etat.panier.filter((l) => l.id !== id) })
 
 /** Ajoute le matériel aux favoris, ou l'en retire s'il y est déjà. Renvoie vrai s'il vient d'être ajouté. */
@@ -199,8 +209,10 @@ export const articlesDuPanier = (panier: Etat['panier']) =>
 export function passerCommande(
   moyen: Moyen,
   reference?: string,
-  identifiants?: { numero: string; facture: string; recu: string },
+  identifiants?: { numero: string; facture: string; recu: string; remise?: number },
 ): Commande {
+  const articles = articlesDuPanier(etat.panier)
+  const montant = identifiants ? (identifiants.remise ?? 0) : remisePanier(articles, etat.codePromo)
   const suite = Math.max(...etat.commandes.map((c) => Number(c.numero.slice(-4)))) + 1
   const maintenant = new Date()
   const suffixe = `${maintenant.getFullYear()}-${String(suite).padStart(4, '0')}`
@@ -209,14 +221,15 @@ export function passerCommande(
     facture: identifiants?.facture ?? `FAC-${suffixe}`,
     recu: identifiants?.recu ?? `RC-${suffixe}`,
     date: maintenant.toISOString(),
-    articles: articlesDuPanier(etat.panier),
+    articles,
     livraison: etat.livraison,
     moyen,
     reference,
     statut: 'preparation',
     transmise: Boolean(identifiants),
+    ...(montant > 0 && etat.codePromo && { remise: { code: etat.codePromo.code, montant } }),
   }
-  ecrire({ commandes: [commande, ...etat.commandes], panier: [] })
+  ecrire({ commandes: [commande, ...etat.commandes], panier: [], codePromo: undefined })
   return commande
 }
 
@@ -224,7 +237,10 @@ export function passerCommande(
 
 export const sousTotal = (articles: Article[]) => articles.reduce((s, a) => s + a.prix * a.qte, 0)
 export const fraisDe = (mode: Mode) => (mode === 'domicile' ? FRAIS_LIVRAISON : 0)
-export const totalDe = (articles: Article[], mode: Mode) => sousTotal(articles) + fraisDe(mode)
+export const totalDe = (articles: Article[], mode: Mode, remise = 0) => sousTotal(articles) - remise + fraisDe(mode)
+/** Total d'une commande passée, remise déduite. */
+export const totalCommandeClient = (c: Pick<Commande, 'articles' | 'livraison' | 'remise'>) =>
+  totalDe(c.articles, c.livraison.mode, c.remise?.montant)
 
 export const libelles = {
   domicile: { nom: 'Livraison à domicile', frais: '2 500 FCFA', total: 'Total TTC' },

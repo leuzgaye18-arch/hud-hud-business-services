@@ -4,7 +4,7 @@ import { Badge, Carte, EnTetePage, Lignes, LigneTotal, Page } from '../../compon
 import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
 import { Chargement } from '../../components/Chargement'
 import { useCommandesClient } from '../../donnees/espaceClient'
-import { totalDe } from '../../donnees/magasin'
+import { totalCommandeClient } from '../../donnees/magasin'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -41,10 +41,11 @@ export function RecuCommande() {
               { nom: 'Référence', valeur: commande.reference, code: true },
               { nom: 'Date', valeur: dateHeure(commande.date) },
               { nom: 'Facture', valeur: commande.facture, code: true },
+              ...(commande.remise ? [{ nom: `Code ${commande.remise.code}`, valeur: `− ${fcfa(commande.remise.montant)}` }] : []),
             ]}
           />
           <div className={styles.paye}>
-            <LigneTotal nom="Total payé">{fcfa(totalDe(commande.articles, commande.livraison.mode))}</LigneTotal>
+            <LigneTotal nom="Total payé">{fcfa(totalCommandeClient(commande))}</LigneTotal>
           </div>
           <div className={styles.boutons}>
             <Bouton taille="large" onClick={() => print()}>

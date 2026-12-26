@@ -10,6 +10,7 @@ import { prixDe } from '../../donnees/contrats'
 import { jourIso } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { coutPieces, margeDossier } from '../../donnees/stock'
+import { netDe } from '../../donnees/promo'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
 import { encaissementsDe, type Encaissement } from './Encaissements'
@@ -92,7 +93,7 @@ function exporter(dossiers: DossierConsole[], nomPrestataire: (id?: string) => s
       d.zone,
       statutsDossier[d.statut].nom,
       nomPrestataire(d.prestataire),
-      d.paiement ? (d.tarif ?? 0) : '',
+      d.paiement ? netDe(d) : '',
       coutPieces(d.pieces),
       d.partPrestataire ?? '',
       margeDossier(d) ?? '',
@@ -109,7 +110,7 @@ function exporter(dossiers: DossierConsole[], nomPrestataire: (id?: string) => s
 
 /** Migration 0024 : chiffres clés de l'activité, calculés à partir des données de l'administration. */
 export function Statistiques() {
-  const { dossiers, commandes, prestataires, contrats = [] } = useAdmin()
+  const { dossiers, commandes, prestataires, contrats = [], depenses = [] } = useAdmin()
   const [periode, setPeriode] = useState<Periode>('mois')
   const debut = debutDe(periode)
   const dans = (iso?: string) => !iso || iso.slice(0, 10) >= debut
@@ -121,6 +122,11 @@ export function Statistiques() {
   const recus = dossiers.filter((d) => dans(d.creeLe) && !d.retourDe)
   const payes = dossiers.filter((d) => d.paiement && dans(d.paiement.iso))
   const marge = payes.reduce((s, d) => s + (margeDossier(d) ?? 0), 0)
+  // Migration 0026 : bénéfice réel = encaissé − parts des techniciens − pièces posées − dépenses notées.
+  const parts = payes.reduce((s, d) => s + (d.partPrestataire ?? 0), 0)
+  const piecesPosees = payes.reduce((s, d) => s + coutPieces(d.pieces), 0)
+  const depensesPeriode = depenses.filter((x) => dans(x.le)).reduce((s, x) => s + x.montant, 0)
+  const benefice = ca - parts - piecesPosees - depensesPeriode
   const decides = recus.filter((d) => !['nouvelle', 'attente'].includes(d.statut))
   const acceptes = decides.filter((d) => d.statut !== 'annulee')
   const delais = dossiers.filter((d) => d.garantie && dans(d.garantie.debut)).map(delaiJours).filter((n): n is number => n !== undefined)
@@ -141,7 +147,7 @@ export function Statistiques() {
       return {
         p,
         missions: siens.length,
-        chiffre: siens.reduce((s, d) => s + (d.paiement ? (d.tarif ?? 0) : 0), 0),
+        chiffre: siens.reduce((s, d) => s + (d.paiement ? netDe(d) : 0), 0),
         note: notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : undefined,
       }
     })
@@ -168,8 +174,9 @@ export function Statistiques() {
           </Bouton>
         </div>
         <p className={styles.discret}>
-          Calculé à partir des dossiers, paiements, commandes et contrats notés dans l’administration. La marge = prix payé − pièces
-          (prix d’achat) − part du technicien.
+          Calculé à partir des dossiers, paiements, commandes, contrats et dépenses notés dans l’administration. La marge = prix payé
+          − pièces (prix d’achat) − part du technicien. Le bénéfice réel retire aussi les dépenses ; les articles de la boutique y
+          comptent à leur prix de vente (leur prix d’achat n’est pas noté).
         </p>
       </Carte>
       <div className={styles.stats} data-n="4">
@@ -215,6 +222,28 @@ export function Statistiques() {
           </b>
         </p>
       </div>
+      <Carte>
+        <h2 className={styles.fort}>Bénéfice réel de la période</h2>
+        <ul className={styles.relances}>
+          {(
+            [
+              ['Encaissé (réparations, livraisons, boutique, contrats)', ca],
+              ['Parts des techniciens', -parts],
+              ['Pièces posées (prix d’achat)', -piecesPosees],
+              ['Dépenses notées', -depensesPeriode],
+            ] as const
+          ).map(([nom, n]) => (
+            <li key={nom}>
+              <span>{nom}</span>
+              <b>{n < 0 ? `− ${fcfa(-n)}` : fcfa(Math.abs(n))}</b>
+            </li>
+          ))}
+          <li>
+            <span className={styles.fort}>Bénéfice réel</span>
+            <b className={benefice < 0 ? styles.orange : styles.vert}>{benefice < 0 ? `− ${fcfa(-benefice)}` : fcfa(benefice)}</b>
+          </li>
+        </ul>
+      </Carte>
       <Carte>
         <h2 className={styles.fort}>Chiffre d’affaires encaissé · 12 derniers mois</h2>
         <Barres lignes={parMois} format={fcfa} />

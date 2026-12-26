@@ -1,4 +1,5 @@
 import { passerCommande, type Livraison, type Moyen } from '../../donnees/magasin'
+import type { ApercuCode } from '../../donnees/promo'
 import { creerCommandeServeur, serveurActif } from '../../serveur'
 
 /** Seul le paiement à la remise est réel : Orange Money et Wave ne sont pas encore branchés. */
@@ -13,7 +14,8 @@ export async function enregistrerCommande(
   livraison: Livraison,
   panier: { id: string; qte: number }[],
   reference?: string,
+  code?: ApercuCode,
 ) {
   if (!transmise(moyen)) return passerCommande(moyen, reference)
-  return passerCommande(moyen, undefined, await creerCommandeServeur(livraison, moyen, panier))
+  return passerCommande(moyen, undefined, await creerCommandeServeur(livraison, moyen, panier, code?.code))
 }

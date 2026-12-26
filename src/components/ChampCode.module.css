@@ -1,0 +1,86 @@
+.champ {
+  display: grid;
+  gap: 6px;
+}
+
+.champ label {
+  color: var(--texte-titre);
+  font: 700 13px/18px var(--police-corps);
+}
+
+.ligne {
+  display: flex;
+  gap: 8px;
+}
+
+.ligne input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-corps);
+  letter-spacing: 0.04em;
+}
+
+.ligne button {
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: var(--fond-marine, #13315c);
+  color: #fff;
+  font: 700 14px/20px var(--police-corps);
+  cursor: pointer;
+}
+
+.ligne button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.erreur {
+  color: var(--texte-erreur);
+  font: var(--texte-legende);
+}
+
+.ouvrir {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texte-orange);
+  font: 700 14px/20px var(--police-corps);
+  cursor: pointer;
+  text-align: left;
+}
+
+.applique {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bordure-succes);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-succes);
+  color: var(--texte-succes);
+  font: var(--texte-legende);
+}
+
+.applique span {
+  flex: 1;
+}
+
+.applique button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}

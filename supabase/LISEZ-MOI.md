@@ -185,6 +185,29 @@ Tant que 0024 n'est pas exécutée, les pages Stock et Contrats restent vides et
 
 Tant que 0025 n'est pas exécutée, la part reste calculée sur le prix entier.
 
+## 0026 : planning, codes promo et parrainage, rôles de l'équipe, dépenses
+
+À exécuter une fois dans l'éditeur SQL, après 0025.
+
+- **Rôles** : chaque compte de l'administration est « Gérant » (tout) ou « Secrétaire » (dossiers, clients, planning,
+  stock, contrats, messages). La secrétaire ne voit ni les encaissements, ni les dépenses, ni les statistiques, ni les
+  parts et paiements des techniciens, ni les codes promo, ni l'équipe ; la base refuse aussi ces actions pour elle.
+  Elle peut encore noter les frais de livraison (2 500 FCFA) encaissés par le livreur. Les comptes déjà là deviennent gérants.
+- **Ajouter la secrétaire** : Supabase → Authentication → Users → Add user (son courriel et un mot de passe à lui
+  transmettre), puis Administration → Équipe → courriel, nom, rôle « Secrétaire » → Enregistrer. Il reste toujours au moins un gérant.
+- **Codes promo** : Administration → Codes promo. Montant en FCFA ou pourcentage, boutique, réparations ou les deux,
+  date de fin et nombre d'utilisations facultatifs. Le client tape le code au devis ou au panier.
+- **Parrainage** : chaque client connecté a son code AMI-… dans Mon Espace. Son proche a 2 000 FCFA de remise sur sa
+  première réparation (numéro jamais vu chez Hud Hud). Quand cette réparation est payée, le parrain reçoit 2 000 FCFA,
+  déduits automatiquement de sa prochaine réparation.
+- La remise se voit dans le suivi, le reçu et la facture. La part du technicien est calculée sur le prix confirmé, avant la remise.
+- **Dépenses** : Administration → Dépenses (loyer, carburant, salaires…). Statistiques affiche le bénéfice réel :
+  encaissé − parts des techniciens − pièces posées − dépenses.
+- **Planning de l'équipe** : rendez-vous et visites de la semaine, par technicien. Un passage à moins de 2 heures d'un
+  autre est signalé en orange, sans bloquer. Le technicien voit ses 7 prochains jours sur son tableau de bord.
+
+Tant que 0026 n'est pas exécutée, le site marche comme avant : les codes sont refusés (« Ce code n'existe pas »).
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

@@ -21,6 +21,8 @@ import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } fr
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { coutPieces, margeDossier, type ChoixPiece } from '../../donnees/stock'
+import { conflits, creneaux } from '../../donnees/planning'
+import { netDe, reductionDe, reductionSur, valeurCode } from '../../donnees/promo'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } from './commun'
@@ -188,6 +190,10 @@ function RendezVous({ d }: { d: DossierConsole }) {
       : ''
   const [valeur, setValeur] = useState(propose)
   const livraison = d.mode === 'livraison'
+  const { dossiers, contrats, prestataires } = useAdmin()
+  // Migration 0026 : on prévient si le technicien a déjà un passage à moins de 2 heures, sans bloquer.
+  const proches = valeur ? conflits(creneaux(dossiers, contrats), d.prestataire, new Date(valeur).toISOString(), `rdv-${d.code}`) : []
+  const technicien = prestataires.find((p) => p.id === d.prestataire)?.nom
   return (
     <div className={styles.section}>
       <p className={`${styles.etiquette} ${styles.avecIcone}`}>
@@ -201,13 +207,19 @@ function RendezVous({ d }: { d: DossierConsole }) {
       <div className={styles.champs}>
         <Champ label="Date et heure" type="datetime-local" min={`${jourIso()}T00:00`} value={valeur} onChange={(e) => setValeur(e.target.value)} />
       </div>
+      {proches.length > 0 && (
+        <p className={styles.orange} role="alert">
+          Attention : {technicien} a déjà {proches.map((c) => `« ${c.titre} » à ${dateFr(c.le)}`).join(' et ')}, à moins de 2 heures. Vous
+          pouvez confirmer quand même.
+        </p>
+      )}
       <div className={styles.rangee}>
         <Bouton
           variante="marine"
           disabled={!valeur || (d.rdvLe !== undefined && valeur === versChamp(d.rdvLe))}
           onClick={() => void agir(() => fixerRendezVous(d, valeur), 'Rendez-vous enregistré', `Le client voit : ${dateFr(valeur)}.`)}
         >
-          {d.rdvLe ? 'Changer le rendez-vous' : 'Fixer le rendez-vous'}
+          {proches.length > 0 ? 'Confirmer quand même' : d.rdvLe ? 'Changer le rendez-vous' : 'Fixer le rendez-vous'}
         </Bouton>
         {d.rdvLe && (
           <Bouton variante="contour" onClick={() => void agir(() => fixerRendezVous(d, ''), 'Rendez-vous retiré', 'Le client est invité à attendre un nouvel appel.')}>
@@ -310,6 +322,10 @@ function PiecesAdmin({ d }: { d: DossierConsole }) {
 function SuiviPaiement({ d }: { d: DossierConsole }) {
   const agir = useAction()
   const [moyen, setMoyen] = useState<MoyenFrais | ''>(d.paiement?.moyen ?? '')
+  // Migration 0026 : une secrétaire voit seulement si c'est payé ; l'argent est réservé au gérant.
+  const gerant = useAdmin().role !== 'secretaire'
+  const reduction = reductionDe(d)
+  const net = netDe(d)
   return (
     <div className={styles.section}>
       <p className={`${styles.etiquette} ${styles.avecIcone}`}>
@@ -318,14 +334,27 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
       </p>
       {!d.tarif ? (
         <p className={styles.orange}>Confirmez d’abord le tarif (« Fixer prix ») pour encaisser et créer le reçu.</p>
+      ) : !gerant ? (
+        <p className={d.paiement ? styles.vert : styles.orange} role="status">
+          {d.paiement ? `Payé · ${moyensFrais[d.paiement.moyen]} · Reçu ${d.recu}` : `${fcfa(net)} à encaisser (le gérant enregistre le paiement)`}
+        </p>
       ) : (
         <>
+          {reduction > 0 && (
+            <p className={styles.discret}>
+              Prix {fcfa(d.tarif)}
+              {d.reduction &&
+                ` · ${d.reduction.parrainage ? 'parrainage' : 'code'} ${d.reduction.code} (${valeurCode(d.reduction)}) : − ${fcfa(reductionSur(d.tarif, d.reduction))}`}
+              {d.avoir ? ` · avoir de parrainage : − ${fcfa(Math.min(d.avoir, d.tarif - reductionSur(d.tarif, d.reduction)))}` : ''} · le client paie{' '}
+              {fcfa(net)}. La part du technicien est calculée sur {fcfa(d.tarif)}.
+            </p>
+          )}
           <p className={d.paiement ? styles.vert : styles.orange} role="status">
             {d.paiement
-              ? `Encaissé · ${fcfa(d.tarif)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}${
+              ? `Encaissé · ${fcfa(net)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}${
                   d.partPrestataire !== undefined ? ` · Part du technicien : ${fcfa(d.partPrestataire)}` : ''
                 }${d.pieces?.length ? ` · Pièces : ${fcfa(coutPieces(d.pieces))}` : ''} · Marge Hud Hud : ${fcfa(margeDossier(d) ?? 0)}`
-              : `${fcfa(d.tarif)} à encaisser`}
+              : `${fcfa(net)} à encaisser`}
           </p>
           <div className={styles.champs}>
             <Liste label="Paiement de la réparation" value={moyen} onChange={(e) => setMoyen(e.target.value as MoyenFrais | '')}>

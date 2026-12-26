@@ -189,3 +189,37 @@
 .reponses small {
   color: var(--texte-secondaire);
 }
+
+/* Migration 0026 : carte de parrainage. */
+.codeParrainage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-page);
+}
+
+.codeParrainage b {
+  color: var(--texte-titre);
+  font: 700 18px/24px var(--police-corps);
+  letter-spacing: 0.06em;
+}
+
+.codeParrainage button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--texte-orange);
+  font: 700 14px/20px var(--police-corps);
+  cursor: pointer;
+}
+
+.discret {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}

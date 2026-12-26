@@ -9,6 +9,7 @@ import { useAdmin } from '../../donnees/administration'
 import { totalCommande, type CommandeConsole, type DossierConsole, type MoyenFrais } from '../../donnees/console'
 import { formulesContrat, moyensContrat, periodeFr, type Contrat, type MoyenContrat } from '../../donnees/contrats'
 import { coutPieces } from '../../donnees/stock'
+import { netDe } from '../../donnees/promo'
 import { dateLongue, fcfa } from '../../donnees/format'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
@@ -46,7 +47,8 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
         reference: d.recu ?? d.code,
         client: d.client,
         moyen: d.paiement.moyen,
-        montant: d.tarif,
+        // Migration 0026 : ce que le client a réellement payé, remise et avoir déduits.
+        montant: netDe(d),
         lien,
         part: d.partPrestataire,
         pieces: coutPieces(d.pieces) || undefined,

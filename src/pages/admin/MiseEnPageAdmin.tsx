@@ -1,6 +1,10 @@
 import {
   BarChart3,
   Bell,
+  CalendarDays,
+  Receipt,
+  TicketPercent,
+  UsersRound,
   Boxes,
   Building2,
   CloudOff,
@@ -28,11 +32,16 @@ import { lireAlertes, quitter, useAdmin, verifierAcces } from '../../donnees/adm
 import { useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
 import { useAlertes } from './commun'
+import { pagesGerant, roles } from '../../donnees/equipe'
+
+/** Page réservée au gérant : /admin/encaissements, /admin/codes… (et leurs sous-pages). */
+const reserveeGerant = (chemin: string) => pagesGerant.includes(chemin.split('/')[2] ?? '')
 
 const liens = [
   { vers: '/admin', exact: true, icone: LayoutDashboard, nom: 'Tableau de bord' },
   { vers: '/admin/dossiers', icone: Wrench, nom: 'Supervision dossiers' },
   { vers: '/admin/affectations', icone: GitMerge, nom: 'Affectation missions' },
+  { vers: '/admin/planning', icone: CalendarDays, nom: 'Planning de l’équipe' },
   { vers: '/admin/prestataires', icone: UserCheck, nom: 'Prestataires' },
   { vers: '/admin/catalogue', icone: ShieldCheck, nom: 'Catalogue services' },
   { vers: '/admin/materiels', icone: Package, nom: 'Boutique matériels' },
@@ -42,14 +51,17 @@ const liens = [
   { vers: '/admin/encaissements', icone: Wallet, nom: 'Encaissements' },
   { vers: '/admin/statistiques', icone: BarChart3, nom: 'Statistiques' },
   { vers: '/admin/paiements', icone: HandCoins, nom: 'Paiements prestataires' },
+  { vers: '/admin/depenses', icone: Receipt, nom: 'Dépenses' },
+  { vers: '/admin/codes', icone: TicketPercent, nom: 'Codes promo' },
   { vers: '/admin/avis', icone: Star, nom: 'Avis clients' },
   { vers: '/admin/journal', icone: FileCog, nom: 'Contenu & Journal' },
+  { vers: '/admin/equipe', icone: UsersRound, nom: 'Équipe' },
 ]
 
 /** Figma : cadre « Admin ». */
 export function MiseEnPageAdmin() {
   const { pathname } = useLocation()
-  const { adminConnecte, acces, nomAdmin } = useAdmin()
+  const { adminConnecte, acces, nomAdmin, role } = useAdmin()
   const { alertes, nonLues } = useAlertes()
   const messagesNonLus = Object.values(useNonLusAdmin()).reduce((a, n) => a + n, 0)
   const publique = ['/admin/connexion', '/admin/verification'].includes(pathname)
@@ -78,6 +90,7 @@ export function MiseEnPageAdmin() {
       </EtatVide>
     )
   if (!adminConnecte && !publique) return <Navigate to="/admin/connexion" state={{ vers: pathname }} replace />
+  const gerant = role !== 'secretaire'
 
   return (
     <Console
@@ -92,7 +105,9 @@ export function MiseEnPageAdmin() {
               surtitre: 'Administration Centrale',
               titre: 'Hud Hud Administration',
               // Pastille « Prestataires » : leurs messages pas encore lus.
-              liens: liens.map((l) => (l.vers === '/admin/prestataires' ? { ...l, compteur: messagesNonLus } : l)),
+              liens: liens
+                .filter((l) => gerant || !reserveeGerant(l.vers))
+                .map((l) => (l.vers === '/admin/prestataires' ? { ...l, compteur: messagesNonLus } : l)),
               alertes: (
                 <div className={styles.alertesMenu}>
                   <p>
@@ -114,12 +129,26 @@ export function MiseEnPageAdmin() {
                   ))}
                 </div>
               ),
-              profil: { photo: portrait, nom: nomAdmin || 'Super Administrateur', texte: serveurActif ? 'Session ouverte' : 'Double authentification active' },
+              profil: {
+                photo: portrait,
+                nom: nomAdmin || 'Super Administrateur',
+                texte: `${roles[gerant ? 'gerant' : 'secretaire'].nom} · ${serveurActif ? 'session ouverte' : 'démonstration'}`,
+              },
               onQuitter: () => void quitter(),
             }
       }
     >
-      <Outlet />
+      {!gerant && reserveeGerant(pathname) ? (
+        <EtatVide icone={ShieldCheck} titre="Page réservée au gérant">
+          Votre compte (secrétaire) n’a pas accès à l’argent de Hud Hud : encaissements, dépenses, statistiques, paiements des
+          techniciens, codes promo et équipe.
+          <br />
+          <br />
+          <Bouton to="/admin">Retour au tableau de bord</Bouton>
+        </EtatVide>
+      ) : (
+        <Outlet />
+      )}
     </Console>
   )
 }

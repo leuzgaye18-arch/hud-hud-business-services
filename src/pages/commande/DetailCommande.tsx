@@ -7,7 +7,7 @@ import { Badge, Carte, Chronologie, EnTetePage, Lignes, LigneTotal, Modale, Page
 import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
 import { Chargement } from '../../components/Chargement'
 import { useCommandesClient } from '../../donnees/espaceClient'
-import { annulerCommande, libelles, lieuDe, nomMoyen, statuts, totalDe, type Commande } from '../../donnees/magasin'
+import { annulerCommande, libelles, lieuDe, nomMoyen, statuts, totalCommandeClient, type Commande } from '../../donnees/magasin'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -57,7 +57,7 @@ export function DetailCommande() {
   const retrait = l.mode === 'retrait'
   const remise = commande.moyen === 'remise'
   const annulee = commande.statut === 'annulee'
-  const total = fcfa(totalDe(articles, l.mode))
+  const total = fcfa(totalCommandeClient(commande))
 
   return (
     <Page serre>
@@ -84,6 +84,7 @@ export function DetailCommande() {
             <Lignes
               lignes={[
                 ...articles.map((a) => ({ nom: `${a.qte} × ${a.nom}`, valeur: fcfa(a.prix * a.qte) })),
+                ...(commande.remise ? [{ nom: `Code ${commande.remise.code}`, valeur: `− ${fcfa(commande.remise.montant)}` }] : []),
                 { nom: libelles[l.mode].nom, valeur: libelles[l.mode].frais },
               ]}
             />

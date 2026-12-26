@@ -9,10 +9,10 @@ import { dateFr } from '../../donnees/dates'
 import { Chargement } from '../../components/Chargement'
 import { factureEnRetard, moyensContrat, periodeFr, rythmes, type FactureContrat, type Rythme } from '../../donnees/contrats'
 import { useCommandesClient, useEspaceClient } from '../../donnees/espaceClient'
-import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe } from '../../donnees/magasin'
+import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalCommandeClient } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
-import { dossiers, moyensRecu, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, moyensRecu, type Dossier } from '../../donnees/dossiers'
 import { consulterDossier, serveurActif } from '../../serveur'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -51,6 +51,9 @@ export function FactureCommande() {
           prix: milliers(a.prix),
           total: milliers(a.prix * a.qte),
         })),
+        ...(c.remise
+          ? [{ nom: `Code ${c.remise.code}`, detail: 'Remise sur les articles', qte: 1, prix: `−${milliers(c.remise.montant)}`, total: `−${milliers(c.remise.montant)}` }]
+          : []),
         {
           nom,
           detail: lieuDe(l),
@@ -61,9 +64,10 @@ export function FactureCommande() {
       ]}
       sommes={[
         ['Sous-total', fcfa(sousTotal(articles))],
+        ...(c.remise ? [[`Code ${c.remise.code}`, `− ${fcfa(c.remise.montant)}`] as [string, string]] : []),
         [l.mode === 'domicile' ? 'Livraison' : nom, frais],
       ]}
-      total={[nomTotal, fcfa(totalDe(articles, l.mode))]}
+      total={[nomTotal, fcfa(totalCommandeClient(c))]}
     />
   )
 }
@@ -119,6 +123,9 @@ export function RecuIntervention() {
 
   const f = r.fraisLivraison
   const total = r.montant + (f?.montant ?? 0)
+  // Migration 0026 : r.montant est déjà le montant payé, remise déduite.
+  const remise = d.remise && d.remise.montant > 0 ? d.remise : undefined
+  const brut = r.montant + (remise?.montant ?? 0)
   const zone = d.lieu.split(' · ')[0]
   return (
     <DocumentFacture
@@ -136,7 +143,10 @@ export function RecuIntervention() {
         ...(f ? [`Livraison aller : ${moyensRecu[f.moyen]}, le ${dateLongue(f.le)}`] : []),
       ].join('\n')}
       lignes={[
-        { nom: d.objet, detail: 'Intervention, pièces et main-d’œuvre (montant confirmé)', qte: 1, prix: milliers(r.montant), total: milliers(r.montant) },
+        { nom: d.objet, detail: 'Intervention, pièces et main-d’œuvre (montant confirmé)', qte: 1, prix: milliers(brut), total: milliers(brut) },
+        ...(remise
+          ? [{ nom: libelleRemise(remise), detail: 'Remise déduite du montant confirmé', qte: 1, prix: `−${milliers(remise.montant)}`, total: `−${milliers(remise.montant)}` }]
+          : []),
         ...(f
           ? [{ nom: 'Livraison aller', detail: 'Récupération de l’appareil par le livreur', qte: 1, prix: milliers(f.montant), total: milliers(f.montant) }]
           : []),
@@ -144,7 +154,10 @@ export function RecuIntervention() {
           ? [{ nom: 'Retour à domicile', detail: 'Offert par Hud Hud', qte: 1, prix: 'Offert', total: '0' }]
           : []),
       ]}
-      sommes={f ? [['Intervention', fcfa(r.montant)], ['Livraison aller', fcfa(f.montant)]] : []}
+      sommes={[
+        ...(remise ? ([['Montant confirmé', fcfa(brut)], [libelleRemise(remise), `− ${fcfa(remise.montant)}`]] as [string, string][]) : []),
+        ...(f ? ([['Intervention', fcfa(r.montant)], ['Livraison aller', fcfa(f.montant)]] as [string, string][]) : []),
+      ]}
       total={['Total payé', fcfa(total)]}
       mention={`Merci de votre confiance. ${
         d.garantie?.mois

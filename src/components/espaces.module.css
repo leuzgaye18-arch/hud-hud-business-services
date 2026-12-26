@@ -1506,3 +1506,103 @@ tr > td.celluleLarge {
     grid-row: 2;
   }
 }
+
+/* Planning de l'équipe : une ligne par technicien, une colonne par jour ; défile sur mobile. */
+.planning {
+  overflow-x: auto;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+}
+
+.planning table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.planning th,
+.planning td {
+  padding: 8px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  vertical-align: top;
+  text-align: left;
+}
+
+.planning td + td,
+.planning th + th,
+.planning th + td {
+  border-left: 1px solid var(--bordure-defaut);
+}
+
+.planning thead th {
+  color: var(--texte-secondaire);
+  font: 600 13px/18px var(--police-corps);
+}
+
+.planning thead th[data-aujourdhui] {
+  color: var(--texte-orange);
+}
+
+.planning tbody th {
+  width: 150px;
+  color: var(--texte-titre);
+  font: 600 13px/18px var(--police-corps);
+}
+
+.planning tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.creneau {
+  display: grid;
+  gap: 2px;
+  margin-bottom: 6px;
+  padding: 6px 8px;
+  border-left: 3px solid light-dark(#13315c, #6d8fc4);
+  border-radius: 6px;
+  background: var(--fond-page);
+  color: var(--texte-courant);
+  font: var(--texte-legende);
+  text-decoration: none;
+}
+
+.creneau[data-type='visite'] {
+  border-left-color: var(--texte-succes);
+}
+
+.creneau[data-conflit] {
+  border-left-color: var(--action-orange);
+  background: var(--fond-orange-clair);
+}
+
+.creneau[data-fait] {
+  opacity: 0.6;
+}
+
+.creneau b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--texte-titre);
+}
+
+.creneau span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.creneau:hover,
+.creneau:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 1px;
+}
+
+/* Migration 0026 : petits boutons côte à côte, sans s’étirer (semaines du planning, lignes de dépenses). */
+.enLigne {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}

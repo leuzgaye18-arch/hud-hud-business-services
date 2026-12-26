@@ -34,6 +34,7 @@ import {
 import { dateFr, jourIso } from '../../donnees/dates'
 import { dateLongue, fcfa } from '../../donnees/format'
 import { serveurActif } from '../../serveur'
+import { conflits, creneaux } from '../../donnees/planning'
 import listes from '../commande/listes.module.css'
 import { DocumentFactureContrat } from '../commande/Facture'
 import { PageIntrouvable } from '../PageIntrouvable'
@@ -311,11 +312,13 @@ const versChamp = (iso?: string) => {
 
 function LigneVisite({ c, v }: { c: Contrat; v: VisiteContrat }) {
   const essai = useEssai()
-  const { prestataires } = useAdmin()
+  const { prestataires, dossiers, contrats } = useAdmin()
   const valides = prestataires.filter((p) => p.statut === 'valide')
   const [mode, setMode] = useState<'' | 'planifier' | 'faite'>('')
   const [le, setLe] = useState(versChamp(v.prevueLe))
   const [presta, setPresta] = useState(v.prestataire ?? c.referent ?? '')
+  // Migration 0026 : autre passage du même technicien à moins de 2 heures (on prévient, on ne bloque pas).
+  const proches = mode === 'planifier' && le ? conflits(creneaux(dossiers, contrats), presta || undefined, new Date(le).toISOString(), `visite-${v.id}`) : []
   const [cr, setCr] = useState('')
   const ouverte = v.statut === 'a_planifier' || v.statut === 'planifiee'
   const statut = statutsVisite[v.statut]
@@ -351,13 +354,19 @@ function LigneVisite({ c, v }: { c: Contrat; v: VisiteContrat }) {
                 </option>
               ))}
             </Liste>
+            {proches.length > 0 && (
+              <p className={styles.orange} role="alert">
+                Attention : {prestataires.find((p) => p.id === presta)?.nom} a déjà {proches.map((x) => `« ${x.titre} » à ${dateFr(x.le)}`).join(' et ')}, à
+                moins de 2 heures. Vous pouvez enregistrer quand même.
+              </p>
+            )}
             <div className={styles.rangee}>
               <Bouton
                 variante="marine"
                 disabled={!le}
                 onClick={() => lancer('planifier', { le, prestataire: presta }, 'Visite planifiée', `${c.entreprise} : ${dateFr(le)}.`)}
               >
-                Enregistrer la visite
+                {proches.length > 0 ? 'Enregistrer quand même' : 'Enregistrer la visite'}
               </Bouton>
               <Bouton variante="contour" onClick={() => setMode('')}>
                 Annuler
@@ -437,6 +446,8 @@ function LigneFacture({ c, f }: { c: Contrat; f: FactureContrat }) {
   const essai = useEssai()
   const [moyen, setMoyen] = useState<MoyenContrat | ''>(f.paiement?.moyen ?? '')
   const [etat, ton] = etatFacture(f)
+  // Migration 0026 : l'encaissement des factures est réservé au gérant.
+  const gerant = useAdmin().role !== 'secretaire'
   return (
     <tr>
       <td data-nom="Facture">
@@ -452,6 +463,7 @@ function LigneFacture({ c, f }: { c: Contrat; f: FactureContrat }) {
             {etat}
             {f.paiement && ` · ${moyensContrat[f.paiement.moyen]}`}
           </Badge>
+          {gerant && (
           <Liste label={`Paiement de ${f.numero}`} masquerLabel value={moyen} onChange={(e) => setMoyen(e.target.value as MoyenContrat | '')}>
             <option value="">Pas encore réglée</option>
             {(Object.keys(moyensContrat) as MoyenContrat[]).map((m) => (
@@ -460,7 +472,8 @@ function LigneFacture({ c, f }: { c: Contrat; f: FactureContrat }) {
               </option>
             ))}
           </Liste>
-          {moyen !== (f.paiement?.moyen ?? '') && (
+          )}
+          {gerant && moyen !== (f.paiement?.moyen ?? '') && (
             <Bouton
               variante="marine"
               onClick={() =>

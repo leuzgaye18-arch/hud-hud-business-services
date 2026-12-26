@@ -6,7 +6,7 @@ import wave from '../../assets/paiement/wave.webp'
 import { Bouton } from '../../components/Bouton'
 import { Carte, Champ, Chronologie, Encart, EnTetePage, EtapesCommande, Lignes, Page } from '../../components/ui'
 import { dateHeure, fcfa } from '../../donnees/format'
-import { articlesDuPanier, passerCommande, totalDe, useMagasin, type Commande } from '../../donnees/magasin'
+import { articlesDuPanier, passerCommande, remisePanier, totalCommandeClient, totalDe, useMagasin, type Commande } from '../../donnees/magasin'
 import { ErreurEnvoi } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
 import styles from './commande.module.css'
@@ -26,7 +26,7 @@ export function PaiementMobile() {
   const { moyen = '' } = useParams()
   const { state } = useLocation()
   const naviguer = useNavigate()
-  const { panier, livraison: l } = useMagasin()
+  const { panier, livraison: l, codePromo } = useMagasin()
   const [etape, setEtape] = useState<Etape>(moyen === 'wave' ? 'saisie' : 'attente')
   const [numero, setNumero] = useState<string>(state?.numero ?? l.telephone)
   const [erreur, setErreur] = useState('')
@@ -44,13 +44,14 @@ export function PaiementMobile() {
   const ref = `${prefixe}-${reference}`
   const articles = payee?.articles ?? articlesDuPanier(panier)
   const mode = (payee?.livraison ?? l).mode
-  const total = fcfa(totalDe(articles, mode))
+  const remise = payee ? payee.remise : codePromo && { code: codePromo.code, montant: remisePanier(articles, codePromo) }
+  const total = fcfa(payee ? totalCommandeClient(payee) : totalDe(articles, mode, remise?.montant))
 
   async function payerALaRemise() {
     setEnvoi(true)
     setErreur('')
     try {
-      const { numero: n } = await enregistrerCommande('remise', l, panier)
+      const { numero: n } = await enregistrerCommande('remise', l, panier, undefined, codePromo)
       naviguer(`/client/commande/confirmation/${n}`, { replace: true })
     } catch (e) {
       setEnvoi(false)
@@ -219,7 +220,7 @@ export function PaiementMobile() {
             </div>
           )}
         </Carte>
-        <Recapitulatif articles={articles} mode={mode} compact />
+        <Recapitulatif articles={articles} mode={mode} compact remise={remise} />
       </div>
     </Page>
   )

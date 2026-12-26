@@ -13,6 +13,7 @@ import cartes from './EtapePanne.module.css'
 import { modeDe, modesPour, modesRemise, type ModeRemise } from './services'
 import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
+import { ChampCode } from '../../components/ChampCode'
 
 const AUTRE_ZONE = 'Autre quartier'
 const moments: [Moment, string][] = [
@@ -254,6 +255,16 @@ export function EtapeNumero() {
           <img src={fleche} alt="" />
         </Bouton>
       </div>
+
+      <ChampCode
+        cible="reparations"
+        telephone={saisie}
+        applique={demande.codePromo}
+        onChange={(codePromo) => {
+          modifier({ codePromo })
+          setEchec('')
+        }}
+      />
 
       {echec && (
         <p role="alert" className={styles.erreur}>

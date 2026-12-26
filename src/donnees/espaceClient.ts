@@ -48,6 +48,9 @@ type CommandeLue =
       frais: number
       total: number
       lignes: { nom: string; prix: number; qte: number }[]
+      /** Migration 0026. */
+      remise?: number
+      remise_code?: string | null
     }
 
 /** Migration 0024 : le contrat d'entretien, pour un abonnement relié au compte et activé. */
@@ -81,6 +84,7 @@ export type InterventionClient = {
   recu?: { numero: string; le: string; moyen: string; montant: number }
   garantie?: { mois: number; jusquAu: string; active: boolean }
   retourGarantie: boolean
+  remise?: number
 }
 
 type ContratLu = {
@@ -112,7 +116,12 @@ type InterventionLue = {
   recu: { numero: string; le: string; moyen: string; montant: number } | null
   garantie: { mois: number; jusqu_au: string; active: boolean } | null
   retour_garantie: boolean
+  /** Migration 0026 : remise déjà déduite de recu.montant. */
+  remise?: number
 }
+
+/** Migration 0026 : code de parrainage du client et avoirs gagnés (2 000 FCFA par filleul). */
+export type ParrainageClient = { code: string; filleuls: number; gagnes: number; disponible: number; enCours: number }
 export type MessageClient = { objet: string; dossier: string; message: string; cree_le: string; reponse: string | null; repondu_le: string | null }
 
 export type DemandeClient = {
@@ -133,6 +142,7 @@ export type EspaceClient = {
   abonnements: AbonnementClient[]
   messages: MessageClient[]
   interventions: InterventionClient[]
+  parrainage?: ParrainageClient
 }
 
 /** Statuts de la migration 0003, regroupés comme les filtres de l'espace client. */
@@ -175,6 +185,7 @@ function commande(c: Extract<CommandeLue, { complet: true }>): Commande {
     moyen: c.moyen,
     statut: statutDe(c.statut, c.mode),
     transmise: true,
+    ...(c.remise ? { remise: { code: c.remise_code ?? 'Code promo', montant: c.remise } } : {}),
   }
 }
 
@@ -185,6 +196,7 @@ function lire(brut: unknown): EspaceClient {
     abonnements?: (Omit<AbonnementClient, 'contrat'> & { contrat?: ContratLu | null })[]
     messages?: MessageClient[]
     interventions?: InterventionLue[]
+    parrainage?: { code: string; filleuls: number; gagnes: number; disponible: number; en_cours: number }
   }
   const commandes = r.commandes ?? []
   return {
@@ -201,7 +213,11 @@ function lire(brut: unknown): EspaceClient {
       recu: i.recu ?? undefined,
       garantie: i.garantie ? { mois: i.garantie.mois, jusquAu: i.garantie.jusqu_au, active: i.garantie.active } : undefined,
       retourGarantie: i.retour_garantie,
+      remise: i.remise,
     })),
+    parrainage: r.parrainage
+      ? { code: r.parrainage.code, filleuls: r.parrainage.filleuls, gagnes: r.parrainage.gagnes, disponible: r.parrainage.disponible, enCours: r.parrainage.en_cours }
+      : undefined,
   }
 }
 

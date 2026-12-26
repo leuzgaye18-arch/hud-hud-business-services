@@ -96,7 +96,7 @@ export function ConfirmationCommande() {
           </div>
         </div>
         <div className={styles.cote}>
-          <Recapitulatif articles={commande.articles} mode={l.mode} />
+          <Recapitulatif articles={commande.articles} mode={l.mode} remise={commande.remise} />
           <Carte titre="Besoin d’aide ?" className={styles.aide}>
             <p>Notre équipe répond sur WhatsApp {phraseHoraires(horaires)}.</p>
             <BoutonExterne href={lienWhatsapp(`Bonjour Hud Hud, j’ai une question sur ma commande ${commande.numero}.`)}>

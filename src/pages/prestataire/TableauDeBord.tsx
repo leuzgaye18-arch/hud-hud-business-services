@@ -59,6 +59,7 @@ export function TableauDeBord() {
           </p>
         ))}
       </div>
+      <MonPlanning />
       {moi.gagne !== undefined && <MesGains />}
       <VisitesEntretien />
       <Carte>
@@ -89,6 +90,60 @@ export function TableauDeBord() {
         ))}
       </Carte>
     </PageConsole>
+  )
+}
+
+/** Migration 0026 : ses rendez-vous et visites des 7 prochains jours, jour par jour. */
+function MonPlanning() {
+  const { missions, visites } = useMoi()
+  const maintenant = new Date()
+  const debut = new Date(maintenant.getFullYear(), maintenant.getMonth(), maintenant.getDate()).getTime()
+  const fin = debut + 7 * 24 * 60 * 60 * 1000
+  const dans = (iso: string) => {
+    const t = new Date(iso).getTime()
+    return t >= debut && t < fin
+  }
+  const liste = [
+    ...missions
+      .filter((d) => d.rdvLe && estActive(d) && dans(d.rdvLe))
+      .map((d) => ({ id: d.code, le: d.rdvLe!, titre: `${d.appareil} · ${d.zone}`, texte: d.code, vers: `/prestataire/missions?dossier=${d.code}`, visite: false })),
+    ...visites
+      .filter((v) => v.statut === 'planifiee' && v.prevueLe && dans(v.prevueLe))
+      .map((v) => ({ id: v.id, le: v.prevueLe!, titre: `Visite · ${v.entreprise}`, texte: v.adresse || v.formule, vers: '/prestataire/visites', visite: true })),
+  ].sort((a, b) => a.le.localeCompare(b.le))
+  const jours = [...new Set(liste.map((x) => x.le.slice(0, 10)))]
+  return (
+    <Carte>
+      <h2 className={styles.fort}>Mon planning · 7 prochains jours</h2>
+      {liste.length === 0 ? (
+        <p className={styles.discret}>Aucun rendez-vous ni visite prévu cette semaine. L’équipe vous prévient dès qu’un créneau est fixé.</p>
+      ) : (
+        jours.map((j) => (
+          <div key={j}>
+            <p className={styles.etiquette}>{dateFr(j, false)}</p>
+            <ul className={styles.relances}>
+              {liste
+                .filter((x) => x.le.startsWith(j))
+                .map((x) => (
+                  <li key={x.id}>
+                    <div>
+                      <p className={styles.fort}>
+                        {new Date(x.le).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · {x.titre}
+                      </p>
+                      <p className={styles.discret}>
+                        {x.visite ? 'Contrat d’entretien' : 'Rendez-vous client'} · {x.texte}
+                      </p>
+                    </div>
+                    <Link to={x.vers} className={`${styles.groupe} ${styles.orange} ${styles.petit}`}>
+                      Ouvrir <ArrowRight size={12} aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))
+      )}
+    </Carte>
   )
 }
 

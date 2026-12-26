@@ -210,6 +210,7 @@ type Decision = keyof typeof decisions
 
 function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
   const agir = useAction()
+  const gerant = useAdmin().role !== 'secretaire'
   const [suppression, setSuppression] = useState(false)
   const [decision, setDecision] = useState<Decision | null>(null)
   const [motif, setMotif] = useState('')
@@ -257,7 +258,7 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
       </div>
       {p.statut !== 'refuse' && p.telephone && <Contact p={p} telephone={p.telephone} />}
       {serveurActif && <AccesGoogle p={p} />}
-      {(p.statut === 'valide' || p.statut === 'suspendu') && <PartTechnicien key={p.id} p={p} />}
+      {(p.statut === 'valide' || p.statut === 'suspendu') && gerant && <PartTechnicien key={p.id} p={p} />}
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
           <>

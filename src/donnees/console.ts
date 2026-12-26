@@ -10,6 +10,9 @@ import { dateFr, jourIso } from './dates'
 import { contratsMaquette, type Contrat } from './contrats'
 import { ecrireHoraires, horairesOrigine } from './horaires'
 import { piecesMaquette, type Piece, type PieceDossier } from './stock'
+import { codesMaquette, type CodePromo, type ReductionDossier } from './promo'
+import { depensesMaquette, type Depense } from './depenses'
+import { equipeMaquette, type Membre, type RoleAdmin } from './equipe'
 
 /**
  * Données de démonstration communes aux sites Prestataire et Administration, gardées dans ce navigateur :
@@ -106,6 +109,9 @@ export type DossierConsole = {
   retourDe?: string
   /** Migration 0024 : pièces du stock posées sur ce dossier. */
   pieces?: PieceDossier[]
+  /** Migration 0026 : code promo ou de parrainage, et avoir du parrain déduit de cette réparation. */
+  reduction?: ReductionDossier
+  avoir?: number
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -564,6 +570,12 @@ const initial = {
   /** Migration 0024 : stock de l'atelier et contrats d'entretien. */
   pieces: piecesMaquette as Piece[],
   contrats: contratsMaquette() as Contrat[],
+  /** Migration 0026 : rôle du compte connecté, équipe, codes promo et dépenses (ces trois-là : gérant seulement). */
+  role: 'gerant' as RoleAdmin,
+  moiAdmin: 'moi',
+  equipe: equipeMaquette as Membre[],
+  codes: codesMaquette as CodePromo[],
+  depenses: depensesMaquette() as Depense[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }

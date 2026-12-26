@@ -1,3 +1,4 @@
+import { netDe, type ReductionDossier } from './promo'
 /** Pièces détachées de l'atelier et pièces posées sur les dossiers (migration 0024). */
 
 export type Piece = {
@@ -28,9 +29,10 @@ export const stockBas = (p: Pick<Piece, 'actif' | 'quantite' | 'seuil'>) => p.ac
 export const coutPieces = (pieces?: PieceDossier[]) => (pieces ?? []).reduce((s, x) => s + x.quantite * (x.prixAchat ?? 0), 0)
 
 /** Marge réelle d'un dossier encaissé : prix payé, moins les pièces, moins la part du technicien. */
-export function margeDossier(d: { paiement?: unknown; tarif?: number; pieces?: PieceDossier[]; partPrestataire?: number }) {
+export function margeDossier(d: { paiement?: unknown; tarif?: number; pieces?: PieceDossier[]; partPrestataire?: number; reduction?: ReductionDossier; avoir?: number }) {
   if (!d.paiement || d.tarif === undefined) return undefined
-  return d.tarif - coutPieces(d.pieces) - (d.partPrestataire ?? 0)
+  // Le client paie le prix moins sa remise ; la part du technicien reste calculée avant la remise.
+  return netDe(d) - coutPieces(d.pieces) - (d.partPrestataire ?? 0)
 }
 
 /** Texte du journal, comme le serveur. */

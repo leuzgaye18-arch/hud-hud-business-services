@@ -86,6 +86,10 @@ const Stock = lazy(() => import('./pages/admin/Stock').then((m) => ({ default: m
 const Contrats = lazy(() => import('./pages/admin/Contrats').then((m) => ({ default: m.Contrats })))
 const FactureContratAdmin = lazy(() => import('./pages/admin/Contrats').then((m) => ({ default: m.FactureContratAdmin })))
 const Statistiques = lazy(() => import('./pages/admin/Statistiques').then((m) => ({ default: m.Statistiques })))
+const Planning = lazy(() => import('./pages/admin/Planning').then((m) => ({ default: m.Planning })))
+const CodesPromo = lazy(() => import('./pages/admin/CodesPromo').then((m) => ({ default: m.CodesPromo })))
+const Depenses = lazy(() => import('./pages/admin/Depenses').then((m) => ({ default: m.Depenses })))
+const Equipe = lazy(() => import('./pages/admin/Equipe').then((m) => ({ default: m.Equipe })))
 const PaiementsPrestataires = lazy(() =>
   import('./pages/admin/PaiementsPrestataires').then((m) => ({ default: m.PaiementsPrestataires })),
 )
@@ -206,6 +210,10 @@ const routeur = createBrowserRouter([
           { path: 'contrats', element: charger(<Contrats />) },
           { path: 'contrats/facture/:numero', element: charger(<FactureContratAdmin />) },
           { path: 'statistiques', element: charger(<Statistiques />) },
+          { path: 'planning', element: charger(<Planning />) },
+          { path: 'codes', element: charger(<CodesPromo />) },
+          { path: 'depenses', element: charger(<Depenses />) },
+          { path: 'equipe', element: charger(<Equipe />) },
           { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },
           { path: 'facturation', element: <Navigate to="/admin/clients" replace /> },

@@ -8,6 +8,7 @@ import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
 import { etape2Complete, type ModeRemise } from './services'
 import type { Moment } from '../../donnees/dates'
+import type { ApercuCode } from '../../donnees/promo'
 
 /**
  * service, modele, format, pannes, autrePanne et photo : étapes 1 et 2 (voir services.ts).
@@ -28,6 +29,8 @@ export type Demande = {
   zone?: string
   numero?: string
   code?: string
+  /** Migration 0026 : code promo ou de parrainage accepté avant l'envoi. */
+  codePromo?: ApercuCode
 }
 
 type Contexte = {

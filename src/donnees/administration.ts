@@ -6,6 +6,9 @@ import { dateHeure, fcfa } from './format'
 import { formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
 import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
+import { messagesCode, type CodePromo, type ReductionDossier } from './promo'
+import { categoriesDepense, messagesDepense, type Depense } from './depenses'
+import { messagesEquipe, roles, type Membre, type RoleAdmin } from './equipe'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -66,6 +69,11 @@ const vide: Etat = {
   versements: [],
   pieces: [],
   contrats: [],
+  role: 'gerant',
+  moiAdmin: '',
+  equipe: [],
+  codes: [],
+  depenses: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -181,7 +189,13 @@ type Reponse = {
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
     /** Migration 0024. */
-    pieces?: { piece: string; nom: string; quantite: number; prix_achat: number; par: string }[]
+    pieces?: { piece: string; nom: string; quantite: number; prix_achat?: number; par: string }[]
+    /** Migration 0026. */
+    remise_code?: string | null
+    remise_type?: ReductionDossier['type'] | null
+    remise_valeur?: number | null
+    parrain_id?: string | null
+    avoir?: number
   }[]
   commandes: {
     numero: string
@@ -198,6 +212,8 @@ type Reponse = {
     creee_le: string
     relance_le: string | null
     lignes: { nom: string; prix: number; quantite: number }[] | null
+    remise_code?: string | null
+    remise?: number
   }[]
   prestataires: {
     id: string
@@ -217,7 +233,13 @@ type Reponse = {
   }[]
   versements?: { id: string; prestataire_id: string; montant: number; moyen: MoyenFrais; note: string; cree_le: string }[]
   /** Migration 0024. */
-  pieces?: { id: string; nom: string; categorie: string; quantite: number; prix_achat: number; prix_vente: number; seuil: number; actif: boolean; utilisees: number }[]
+  pieces?: { id: string; nom: string; categorie: string; quantite: number; prix_achat?: number; prix_vente: number; seuil: number; actif: boolean; utilisees: number }[]
+  /** Migration 0026 : rôle ; équipe, codes et dépenses pour le gérant seulement. */
+  role?: RoleAdmin
+  moi?: string
+  equipe?: { user_id: string; nom: string; role: RoleAdmin; courriel: string; ajoute_le: string }[]
+  codes?: { id: string; code: string; type: CodePromo['type']; valeur: number; cible: CodePromo['cible']; fin: string | null; max_utilisations: number | null; utilisations: number; actif: boolean; note: string }[]
+  depenses?: { id: string; le: string; categorie: Depense['categorie']; libelle: string; montant: number; ajoute_par: string }[]
   contrats?: {
     id: string
     formule: string
@@ -312,6 +334,11 @@ function traduire(r: Reponse) {
     garantie: d.garantie_debut ? { debut: d.garantie_debut, mois: d.garantie_mois ?? 0 } : undefined,
     retourDe: d.retour_de ?? undefined,
     pieces: d.pieces?.map((p) => ({ piece: p.piece, nom: p.nom, quantite: p.quantite, prixAchat: p.prix_achat, par: p.par })),
+    reduction:
+      d.remise_code && d.remise_type && d.remise_valeur
+        ? { code: d.remise_code, type: d.remise_type, valeur: d.remise_valeur, parrainage: Boolean(d.parrain_id) }
+        : undefined,
+    avoir: d.avoir || undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -392,6 +419,7 @@ function traduire(r: Reponse) {
     lignes: [
       ...(c.lignes ?? []).map((l): [string, number] => [`${l.quantite} × ${l.nom}`, l.prix * l.quantite]),
       ...(c.frais_livraison ? [['Livraison', c.frais_livraison] as [string, number]] : []),
+      ...(c.remise ? [[`Code ${c.remise_code ?? 'promo'}`, -c.remise] as [string, number]] : []),
     ],
     paiement: c.moyen_paiement === 'remise' ? 'À la livraison' : c.moyen_paiement,
     creneau: c.creneau,
@@ -404,7 +432,7 @@ function traduire(r: Reponse) {
     nom: p.nom,
     categorie: p.categorie,
     quantite: p.quantite,
-    prixAchat: p.prix_achat,
+    prixAchat: p.prix_achat ?? 0,
     prixVente: p.prix_vente,
     seuil: p.seuil,
     actif: p.actif,
@@ -448,7 +476,23 @@ function traduire(r: Reponse) {
     })),
   }))
 
-  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements, pieces, contrats }
+  const equipe: Membre[] = (r.equipe ?? []).map((m) => ({ id: m.user_id, nom: m.nom, courriel: m.courriel, role: m.role, ajouteLe: m.ajoute_le }))
+  const codes: CodePromo[] = (r.codes ?? []).map((c) => ({
+    id: c.id,
+    code: c.code,
+    type: c.type,
+    valeur: c.valeur,
+    cible: c.cible,
+    fin: c.fin ?? undefined,
+    max: c.max_utilisations ?? undefined,
+    utilisations: c.utilisations,
+    actif: c.actif,
+    note: c.note,
+  }))
+  const depenses: Depense[] = (r.depenses ?? []).map((x) => ({ id: x.id, le: x.le, categorie: x.categorie, libelle: x.libelle, montant: x.montant, par: x.ajoute_par }))
+  // Sans la migration 0026, le compte est gérant (seul rôle qui existait).
+  const role: RoleAdmin = r.role ?? 'gerant'
+  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements, pieces, contrats, role, moiAdmin: r.moi ?? '', equipe, codes, depenses }
 }
 
 type ReponseSite = {
@@ -1098,3 +1142,78 @@ export async function supprimerPrestataire(p: Prestataire) {
   if (error.message === 'prestataire_introuvable') return 'Ce prestataire a déjà été supprimé.'
   return 'Suppression impossible pour le moment. Vérifiez votre connexion et réessayez.'
 }
+
+/* ---------- Codes promo, dépenses, équipe (migration 0026, gérant) ---------- */
+
+export type ValeursCode = Pick<CodePromo, 'code' | 'type' | 'valeur' | 'cible' | 'fin' | 'max' | 'actif' | 'note'>
+
+const messagesGerant = { ...messagesCode, ...messagesDepense, ...messagesEquipe }
+
+/** Crée (id nul) ou modifie un code promo. */
+export const enregistrerCode = (id: string | null, v: ValeursCode) =>
+  essayer(() => {
+    const code = v.code.trim().toUpperCase()
+    if (!/^[A-Z0-9-]{3,20}$/.test(code) || code.startsWith('AMI-')) return 'Le code doit faire 3 à 20 lettres ou chiffres (sans « AMI- » au début).'
+    if (v.type === 'pourcent' ? v.valeur < 1 || v.valeur > 90 : v.valeur < 100) return v.type === 'pourcent' ? 'Le pourcentage va de 1 à 90 %.' : 'Le montant est de 100 FCFA au moins.'
+    if (serveurActif)
+      return agir('admin_code_promo', {
+        p_id: id,
+        p_valeurs: { code, type: v.type, valeur: v.valeur, cible: v.cible, fin: v.fin ?? '', max_utilisations: v.max ?? '', actif: v.actif, note: v.note },
+      })
+    const { codes } = demo.etatConsole()
+    if (codes.some((c) => c.code === code && c.id !== id)) return 'code_existe'
+    const avant = codes.find((c) => c.id === id)
+    const neuf: CodePromo = { ...v, code, id: id ?? `cp${Date.now()}`, utilisations: avant?.utilisations ?? 0 }
+    demo.ecrire({ codes: avant ? codes.map((c) => (c.id === id ? neuf : c)) : [neuf, ...codes] })
+    demo.journaliser('CODE PROMO', code, avant ? 'Code modifié.' : 'Code créé.')
+  }, messagesGerant)
+
+export const supprimerCode = (c: CodePromo) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_supprimer_code', { p_id: c.id })
+    demo.ecrire({ codes: demo.etatConsole().codes.filter((x) => x.id !== c.id) })
+    demo.journaliser('CODE PROMO', c.code, 'Code supprimé.')
+  }, messagesGerant)
+
+export type ValeursDepense = Pick<Depense, 'le' | 'categorie' | 'libelle' | 'montant'>
+
+export const enregistrerDepense = (id: string | null, v: ValeursDepense) =>
+  essayer(() => {
+    if (!v.le || !(v.montant > 0)) return 'depense_invalide'
+    if (serveurActif) return agir('admin_depense', { p_id: id, p_valeurs: { le: v.le, categorie: v.categorie, libelle: v.libelle.trim(), montant: v.montant } })
+    const { depenses } = demo.etatConsole()
+    const neuve: Depense = { ...v, libelle: v.libelle.trim(), id: id ?? `dp${Date.now()}`, par: 'Administration Hud Hud' }
+    demo.ecrire({ depenses: id ? depenses.map((d) => (d.id === id ? neuve : d)) : [neuve, ...depenses] })
+    demo.journaliser('DÉPENSE', neuve.libelle || categoriesDepense[v.categorie], `${id ? 'Dépense modifiée' : 'Dépense notée'} : ${fcfa(v.montant)}.`)
+  }, messagesGerant)
+
+export const supprimerDepense = (d: Depense) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_supprimer_depense', { p_id: d.id })
+    demo.ecrire({ depenses: demo.etatConsole().depenses.filter((x) => x.id !== d.id) })
+    demo.journaliser('DÉPENSE', d.libelle || categoriesDepense[d.categorie], `Dépense de ${fcfa(d.montant)} supprimée.`)
+  }, messagesGerant)
+
+/** Ajoute un membre (compte déjà créé dans Supabase) ou change son nom et son rôle. */
+export const enregistrerMembre = (courriel: string, nom: string, role: RoleAdmin) =>
+  essayer(() => {
+    if (!/^\S+@\S+\.\S+$/.test(courriel.trim())) return 'Indiquez le courriel du compte.'
+    if (nom.trim().length < 2) return 'nom_invalide'
+    if (serveurActif) return agir('admin_equipe', { p_courriel: courriel.trim(), p_nom: nom.trim(), p_role: role })
+    const { equipe } = demo.etatConsole()
+    const avant = equipe.find((m) => m.courriel.toLowerCase() === courriel.trim().toLowerCase())
+    if (avant?.role === 'gerant' && role !== 'gerant' && !equipe.some((m) => m.role === 'gerant' && m.id !== avant.id)) return 'dernier_gerant'
+    const membre: Membre = { id: avant?.id ?? `m${Date.now()}`, nom: nom.trim(), courriel: courriel.trim(), role, ajouteLe: avant?.ajouteLe ?? new Date().toISOString() }
+    demo.ecrire({ equipe: avant ? equipe.map((m) => (m.id === avant.id ? membre : m)) : [...equipe, membre] })
+    demo.journaliser('ÉQUIPE', membre.nom, avant ? `Rôle : ${roles[role].nom.toLowerCase()}.` : `Membre ajouté : ${roles[role].nom.toLowerCase()}.`)
+  }, messagesGerant)
+
+export const retirerMembre = (m: Membre) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_retirer_membre', { p_user: m.id })
+    const { equipe, moiAdmin } = demo.etatConsole()
+    if (m.id === moiAdmin) return 'pas_soi_meme'
+    if (m.role === 'gerant' && !equipe.some((x) => x.role === 'gerant' && x.id !== m.id)) return 'dernier_gerant'
+    demo.ecrire({ equipe: equipe.filter((x) => x.id !== m.id) })
+    demo.journaliser('ÉQUIPE', m.nom, 'Membre retiré de l’administration.')
+  }, messagesGerant)

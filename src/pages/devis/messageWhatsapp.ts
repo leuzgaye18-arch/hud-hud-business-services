@@ -21,6 +21,7 @@ export function lienDemande(demande: Demande) {
     `Zone : ${demande.zone}`,
     `Téléphone : ${demande.numero}`,
     ...(demande.detail.trim() ? [`Détail : ${demande.detail.trim()}`] : []),
+    ...(demande.codePromo ? [`Code promo : ${demande.codePromo.code}`] : []),
     `Estimation affichée : ${appareil.fourchette.join(' – ')} FCFA`,
     '',
     'Je joins la photo de la panne à ce message.',

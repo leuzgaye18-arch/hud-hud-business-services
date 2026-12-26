@@ -26,6 +26,28 @@ export type Dossier = {
   retourGarantie?: boolean
   /** Code du retour sous garantie déjà ouvert sur ce dossier. */
   retourOuvert?: string
+  /** Migration 0026 : code promo ou de parrainage et avoir déduits du montant confirmé. */
+  remise?: RemiseDossier
+}
+
+export type RemiseDossier = {
+  code: string | null
+  type: 'montant' | 'pourcent' | null
+  valeur: number | null
+  parrainage: boolean
+  /** Avoir de parrainage (2 000 FCFA) gagné par le client et posé sur ce dossier. */
+  avoir: number
+  /** Total déduit, une fois le montant confirmé. */
+  montant: number
+}
+
+/** « Code BIENVENUE · avoir de parrainage » : ce qui a été déduit, en clair. */
+export function libelleRemise(r: RemiseDossier) {
+  const morceaux = [
+    r.code && (r.parrainage ? `Parrainage ${r.code}` : `Code ${r.code}${r.type === 'pourcent' ? ` (${r.valeur} %)` : ''}`),
+    r.avoir > 0 && 'Avoir de parrainage',
+  ].filter(Boolean)
+  return morceaux.join(' + ')
 }
 
 export type MoyenRecu = 'especes' | 'wave' | 'orange_money'
@@ -65,6 +87,7 @@ export const dossiers: Dossier[] = [
     objet: 'Caméras de surveillance · Caméra IP / NVR',
     devis: '37 000 FCFA – 50 000 FCFA',
     confirme: '45 000 FCFA',
+    remise: { code: 'BIENVENUE', type: 'montant', valeur: 3000, parrainage: false, avoir: 0, montant: 3000 },
     etape: 3,
     resume: 'Almadies - Ngor · Montant confirmé 45 000 FCFA',
     journal: [

@@ -8,7 +8,8 @@ import wave from '../../assets/paiement/wave.webp'
 import { Bouton } from '../../components/Bouton'
 import { Carte, Case, Champ, Encart, EnTetePage, EtapesCommande, Page, PastilleIcone } from '../../components/ui'
 import { fcfa } from '../../donnees/format'
-import { articlesDuPanier, libelles, lieuDe, totalDe, useMagasin } from '../../donnees/magasin'
+import { appliquerCodePanier, articlesDuPanier, libelles, lieuDe, remisePanier, totalDe, useMagasin } from '../../donnees/magasin'
+import { ChampCode } from '../../components/ChampCode'
 import { ErreurEnvoi } from '../../serveur'
 import { lireNumero } from '../devis/telephone'
 import styles from './commande.module.css'
@@ -27,7 +28,7 @@ const nomsRemise = { domicile: 'À la livraison ou en boutique', retrait: 'En bo
 
 /** Figma : « Client Paiement » (1325:170067), variantes retrait et installation, numéro invalide (1325:194683). */
 export function Paiement() {
-  const { panier, livraison: l } = useMagasin()
+  const { panier, livraison: l, codePromo } = useMagasin()
   const naviguer = useNavigate()
   const [choix, setChoix] = useState<Choix>('orange')
   const [numero, setNumero] = useState(l.telephone)
@@ -42,7 +43,8 @@ export function Paiement() {
   if (!l.nom || 'erreur' in lireNumero(l.telephone)) return <Navigate to="/client/commande/livraison" replace />
 
   const articles = articlesDuPanier(panier)
-  const total = fcfa(totalDe(articles, l.mode))
+  const reduction = remisePanier(articles, codePromo)
+  const total = fcfa(totalDe(articles, l.mode, reduction))
 
   async function payer(e: FormEvent) {
     e.preventDefault()
@@ -65,7 +67,7 @@ export function Paiement() {
     setEnvoi(true)
     setEchec('')
     try {
-      const { numero: n } = await enregistrerCommande('remise', l, panier)
+      const { numero: n } = await enregistrerCommande('remise', l, panier, undefined, codePromo)
       naviguer(`/client/commande/confirmation/${n}`, { replace: true })
     } catch (e) {
       setEnvoi(false)
@@ -176,7 +178,10 @@ export function Paiement() {
             </Bouton>
           </div>
         </div>
-        <Recapitulatif articles={articles} mode={l.mode} />
+        <div className={styles.cote}>
+          <Recapitulatif articles={articles} mode={l.mode} remise={codePromo && { code: codePromo.code, montant: reduction }} />
+          <ChampCode cible="boutique" telephone={l.telephone} applique={codePromo} onChange={appliquerCodePanier} />
+        </div>
       </form>
     </Page>
   )
