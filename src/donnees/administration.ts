@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
+import { moyensFrais, type MoyenFrais } from './console'
 import { dateHeure, fcfa } from './format'
 import { relireNonLusAdmin } from './messagerie'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
@@ -151,6 +152,10 @@ type Reponse = {
     arrivee_le?: string | null
     mode?: DossierConsole['mode']
     pris_en_charge_le?: string | null
+    /** Migration 0021. */
+    livreur?: string
+    frais_livraison_moyen?: MoyenFrais | null
+    frais_livraison_payes_le?: string | null
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
@@ -223,6 +228,11 @@ function traduire(r: Reponse) {
     enRoute: d.en_route,
     mode: d.mode ?? 'sur_place',
     priseEnCharge: d.pris_en_charge_le ? heureDe(d.pris_en_charge_le) : undefined,
+    livreur: d.livreur || undefined,
+    fraisLivraison:
+      d.frais_livraison_moyen && d.frais_livraison_payes_le
+        ? { moyen: d.frais_livraison_moyen, le: dateHeure(d.frais_livraison_payes_le) }
+        : undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -425,6 +435,28 @@ export async function priseEnCharge(d: DossierConsole) {
   const texte = d.mode === 'livraison' ? 'Appareil récupéré par le livreur.' : 'Appareil déposé à l’atelier.'
   if (!serveurActif) return demo.majDossier(d.code, { priseEnCharge: demo.heure() }, texte)
   await agir('admin_prise_en_charge', { p_code: d.code })
+}
+
+/** Livreur choisi et encaissement des 2 500 FCFA de la course aller (moyen vide : pas encore encaissés). */
+export async function enregistrerLivraison(d: DossierConsole, livreur: string, moyen: MoyenFrais | '') {
+  const nom = livreur.trim().slice(0, 80)
+  if (!serveurActif) {
+    const textes = [
+      nom !== (d.livreur ?? '') && (nom ? `Livreur : ${nom}.` : 'Livreur retiré.'),
+      moyen !== (d.fraisLivraison?.moyen ?? '') &&
+        (moyen ? `Frais de livraison encaissés : 2 500 FCFA (${moyensFrais[moyen]}).` : 'Encaissement des frais de livraison annulé.'),
+    ].filter(Boolean)
+    if (!textes.length) return
+    return demo.majDossier(
+      d.code,
+      {
+        livreur: nom || undefined,
+        fraisLivraison: moyen ? (d.fraisLivraison?.moyen ? { ...d.fraisLivraison, moyen } : { moyen, le: dateHeure(new Date().toISOString()) }) : undefined,
+      },
+      textes.join(' '),
+    )
+  }
+  await agir('admin_livraison', { p_code: d.code, p_livreur: nom, p_moyen: moyen })
 }
 
 export async function affecter(d: DossierConsole, p: Prestataire, instructions: string, tarif?: number) {

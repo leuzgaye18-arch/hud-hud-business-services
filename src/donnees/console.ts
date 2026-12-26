@@ -83,6 +83,10 @@ export type DossierConsole = {
   mode?: 'livraison' | 'depot' | 'sur_place'
   /** Heure d'arrivée de l'appareil à l'atelier (livraison ou dépôt). */
   priseEnCharge?: string
+  /** Livraison (migration 0021) : livreur choisi par l'équipe. */
+  livreur?: string
+  /** Les 2 500 FCFA de la course aller, une fois encaissés. */
+  fraisLivraison?: { moyen: MoyenFrais; le: string }
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -168,6 +172,7 @@ const dossiersMaquette: DossierConsole[] = [
     zone: 'Plateau',
     adresse: 'Immeuble Fayçal, 3e étage',
     creneau: 'Créneau à confirmer',
+    mode: 'livraison',
     description:
       'L’ordinateur portable ne s’allume plus après une coupure de courant. Voyant de charge clignote.',
     estimation: '22 000 FCFA – 30 000 FCFA',
@@ -535,6 +540,9 @@ export const journaliser = (action: string, cible: string, details: string, acte
   ecrire({ journal: [{ date: horodatage(), acteur, action, cible, details }, ...etat.journal] })
 
 /** Change un dossier et garde la trace de l'action dans son historique. */
+export type MoyenFrais = 'especes' | 'wave' | 'orange_money'
+export const moyensFrais: Record<MoyenFrais, string> = { especes: 'Espèces', wave: 'Wave', orange_money: 'Orange Money' }
+
 /** Appareil réparé à l'atelier (livraison ou dépôt), et non chez le client. */
 export const aLAtelier = (d: Pick<DossierConsole, 'mode'>) => d.mode === 'livraison' || d.mode === 'depot'
 export const remiseDe = (d: Pick<DossierConsole, 'mode'>) =>

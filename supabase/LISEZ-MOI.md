@@ -139,6 +139,10 @@ technicien vient (entreprises). Les installations restent toujours sur place. L'
 n'existe plus que pour les interventions sur place. Tant que la migration n'est pas passée, le site envoie la demande
 sans le mode (elle est alors traitée comme « sur place »).
 
+## 0021 : suivi des frais de livraison
+
+À exécuter une fois dans l'éditeur SQL. Ajoute à chaque demande le livreur choisi et l'encaissement des 2 500 FCFA de la course aller (espèces, Wave ou Orange Money, avec la date). Dans Supervision dossiers, une demande en livraison montre un bloc « Livraison » ; la liste signale « frais de livraison à encaisser ». Chaque changement est noté au journal (action LIVRAISON). Le client ne voit ni le livreur ni ce suivi. Tant que 0021 n'est pas exécutée, le bouton « Enregistrer la livraison » affiche « Action non enregistrée » ; le reste du site fonctionne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

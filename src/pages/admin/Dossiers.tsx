@@ -1,12 +1,12 @@
-import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
+import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
-import { majDossier, priseEnCharge, useAdmin } from '../../donnees/administration'
-import { aLAtelier, remiseDe, statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
+import { enregistrerLivraison, majDossier, priseEnCharge, useAdmin } from '../../donnees/administration'
+import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
@@ -93,6 +93,7 @@ export function Dossiers() {
                   </span>
                   <span>
                     {d.zone} · {p ? `Technicien : ${p.nom}` : d.ancienPrestataire ? `Technicien : ${d.ancienPrestataire} (supprimé)` : 'Non affecté'}
+                    {fraisAEncaisser(d) && <span className={styles.orange}> · frais de livraison à encaisser</span>}
                   </span>
                 </button>
               )
@@ -102,6 +103,57 @@ export function Dossiers() {
         </div>
       )}
     </PageConsole>
+  )
+}
+
+/** Demande en livraison dont les 2 500 FCFA ne sont pas encore notés comme encaissés. */
+const fraisAEncaisser = (d: DossierConsole) => d.mode === 'livraison' && !d.fraisLivraison && d.statut !== 'annulee'
+
+/** Migration 0021 : livreur choisi et encaissement des frais de la course aller. */
+function SuiviLivraison({ d }: { d: DossierConsole }) {
+  const agir = useAction()
+  const [livreur, setLivreur] = useState(d.livreur ?? '')
+  const [moyen, setMoyen] = useState<MoyenFrais | ''>(d.fraisLivraison?.moyen ?? '')
+  const change = livreur.trim() !== (d.livreur ?? '') || moyen !== (d.fraisLivraison?.moyen ?? '')
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <Truck size={16} aria-hidden="true" />
+        Livraison · 2 500 FCFA payés par le client, retour offert
+      </p>
+      <p className={d.fraisLivraison ? styles.vert : styles.orange} role="status">
+        {d.fraisLivraison
+          ? `Frais encaissés · ${moyensFrais[d.fraisLivraison.moyen]} · ${d.fraisLivraison.le}`
+          : 'Frais de livraison à encaisser'}
+        {d.livreur && ` · Livreur : ${d.livreur}`}
+      </p>
+      <div className={styles.champs}>
+        <Champ
+          label="Livreur"
+          placeholder="Nom, téléphone"
+          maxLength={80}
+          value={livreur}
+          onChange={(e) => setLivreur(e.target.value)}
+        />
+        <Liste label="Frais de livraison (2 500 FCFA)" value={moyen} onChange={(e) => setMoyen(e.target.value as MoyenFrais | '')}>
+          <option value="">Pas encore encaissés</option>
+          {(Object.keys(moyensFrais) as MoyenFrais[]).map((m) => (
+            <option key={m} value={m}>
+              Encaissés · {moyensFrais[m]}
+            </option>
+          ))}
+        </Liste>
+      </div>
+      <div className={styles.rangee}>
+        <Bouton
+          variante="marine"
+          disabled={!change}
+          onClick={() => void agir(() => enregistrerLivraison(d, livreur, moyen), 'Livraison enregistrée', 'Le suivi des frais est à jour.')}
+        >
+          Enregistrer la livraison
+        </Bouton>
+      </div>
+    </div>
   )
 }
 
@@ -179,6 +231,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             </Bouton>
           </div>
         )}
+        {d.mode === 'livraison' && <SuiviLivraison d={d} />}
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>

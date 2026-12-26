@@ -291,6 +291,10 @@
   color: var(--texte-orange);
 }
 
+.vert {
+  color: var(--texte-succes);
+}
+
 .repere {
   display: flex;
   align-items: flex-start;
