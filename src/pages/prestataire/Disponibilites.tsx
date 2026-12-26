@@ -4,9 +4,11 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Carte, Case, Encart, PastilleIcone } from '../../components/ui'
-import { disponibilites, ecrire, majPrestataire, zonesPrestataire, type Disponibilite } from '../../donnees/console'
-import { changerDisponibilite } from '../../donnees/espacePrestataire'
+import { Badge, Carte, Case, Champ, Encart, PastilleIcone } from '../../components/ui'
+import { disponibilites, ecrire, etatConsole, majPrestataire, zonesPrestataire, type Disponibilite } from '../../donnees/console'
+import { messagesConge, periodeConge, statutsConge, type Conge } from '../../donnees/conges'
+import { jourIso } from '../../donnees/dates'
+import { changerDisponibilite, demanderConge } from '../../donnees/espacePrestataire'
 import { EnTeteProfil, MOI, useMoi } from './moi'
 
 const icones: Record<Disponibilite, LucideIcon> = {
@@ -145,7 +147,93 @@ export function Disponibilites() {
           Synchroniser mes disponibilités
         </Bouton>
       </div>
+      {moi.statut === 'valide' && <MesConges />}
     </PageConsole>
+  )
+}
+
+/** Migration 0029 : le technicien demande ses congés ; le gérant ou la secrétaire les accepte ou les refuse. */
+function MesConges() {
+  const { conges, reel } = useMoi()
+  const notifier = useNotifier()
+  const [du, setDu] = useState('')
+  const [au, setAu] = useState('')
+  const [motif, setMotif] = useState('')
+  const [erreur, setErreur] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const auj = jourIso()
+
+  async function demander() {
+    setErreur('')
+    const fin = au || du
+    if (!du || du < auj || fin < du) return setErreur(messagesConge.conge_invalide)
+    if ((Date.parse(fin) - Date.parse(du)) / 864e5 > 60) return setErreur(messagesConge.conge_invalide)
+    if (!reel) {
+      if (conges.some((c) => (c.statut === 'demande' || c.statut === 'acceptee') && c.du <= fin && c.au >= du)) return setErreur(messagesConge.conge_chevauche)
+      ecrire({ conges: [{ id: `cg${Date.now()}`, prestataire: MOI, du, au: fin, motif: motif.trim(), statut: 'demande', note: '' }, ...etatConsole().conges] })
+    } else {
+      setEnvoi(true)
+      const probleme = await demanderConge('demander', { du, au: fin, motif: motif.trim() })
+      setEnvoi(false)
+      if (probleme) return setErreur(probleme)
+    }
+    setDu('')
+    setAu('')
+    setMotif('')
+    notifier('Congé demandé', `${periodeConge({ du, au: fin })} : l’équipe vous répond ici.`)
+  }
+
+  async function annuler(c: Conge) {
+    if (!reel) {
+      ecrire({ conges: etatConsole().conges.map((x) => (x.id === c.id ? { ...x, statut: 'annulee' } : x)) })
+      return notifier('Congé annulé', periodeConge(c))
+    }
+    const probleme = await demanderConge('annuler', { id: c.id })
+    notifier(probleme ? 'Action impossible' : 'Congé annulé', probleme || periodeConge(c), probleme ? 'erreur' : undefined)
+  }
+
+  return (
+    <Carte>
+      <div className={styles.avecIcone}>
+        <PastilleIcone icone={CalendarOff} taille={32} />
+        <h2 className={styles.h3}>Mes congés</h2>
+      </div>
+      <p className={styles.discret}>Demandez vos jours de congé à l’avance : l’équipe ne vous confie pas de mission pendant un congé accepté.</p>
+      <div className={styles.champs}>
+        <Champ label="Du" type="date" min={auj} value={du} onChange={(e) => setDu(e.target.value)} />
+        <Champ label="Au (inclus)" type="date" min={du || auj} value={au} onChange={(e) => setAu(e.target.value)} />
+        <Champ label="Motif (facultatif)" maxLength={200} placeholder="Baptême, repos…" value={motif} onChange={(e) => setMotif(e.target.value)} />
+      </div>
+      {erreur && (
+        <Encart ton="erreur" rond={false} role="alert">
+          {erreur}
+        </Encart>
+      )}
+      <div className={styles.rangee}>
+        <Bouton variante="marine" disabled={!du || envoi} onClick={() => void demander()}>
+          Demander ce congé
+        </Bouton>
+      </div>
+      {conges.length > 0 && (
+        <ul className={styles.texteLignes}>
+          {conges.map((c) => (
+            <li key={c.id}>
+              <b>{periodeConge(c).replace(/^./, (x) => x.toUpperCase())}</b>
+              {c.motif && ` · ${c.motif}`} · <Badge ton={statutsConge[c.statut].ton}>{statutsConge[c.statut].nom}</Badge>
+              {c.note && ` · « ${c.note} »`}
+              {(c.statut === 'demande' || c.statut === 'acceptee') && c.au >= auj && (
+                <>
+                  {' '}
+                  <Bouton variante="contour" taille="petit" onClick={() => void annuler(c)}>
+                    Annuler
+                  </Bouton>
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Carte>
   )
 }
 

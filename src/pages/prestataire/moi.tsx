@@ -17,7 +17,8 @@ export const MOI = 'moussa'
 export function useMoi() {
   const etat = useConsole()
   const reel = useEspacePrestataire()
-  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, objectif: reel.objectif, reel }
+  if (reel)
+    return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, objectif: reel.objectif, conges: reel.conges ?? [], reel }
   const trouve = etat.prestataires.find((p) => p.id === MOI)!
   const missions = etat.dossiers.filter((d) => d.prestataire === MOI)
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
@@ -52,7 +53,8 @@ export function useMoi() {
   const mois = jourIso().slice(0, 7)
   const fixe = (etat.objectifs ?? []).find((o) => o.prestataire === MOI && o.mois.startsWith(mois))
   const objectif: ObjectifTechnicien | undefined = fixe && { ...fixe, ...progression(etat.dossiers, MOI, mois) }
-  return { ...etat, moi, missions, pieces, visites, objectif, reel: null }
+  const conges = (etat.conges ?? []).filter((c) => c.prestataire === MOI)
+  return { ...etat, moi, missions, pieces, visites, objectif, conges, reel: null }
 }
 
 /** « Zone (adresse) » quand l'adresse est connue ; les vraies missions ne donnent que la zone. */

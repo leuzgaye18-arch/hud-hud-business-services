@@ -52,6 +52,8 @@ const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
 const Espace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.Espace })))
 const Carnet = lazy(() => import('./pages/espace/Carnet').then((m) => ({ default: m.Carnet })))
+const Reprise = lazy(() => import('./pages/reprise/Reprise').then((m) => ({ default: m.Reprise })))
+const SuiviReprise = lazy(() => import('./pages/reprise/Reprise').then((m) => ({ default: m.SuiviReprise })))
 const PageLegale = lazy(() => import('./pages/informations/PageLegale').then((m) => ({ default: m.PageLegale })))
 const Aide = lazy(() => import('./pages/informations/Aide').then((m) => ({ default: m.Aide })))
 const MiseEnPagePrestataire = lazy(() => import('./pages/prestataire/MiseEnPagePrestataire').then((m) => ({ default: m.MiseEnPagePrestataire })))
@@ -91,6 +93,7 @@ const Planning = lazy(() => import('./pages/admin/Planning').then((m) => ({ defa
 const CodesPromo = lazy(() => import('./pages/admin/CodesPromo').then((m) => ({ default: m.CodesPromo })))
 const Depenses = lazy(() => import('./pages/admin/Depenses').then((m) => ({ default: m.Depenses })))
 const Caisse = lazy(() => import('./pages/admin/Caisse').then((m) => ({ default: m.Caisse })))
+const Reprises = lazy(() => import('./pages/admin/Reprises').then((m) => ({ default: m.Reprises })))
 const Fournisseurs = lazy(() => import('./pages/admin/Fournisseurs').then((m) => ({ default: m.Fournisseurs })))
 const Equipe = lazy(() => import('./pages/admin/Equipe').then((m) => ({ default: m.Equipe })))
 const PaiementsPrestataires = lazy(() =>
@@ -162,6 +165,8 @@ const routeur = createBrowserRouter([
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
           { path: 'carnet', element: charger(<Carnet />) },
+          { path: 'reprise', element: charger(<Reprise />) },
+          { path: 'reprise/:code', element: charger(<SuiviReprise />) },
           ...(['conditions', 'confidentialite', 'garantie', 'zones', 'reclamations'] as const).map((page) => ({
             path: page,
             element: charger(<PageLegale key={page} page={page} />),
@@ -219,6 +224,7 @@ const routeur = createBrowserRouter([
           { path: 'depenses', element: charger(<Depenses />) },
           { path: 'fournisseurs', element: charger(<Fournisseurs />) },
           { path: 'caisse', element: charger(<Caisse />) },
+          { path: 'reprises', element: charger(<Reprises />) },
           { path: 'equipe', element: charger(<Equipe />) },
           { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },

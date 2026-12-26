@@ -251,6 +251,38 @@ Tant que 0028 n'est pas exécutée, le suivi n'affiche pas les boutons du devis,
 caisse, les objectifs, le renouvellement et le bouton « Prévenu » de l'entretien affichent une erreur. Exécuter 0028 juste
 après la mise en ligne.
 
+## 0029 : devis détaillé, reprise d'appareils, fidélité, dossiers bloqués, boutique, congés
+
+À exécuter après 0028 (SQL Editor → New query → coller `0029_devis_detaille_reprises_fidelite_conges.sql` → Run).
+
+- **Devis détaillé** : colonne `devis_lignes` des demandes, réglée par `admin_devis_lignes` (fiche dossier → « Devis
+  détaillé »). Jusqu'à 15 lignes : main-d'œuvre, pièce, déplacement, autre. Le prix du dossier devient le total des lignes.
+  Le client voit le détail au moment d'accepter le devis et sur son reçu, jamais le prix d'achat des pièces.
+  Un nouveau prix saisi sans lignes efface le détail.
+- **Fidélité** : table `fidelite_gains` et colonne `fidelite` des demandes. Chaque réparation payée par un client qui a un
+  compte lui rapporte 1 % du montant payé (1 point = 1 FCFA). Le gérant déduit des points avant d'encaisser (fiche
+  dossier → paiement). Le client voit son solde dans Mon espace. Les points commencent à partir de cette migration :
+  les réparations payées avant ne rapportent rien. Un paiement annulé retire le gain.
+- **Reprise d'appareils** (rachat en argent) : tables `reprises` et `compteurs_reprises`. Le client propose son appareil
+  sur « Faire reprendre mon appareil » (photo dans `photos-demandes`, 3 propositions par jour et par numéro au plus) et
+  suit l'offre avec son code `RP-…`, sans que son nom ni son téléphone soient affichés. Le gérant seul fait l'offre, note
+  le rachat payé et peut annuler (page « Reprises »). Le rachat devient une dépense « achats » protégée, retirée de la
+  caisse du jour et comptée dans le bilan du mois.
+- **Dossiers bloqués** : colonne `statut_le` (date du dernier changement d'étape). Le tableau de bord signale un dossier
+  sans technicien depuis plus de 4 h, en diagnostic depuis plus de 2 jours, en réparation depuis plus de 5 jours, ou
+  suspendu depuis plus de 7 jours.
+- **Stock de la boutique** : le stock existait déjà. Il baisse dès la commande (on ne vend pas deux fois le même appareil)
+  et revient si la commande est annulée. Nouveau : colonne `seuil` des produits (2 par défaut, réglée dans « Boutique
+  matériels »), l'alerte « À racheter » dans « À relancer », et « Épuisé » sur le site, sans ajout au panier.
+- **Congés des techniciens** : table `conges`. Le technicien demande ses congés dans « Disponibilités ». Le gérant ou la
+  secrétaire accepte ou refuse dans « Planning de l'équipe ». Un congé accepté apparaît dans la grille du planning, et
+  l'affectation ou le rendez-vous prévient si le technicien est en congé ce jour-là.
+- **Photos sans réseau** : rien en base. Sans réseau, les photos d'intervention restent sur le téléphone (« En attente de
+  réseau ») et partent seules au retour du réseau, toujours avant le rapport de la mission. Le client ne les voit jamais.
+
+Tant que 0029 n'est pas exécutée, le site fonctionne comme avant, mais les nouveautés affichent une erreur ou restent vides :
+devis détaillé, points de fidélité, reprises, seuil de la boutique et congés. Exécuter 0029 juste après la mise en ligne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

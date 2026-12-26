@@ -1650,3 +1650,72 @@ tr > td.celluleLarge {
 .bandeauReseau {
   padding: 16px 16px 0;
 }
+
+/* Migration 0029 : une ligne du devis détaillé (type, libellé, montant, retirer). */
+.ligneDevis {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) 110px auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.ligneDevis > button {
+  margin-bottom: 4px;
+}
+
+@media (max-width: 640px) {
+  .ligneDevis {
+    grid-template-columns: minmax(0, 1fr) 96px auto;
+  }
+
+  .ligneDevis > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Migration 0029 : jour de congé d'un technicien dans le planning. */
+.planning td[data-conge] {
+  background: var(--fond-gris);
+}
+
+.congeCase {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--texte-secondaire);
+  font: 700 12px/16px var(--police-corps);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* Migration 0029 : photo gardée sur le téléphone en attendant le réseau. */
+.photoAttente img {
+  opacity: 0.55;
+}
+
+.photoAttente small {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 4px 6px;
+  background: rgb(10 22 40 / 0.75);
+  color: #ffffff;
+  font: 600 11px/14px var(--police-corps);
+  text-align: center;
+}
+
+.lienBouton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--texte-orange);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lienBouton:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}

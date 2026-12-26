@@ -35,6 +35,7 @@ const colonnes = [
       ['Reconditionné', '/client/boutique?etat=reconditionne'],
       ['Suivi de commande', '/client/commandes'],
       ['Abonnements TPE', '/client/abonnements'],
+      ['Faire reprendre un appareil', '/client/reprise'],
     ],
   },
   {

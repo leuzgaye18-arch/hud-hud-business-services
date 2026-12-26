@@ -1,4 +1,4 @@
-import { Bell, Copy, FileText, Gift, Printer, RefreshCw, Send } from 'lucide-react'
+import { Bell, Copy, FileText, Gift, Printer, Recycle, RefreshCw, Send, Star } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -16,8 +16,12 @@ import {
   useEspaceClient,
   type AbonnementClient,
   type DemandeClient,
+  type FideliteClient,
   type ParrainageClient,
+  type RepriseClient,
 } from '../../donnees/espaceClient'
+import { statutsReprise } from '../../donnees/reprises'
+import { etatConsole } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { connecter, statuts, totalCommandeClient, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
@@ -65,6 +69,13 @@ export function Espace() {
   const reponses = (reel?.messages ?? []).filter((m) => m.reponse).slice(0, 3)
   // Compte de démonstration : un filleul déjà récompensé.
   const parrainage = espace ? reel?.parrainage : { code: CODE_DEMO, filleuls: 1, gagnes: 1, disponible: PARRAINAGE, enCours: 0 }
+  // Migration 0029 : points de fidélité et reprises (démo : des points déjà gagnés, une offre à regarder).
+  const fidelite = espace ? reel?.fidelite : { solde: 1250, gagnes: 1250, enCours: 0 }
+  const reprises: RepriseClient[] = espace
+    ? (reel?.reprises ?? [])
+    : etatConsole()
+        .reprises.filter((r) => r.telephone === '+221 77 410 33 90')
+        .map((r) => ({ code: r.code, modele: r.modele, statut: r.statut, offre: r.offre ?? null, creeLe: r.creeLe }))
 
   return (
     <Page>
@@ -235,12 +246,69 @@ export function Espace() {
               </p>
             )}
           </Carte>
+          {fidelite && <CarteFidelite f={fidelite} />}
+          <CarteReprises reprises={reprises} />
           {parrainage && <CarteParrainage p={parrainage} />}
         </div>
       </div>
 
       <Assistance nom={session.nom} contact={session.contact} />
     </Page>
+  )
+}
+
+/** Migration 0029 : 1 % de chaque réparation payée, déduit sur une prochaine réparation (1 point = 1 FCFA). */
+function CarteFidelite({ f }: { f: FideliteClient }) {
+  return (
+    <Carte
+      titre={
+        <span className={styles.titre}>
+          <Star size={16} aria-hidden="true" />
+          Mes points de fidélité
+        </span>
+      }
+    >
+      <p className={styles.codeParrainage}>
+        <b>{f.solde.toLocaleString('fr-FR')} points</b>
+        <span>soit {fcfa(f.solde)} de remise</span>
+      </p>
+      <p>Chaque réparation payée vous rapporte 1 % de son montant. Demandez à les utiliser au moment de payer votre prochaine réparation.</p>
+      <p className={styles.discret}>
+        {f.gagnes.toLocaleString('fr-FR')} points gagnés en tout
+        {f.enCours > 0 && ` · ${f.enCours.toLocaleString('fr-FR')} déjà déduits d’une réparation en cours`}
+      </p>
+    </Carte>
+  )
+}
+
+/** Migration 0029 : propositions de reprise faites avec ce compte. */
+function CarteReprises({ reprises }: { reprises: RepriseClient[] }) {
+  return (
+    <Carte
+      titre={
+        <span className={styles.titre}>
+          <Recycle size={16} aria-hidden="true" />
+          Faire reprendre un appareil
+        </span>
+      }
+    >
+      {reprises.length ? (
+        <ul className={styles.listeReprises}>
+          {reprises.map((r) => (
+            <li key={r.code}>
+              <Link to={`/client/reprise/${r.code}`}>{r.modele}</Link>
+              <Badge ton={statutsReprise[r.statut].ton}>{statutsReprise[r.statut].nom}</Badge>
+              {r.offre ? <span>Offre : {fcfa(r.offre)}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>Vendez-nous votre ancien téléphone, ordinateur ou tablette : nous vous faisons une offre en argent.</p>
+      )}
+      <Bouton variante="contour" to="/client/reprise">
+        Proposer un appareil
+      </Bouton>
+    </Carte>
   )
 }
 

@@ -690,3 +690,12 @@
   font: var(--texte-corps);
   text-align: center;
 }
+
+/* Migration 0029 : matériel au prix connu mais sans stock. */
+.epuise {
+  padding: 4px 10px;
+  border-radius: var(--rayon-puce);
+  background: var(--fond-erreur);
+  color: var(--texte-erreur);
+  font: 700 13px/18px var(--police-corps);
+}

@@ -1,8 +1,9 @@
-import { Camera, X } from 'lucide-react'
+import { Camera, WifiOff, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import styles from '../../components/espaces.module.css'
 import { Encart } from '../../components/ui'
-import { missionsReelles } from '../../donnees/espacePrestataire'
+import { coupureReseau, missionsReelles } from '../../donnees/espacePrestataire'
+import { envoyerPhotosEnAttente, garderPhoto, oublierPhoto, usePhotosEnAttente, type PhotoEnAttente } from '../../donnees/photosEnAttente'
 import { envoyerPhotoMission, ErreurEnvoi, lirePhotosMission, retirerPhotoMission, type PhotoIntervention } from '../../serveur'
 
 const erreurs: Record<string, string> = {
@@ -40,9 +41,23 @@ function PhotosEnvoyees({ code, lecture }: { code: string; lecture?: boolean }) 
     [code],
   )
 
+  // Migration 0029 : photos gardées sans réseau, envoyées à l'ouverture et au retour du réseau.
+  const enAttente = usePhotosEnAttente(code)
+  const [renvoi, setRenvoi] = useState(false)
+  const renvoyer = useCallback(async () => {
+    setRenvoi(true)
+    await envoyerPhotosEnAttente(code, coupureReseau).catch(() => 0)
+    setRenvoi(false)
+    await relire()
+  }, [code, relire])
+
   useEffect(() => {
     void relire()
-  }, [relire])
+    void renvoyer()
+    const auRetour = () => void renvoyer()
+    window.addEventListener('online', auRetour)
+    return () => window.removeEventListener('online', auRetour)
+  }, [relire, renvoyer])
 
   async function ajouter(fichiers: FileList | null) {
     const images = [...(fichiers ?? [])].filter((f) => f.type.startsWith('image/'))
@@ -50,11 +65,20 @@ function PhotosEnvoyees({ code, lecture }: { code: string; lecture?: boolean }) 
     setErreur('')
     setEnvoi(images.length)
     // Une à une : sur une connexion mobile, c'est plus sûr qu'en même temps.
+    let horsReseau = false
     for (const image of images) {
       try {
+        if (horsReseau) {
+          if (!(await garderPhoto(code, image))) throw new Error('garde_impossible')
+          continue
+        }
         await envoyerPhotoMission(code, image)
       } catch (e) {
-        setErreur(messageDe(e))
+        if (coupureReseau(e) && (await garderPhoto(code, image))) {
+          horsReseau = true
+          continue
+        }
+        setErreur((e as Error)?.message === 'garde_impossible' ? 'Ce téléphone ne peut pas garder la photo. Réessayez avec du réseau.' : messageDe(e))
         break
       } finally {
         setEnvoi((n) => Math.max(0, n - 1))
@@ -94,13 +118,25 @@ function PhotosEnvoyees({ code, lecture }: { code: string; lecture?: boolean }) 
             <span key={p.chemin}>Photo {i + 1}</span>
           ),
         )}
+        {enAttente.map((p) => (
+          <VignetteEnAttente key={p.id} p={p} />
+        ))}
         {Array.from({ length: envoi }, (_, i) => (
           <span key={`envoi${i}`}>Envoi…</span>
         ))}
-        {Array.from({ length: Math.max(0, 3 - liste.length - envoi) }, (_, i) => (
-          <span key={`vide${i}`}>{photos ? `Photo ${liste.length + envoi + i + 1}` : '…'}</span>
+        {Array.from({ length: Math.max(0, 3 - liste.length - enAttente.length - envoi) }, (_, i) => (
+          <span key={`vide${i}`}>{photos ? `Photo ${liste.length + enAttente.length + envoi + i + 1}` : '…'}</span>
         ))}
       </div>
+      {enAttente.some((p) => !p.erreur) && (
+        <Encart ton="attente" rond={false} role="status">
+          <WifiOff size={16} aria-hidden="true" /> {enAttente.filter((p) => !p.erreur).length} photo(s) gardée(s) sur ce téléphone en attendant le
+          réseau. Elles partent seules au retour du réseau, avant le rapport.{' '}
+          <button type="button" className={styles.lienBouton} disabled={renvoi} onClick={() => void renvoyer()}>
+            {renvoi ? 'Envoi…' : 'Réessayer'}
+          </button>
+        </Encart>
+      )}
       {erreur && (
         <Encart ton="erreur" rond={false} role="alert">
           {erreur}
@@ -127,6 +163,27 @@ function PhotosEnvoyees({ code, lecture }: { code: string; lecture?: boolean }) 
         </>
       )}
     </>
+  )
+}
+
+/** Photo gardée sur le téléphone : vignette « En attente de réseau », ou refusée (à retirer). */
+function VignetteEnAttente({ p }: { p: PhotoEnAttente }) {
+  const [lien, setLien] = useState('')
+  useEffect(() => {
+    const l = URL.createObjectURL(p.fichier)
+    setLien(l)
+    return () => URL.revokeObjectURL(l)
+  }, [p.fichier])
+  return (
+    <span className={`${styles.photoEnvoyee} ${styles.photoAttente}`} title={p.erreur ?? 'En attente de réseau'}>
+      {lien && <img src={lien} alt={p.erreur ? `Photo refusée : ${p.erreur}` : 'Photo en attente de réseau'} />}
+      <small>{p.erreur ?? 'En attente de réseau'}</small>
+      {p.erreur && (
+        <button type="button" onClick={() => void oublierPhoto(p.id)} aria-label="Retirer la photo refusée">
+          <X size={14} aria-hidden="true" />
+        </button>
+      )}
+    </span>
   )
 }
 

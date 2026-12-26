@@ -1,4 +1,5 @@
-import type { Dossier, RecuDossier, RemiseDossier, ReponseDevis, SignatureDossier } from './donnees/dossiers'
+import type { Dossier, LigneDevis, RecuDossier, RemiseDossier, ReponseDevis, SignatureDossier } from './donnees/dossiers'
+import { messagesReprise, type RepriseSuivie } from './donnees/reprises'
 import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
@@ -48,6 +49,53 @@ async function ouvrirAdministration() {
 
 /** Client unique de l'administration : il garde la session ouverte. */
 export const clientAdmin = () => (administration ??= ouvrirAdministration())
+
+/** Migration 0029 : proposition de reprise (rachat en argent) avec sa photo ; rend le code de suivi. */
+export async function envoyerReprise(r: { type: string; modele: string; etat: string; detail: string; photo: File; nom: string; telephone: string }) {
+  const image = await reduire(r.photo)
+  const supabase = await clientEnvoi()
+  const nom = `${crypto.randomUUID()}.jpg`
+  const depot = await supabase.storage.from('photos-demandes').upload(nom, image, { contentType: 'image/jpeg' })
+  if (depot.error) throw depot.error
+  const { data, error } = await supabase.rpc('creer_reprise', {
+    p_type: r.type,
+    p_modele: r.modele,
+    p_etat: r.etat,
+    p_detail: r.detail,
+    p_photo: nom,
+    p_nom: r.nom,
+    p_telephone: r.telephone,
+  })
+  if (error) throw new ErreurEnvoi(messagesReprise[error.message] ?? 'Votre proposition n’est pas partie. Vérifiez votre connexion et réessayez.')
+  return data as string
+}
+
+export async function consulterReprise(code: string): Promise<RepriseSuivie | null> {
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('consulter_reprise', { p_code: code })
+  if (error) throw error
+  if (!data) return null
+  const r = data as { code: string; type: RepriseSuivie['type']; modele: string; etat: RepriseSuivie['etat']; statut: RepriseSuivie['statut']; offre: number | null; note_offre: string | null; offre_le: string | null; reponse_le: string | null; paye_le: string | null; cree_le: string }
+  return {
+    code: r.code,
+    type: r.type,
+    modele: r.modele,
+    etat: r.etat,
+    statut: r.statut,
+    offre: r.offre ?? undefined,
+    noteOffre: r.note_offre ?? undefined,
+    offreLe: r.offre_le ?? undefined,
+    reponseLe: r.reponse_le ?? undefined,
+    payeLe: r.paye_le ?? undefined,
+    creeLe: r.cree_le,
+  }
+}
+
+export async function repondreReprise(code: string, accepte: boolean) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('repondre_reprise', { p_code: code, p_accepte: accepte })
+  if (error) throw new ErreurEnvoi(messagesReprise[error.message] ?? 'Votre réponse n’est pas partie. Vérifiez votre connexion et réessayez.')
+}
 
 /** Enregistre la demande avec sa photo et rend le code de suivi. */
 export async function envoyerDemande(demande: Demande) {
@@ -118,6 +166,8 @@ type DossierServeur = {
   retour_ouvert?: string | null
   /** Migration 0026. */
   remise?: RemiseDossier | null
+  /** Migration 0029. */
+  lignes?: LigneDevis[] | null
   /** Migration 0027. */
   signature?: SignatureDossier | null
   /** Migration 0028. */
@@ -173,6 +223,7 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       remise: d.remise ?? undefined,
       signature: d.signature ?? undefined,
       reponseDevis: d.devis ?? undefined,
+      lignes: d.lignes ?? undefined,
     },
     note: d.note,
   }
@@ -449,6 +500,12 @@ export async function envoyerCompteRendu(visite: string, texte: string) {
 
 export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
   const { error } = await (await clientCompte()).rpc('prestataire_disponibilite', { p_dispo: dispo, p_zones: zones })
+  if (error) throw error
+}
+
+/** Migration 0029 : le technicien demande ou annule un congé. */
+export async function prestataireConge(action: 'demander' | 'annuler', valeurs: Record<string, unknown>) {
+  const { error } = await (await clientCompte()).rpc('prestataire_conge', { p_action: action, p_valeurs: valeurs })
   if (error) throw error
 }
 

@@ -1,13 +1,15 @@
-import { CalendarDays, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react'
+import { CalendarDays, CalendarOff, ChevronLeft, ChevronRight, TriangleAlert } from 'lucide-react'
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { Carte, EtatVide } from '../../components/ui'
-import { useAdmin } from '../../donnees/administration'
+import { Badge, Carte, Champ, EtatVide } from '../../components/ui'
+import { deciderConge, useAdmin } from '../../donnees/administration'
+import { enConge, periodeConge } from '../../donnees/conges'
 import { jourIso } from '../../donnees/dates'
 import { conflits, creneaux, lundiDe, type Creneau } from '../../donnees/planning'
-import { EnTeteAdmin } from './commun'
+import { EnTeteAdmin, useEssai } from './commun'
 
 const deux = (n: number) => String(n).padStart(2, '0')
 const heure = (iso: string) => {
@@ -18,7 +20,7 @@ const nomsJours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim']
 
 /** Migration 0026 : planning de la semaine, une ligne par technicien. Aucune table : rendez-vous et visites. */
 export function Planning() {
-  const { dossiers, contrats = [], prestataires } = useAdmin()
+  const { dossiers, contrats = [], prestataires, conges = [] } = useAdmin()
   const [params, setParams] = useSearchParams()
   const lundi = lundiDe(params.get('semaine') ?? jourIso())
   const jours = Array.from({ length: 7 }, (_, i) => jourIso(i, lundi))
@@ -92,8 +94,10 @@ export function Planning() {
                   <th scope="row">{l.nom}</th>
                   {jours.map((j) => {
                     const ici = semaine.filter((c) => c.prestataire === l.id && jourIso(0, new Date(c.le)) === j)
+                    const conge = enConge(conges, l.id, j)
                     return (
-                      <td key={j}>
+                      <td key={j} data-conge={conge ? true : undefined}>
+                        {conge && <span className={styles.congeCase}>Congé</span>}
                         {ici.map((c) => (
                           <Case key={c.id} c={c} conflit={enConflit.includes(c)} />
                         ))}
@@ -106,7 +110,65 @@ export function Planning() {
           </table>
         </div>
       )}
+      <CongesEquipe />
     </PageConsole>
+  )
+}
+
+/** Migration 0029 : demandes de congé des techniciens, acceptées ou refusées par le gérant ou la secrétaire. */
+function CongesEquipe() {
+  const { conges = [], prestataires } = useAdmin()
+  const essai = useEssai()
+  const [notes, setNotes] = useState<Record<string, string>>({})
+  const auj = jourIso()
+  const nom = (id: string) => prestataires.find((p) => p.id === id)?.nom ?? 'Technicien'
+  const demandes = conges.filter((c) => c.statut === 'demande').sort((a, b) => a.du.localeCompare(b.du))
+  const acceptes = conges.filter((c) => c.statut === 'acceptee' && c.au >= auj).sort((a, b) => a.du.localeCompare(b.du))
+  return (
+    <Carte>
+      <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+        <CalendarOff size={16} aria-hidden="true" /> Congés des techniciens{demandes.length ? ` · ${demandes.length} à décider` : ''}
+      </h2>
+      {demandes.length === 0 && acceptes.length === 0 && <p className={styles.discret}>Aucune demande de congé en cours.</p>}
+      {demandes.map((c) => (
+        <div key={c.id} className={styles.cadre}>
+          <p>
+            <b>{nom(c.prestataire)}</b> · {periodeConge(c)}
+            {c.motif && ` · « ${c.motif} »`} · <Badge ton="attente">En attente</Badge>
+          </p>
+          <Champ
+            label="Message au technicien (facultatif)"
+            maxLength={200}
+            value={notes[c.id] ?? ''}
+            onChange={(e) => setNotes({ ...notes, [c.id]: e.target.value })}
+          />
+          <div className={styles.rangee}>
+            <Bouton variante="marine" taille="petit" onClick={() => void essai(() => deciderConge(c, true, notes[c.id]), 'Congé accepté', `${nom(c.prestataire)} · ${periodeConge(c)}`)}>
+              Accepter
+            </Bouton>
+            <Bouton variante="contour" taille="petit" onClick={() => void essai(() => deciderConge(c, false, notes[c.id]), 'Congé refusé', `${nom(c.prestataire)} · ${periodeConge(c)}`)}>
+              Refuser
+            </Bouton>
+          </div>
+        </div>
+      ))}
+      {acceptes.length > 0 && (
+        <>
+          <p className={styles.etiquette}>Congés acceptés à venir</p>
+          <ul className={styles.texteLignes}>
+            {acceptes.map((c) => (
+              <li key={c.id}>
+                <b>{nom(c.prestataire)}</b> · {periodeConge(c)}
+                {c.motif && ` · ${c.motif}`}{' '}
+                <Bouton variante="contour" taille="petit" onClick={() => void essai(() => deciderConge(c, false, 'Congé retiré par l’équipe'), 'Congé retiré', `${nom(c.prestataire)} · ${periodeConge(c)}`)}>
+                  Retirer
+                </Bouton>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Carte>
   )
 }
 

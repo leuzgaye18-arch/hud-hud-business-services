@@ -14,6 +14,9 @@ import { codesMaquette, type CodePromo, type ReductionDossier } from './promo'
 import { depensesMaquette, type Depense } from './depenses'
 import { equipeMaquette, type Membre, type RoleAdmin } from './equipe'
 import { caissesMaquette, type Caisse } from './caisse'
+import { congesMaquette, type Conge } from './conges'
+import { reprisesMaquette, type Reprise } from './reprises'
+import type { LigneDevis } from './dossiers'
 import { objectifsMaquette, type Objectif } from './objectifs'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
@@ -81,6 +84,13 @@ export type DossierConsole = {
   description: string
   estimation: string
   tarif?: number
+  /** Migration 0029 : prix découpé en lignes (main-d'œuvre, pièces, déplacement), et points de fidélité déduits. */
+  lignes?: LigneDevis[]
+  fidelite?: number
+  /** Compte client lié (vraie demande), pour les points de fidélité. */
+  compteId?: string
+  /** Migration 0029 : depuis quand le dossier est à son étape (dossiers bloqués). */
+  statutLe?: string
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -227,6 +237,8 @@ const dossiersMaquette: DossierConsole[] = [
       'L’ordinateur portable ne s’allume plus après une coupure de courant. Voyant de charge clignote.',
     estimation: '22 000 FCFA – 30 000 FCFA',
     statut: 'attente',
+    // Démo de la migration 0029 : en attente d’un technicien depuis 6 h, signalé comme bloqué.
+    statutLe: new Date(Date.now() - 6 * 3600e3).toISOString(),
     taches: tachesDe('Ordinateur portable'),
     historique: [
       {
@@ -248,6 +260,7 @@ const dossiersMaquette: DossierConsole[] = [
     description: 'Installation de caméras de surveillance avec accès sécurisé sur téléphone.',
     estimation: '37 000 FCFA – 50 000 FCFA',
     tarif: 45000,
+    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 15000 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 2500 }],
     prestataire: 'aminata',
     statut: 'cours',
     arrivee: '09 h 10',
@@ -624,6 +637,10 @@ const initial = {
   /** Migration 0028 : clôtures de caisse et objectifs des techniciens (gérant). */
   caisses: caissesMaquette() as Caisse[],
   objectifs: objectifsMaquette() as Objectif[],
+  /** Migration 0029 : reprises (gérant), congés (équipe), points de fidélité par compte (gérant). */
+  reprises: reprisesMaquette() as Reprise[],
+  conges: congesMaquette() as Conge[],
+  fidelite: { 'compte-demo': 1250 } as Record<string, number>,
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
@@ -712,6 +729,10 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
             ...changement,
             // Comme le serveur (0028) : un nouveau prix est un nouveau devis, la réponse précédente s'efface.
             ...(changement.tarif !== undefined && changement.tarif !== d.tarif && { reponseDevis: undefined }),
+            // Comme le serveur (0029) : un prix changé sans les lignes efface les lignes ; un nouveau statut repart à zéro.
+            ...(changement.tarif !== undefined && changement.tarif !== d.tarif && !changement.lignes && { lignes: undefined }),
+            ...(changement.statut && changement.statut !== d.statut && { statutLe: new Date().toISOString() }),
+            ...(changement.statut === 'annulee' && !d.paiement && { fidelite: undefined }),
             historique: texte ? [...d.historique, { date: horodatage(), acteur, texte }] : d.historique,
           }
         : d,

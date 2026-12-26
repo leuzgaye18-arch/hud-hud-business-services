@@ -12,6 +12,8 @@ import styles from './boutique.module.css'
 export function CarteProduit({ produit: p }: { produit: Produit }) {
   const notifier = useNotifier()
   const disponible = p.stock > 0
+  // Migration 0029 : un matériel au prix connu mais sans stock est « Épuisé » ; sa fiche reste visible.
+  const epuise = !disponible && p.prix > 0
   const contenu = (
     <>
       {p.photos[0] ? (
@@ -20,7 +22,9 @@ export function CarteProduit({ produit: p }: { produit: Produit }) {
         <div className={styles.sansPhoto} aria-hidden="true">Photo à venir</div>
       )}
       <div className={styles.texte}>
-        <p>{disponible ? `${p.etat} · Garantie ${p.garantie} · ${p.stock} en stock` : `${p.etat} · Bientôt disponible`}</p>
+        <p>
+          {disponible ? `${p.etat} · Garantie ${p.garantie} · ${p.stock} en stock` : epuise ? `${p.etat} · Épuisé` : `${p.etat} · Bientôt disponible`}
+        </p>
         <h2>{p.nom}</h2>
         <p>{p.detail}</p>
       </div>
@@ -29,7 +33,7 @@ export function CarteProduit({ produit: p }: { produit: Produit }) {
 
   return (
     <article className={styles.produit}>
-      {disponible ? <Link to={`/client/boutique/${p.id}`}>{contenu}</Link> : <div>{contenu}</div>}
+      {disponible || epuise ? <Link to={`/client/boutique/${p.id}`}>{contenu}</Link> : <div>{contenu}</div>}
       {p.prix > 0 && <BoutonFavori produit={p} />}
       <div className={styles.achat}>
         {disponible ? (
@@ -47,6 +51,11 @@ export function CarteProduit({ produit: p }: { produit: Produit }) {
               <ShoppingCart size={14} aria-hidden="true" />
               Ajouter au panier
             </Bouton>
+          </>
+        ) : epuise ? (
+          <>
+            <strong>{fcfa(p.prix)}</strong>
+            <span className={styles.epuise}>Épuisé</span>
           </>
         ) : (
           <>

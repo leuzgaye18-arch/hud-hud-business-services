@@ -7,6 +7,8 @@ import styles from '../../components/espaces.module.css'
 import { Carte, Champ, EtatVide, Liste } from '../../components/ui'
 import { affecter, useAdmin } from '../../donnees/administration'
 import { pertinence, statutsDossier, type DossierConsole } from '../../donnees/console'
+import { enConge, periodeConge } from '../../donnees/conges'
+import { jourIso } from '../../donnees/dates'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
 
@@ -35,8 +37,10 @@ export function Affectations() {
 }
 
 function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierConsole[]; choisir: (code: string) => void }) {
-  const { prestataires, dossiers } = useAdmin()
+  const { prestataires, dossiers, conges = [] } = useAdmin()
   const agir = useAction()
+  // Migration 0029 : jour prévu de l'intervention (rendez-vous, souhait du client, sinon aujourd'hui) pour signaler un congé.
+  const jourPrevu = d.rdvLe ? jourIso(0, new Date(d.rdvLe)) : d.souhait && d.souhait.jour >= jourIso() ? d.souhait.jour : jourIso()
   const naviguer = useNavigate()
   const [instructions, setInstructions] = useState(d.instructions ?? '')
   const [tarif, setTarif] = useState(String((serveurActif ? d.tarif : montantMini(d)) || ''))
@@ -91,6 +95,7 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
       <ul className={styles.comparatif}>
         {classes.map(({ p, score, raisons, charge }) => {
           const deja = d.prestataire === p.id
+          const conge = enConge(conges, p.id, jourPrevu)
           return (
             <li key={p.id} className="etat-carte">
               <div>
@@ -108,6 +113,11 @@ function Module({ d, ouverts, choisir }: { d: DossierConsole; ouverts: DossierCo
                   </span>
                 </p>
                 <p className={styles.petit}>{raisons}</p>
+                {conge && (
+                  <p className={styles.orange} role="note">
+                    En congé {periodeConge(conge)} : vérifiez avant de lui confier la mission.
+                  </p>
+                )}
               </div>
               <Bouton
                 variante="marine"

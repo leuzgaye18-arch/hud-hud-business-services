@@ -1,4 +1,7 @@
+import { Hourglass } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
+import { dossiersBloques, duree } from '../../donnees/bloques'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte } from '../../components/ui'
@@ -29,6 +32,35 @@ const compter = (valeurs: string[]) => {
   const total = new Map<string, number>()
   for (const v of valeurs) total.set(v, (total.get(v) ?? 0) + 1)
   return [...total].sort((a, b) => b[1] - a[1])
+}
+
+/** Migration 0029 : dossiers restés trop longtemps à la même étape (délais par étape). */
+function DossiersBloques() {
+  const { dossiers } = useAdmin()
+  const bloques = dossiersBloques(dossiers)
+  if (!bloques.length) return null
+  return (
+    <Carte>
+      <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+        <Hourglass size={16} aria-hidden="true" /> Dossiers bloqués ({bloques.length})
+      </h2>
+      <p className={styles.discret}>
+        Sans technicien depuis plus de 4 h, en diagnostic depuis plus de 2 jours, en réparation depuis plus de 5 jours ou suspendus depuis
+        plus de 7 jours.
+      </p>
+      <ul className={styles.texteLignes}>
+        {bloques.slice(0, 8).map(({ d, etape, depuis }) => (
+          <li key={d.code}>
+            <Link to={`/admin/dossiers?dossier=${d.code}`}>
+              {d.code} · {d.client}
+            </Link>{' '}
+            · {d.appareil} · <b className={styles.orange}>{etape} depuis {duree(depuis)}</b>
+          </li>
+        ))}
+      </ul>
+      {bloques.length > 8 && <p className={styles.discret}>Et {bloques.length - 8} autres.</p>}
+    </Carte>
+  )
 }
 
 /** Figma : « Admin Tableau de bord » (1325:171634) et ses variantes après décision. */
@@ -79,6 +111,7 @@ export function TableauDeBordAdmin() {
           </p>
         ))}
       </div>
+      <DossiersBloques />
       <PrevenirDemain />
       <RelancesDuJour />
       <AlertesTelephone />

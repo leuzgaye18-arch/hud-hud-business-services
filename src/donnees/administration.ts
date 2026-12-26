@@ -6,12 +6,16 @@ import { dateHeure, fcfa } from './format'
 import { echeanceContrat, formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
 import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
-import { messagesCode, type CodePromo, type ReductionDossier } from './promo'
+import { messagesCode, netDe, reductionDe, type CodePromo, type ReductionDossier } from './promo'
 import { categoriesDepense, messagesDepense, type Depense } from './depenses'
 import { messagesEquipe, roles, type Membre, type RoleAdmin } from './equipe'
 import { messageCommande, type CommandeFournisseur, type Fournisseur, type StatutCommandeF } from './fournisseurs'
 import { messagesCaisse, type Caisse, type MontantsCaisse } from './caisse'
 import { messagesObjectif, type Objectif } from './objectifs'
+import { messagesConge, type Conge } from './conges'
+import { messagesReprise, repriseDepuisServeur, type Reprise } from './reprises'
+import { totalLignes, type LigneDevis } from './dossiers'
+import { periodeConge } from './conges'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -82,6 +86,9 @@ const vide: Etat = {
   commandesFournisseurs: [],
   caisses: [],
   objectifs: [],
+  reprises: [],
+  conges: [],
+  fidelite: {},
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -210,6 +217,11 @@ type Reponse = {
     remise_valeur?: number | null
     parrain_id?: string | null
     avoir?: number
+    /** Migration 0029. */
+    devis_lignes?: LigneDevis[] | null
+    fidelite?: number
+    compte_id?: string | null
+    statut_le?: string
     /** Migration 0027. */
     signature_le?: string | null
     signature_nom?: string | null
@@ -263,6 +275,10 @@ type Reponse = {
     utilisees: number
     fournisseur_id?: string | null
   }[]
+  /** Migration 0029 : congés (équipe), reprises et soldes de fidélité par compte (gérant). */
+  conges?: { id: string; prestataire_id: string; du: string; au: string; motif: string; statut: Conge['statut']; note: string; decide_par: string | null }[]
+  reprises?: Parameters<typeof repriseDepuisServeur>[0][]
+  fidelite?: Record<string, number>
   /** Migration 0028 : clôtures de caisse et objectifs des techniciens (gérant). */
   caisses?: { jour: string; attendu: MontantsCaisse; compte: MontantsCaisse; ecart: number; note: string; cloture_par: string; cloture_le: string }[]
   objectifs?: { prestataire_id: string; mois: string; missions: number; note_min: number | string | null; retours_max: number | null }[]
@@ -286,7 +302,7 @@ type Reponse = {
   moi?: string
   equipe?: { user_id: string; nom: string; role: RoleAdmin; courriel: string; ajoute_le: string }[]
   codes?: { id: string; code: string; type: CodePromo['type']; valeur: number; cible: CodePromo['cible']; fin: string | null; max_utilisations: number | null; utilisations: number; actif: boolean; note: string }[]
-  depenses?: { id: string; le: string; categorie: Depense['categorie']; libelle: string; montant: number; ajoute_par: string; commande_fournisseur_id?: string | null }[]
+  depenses?: { id: string; le: string; categorie: Depense['categorie']; libelle: string; montant: number; ajoute_par: string; commande_fournisseur_id?: string | null; reprise_id?: string | null }[]
   contrats?: {
     id: string
     formule: string
@@ -389,6 +405,10 @@ function traduire(r: Reponse) {
         ? { code: d.remise_code, type: d.remise_type, valeur: d.remise_valeur, parrainage: Boolean(d.parrain_id) }
         : undefined,
     avoir: d.avoir || undefined,
+    lignes: d.devis_lignes ?? undefined,
+    fidelite: d.fidelite || undefined,
+    compteId: d.compte_id ?? undefined,
+    statutLe: d.statut_le,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -559,6 +579,7 @@ function traduire(r: Reponse) {
     montant: x.montant,
     par: x.ajoute_par,
     commandeFournisseur: x.commande_fournisseur_id ?? undefined,
+    reprise: x.reprise_id ?? undefined,
   }))
   const fournisseurs: Fournisseur[] = r.fournisseurs ?? []
   const commandesFournisseurs: CommandeFournisseur[] = (r.commandes_fournisseurs ?? []).map((c) => ({
@@ -592,6 +613,18 @@ function traduire(r: Reponse) {
     rappels: r.rappels ?? [],
     fournisseurs,
     commandesFournisseurs,
+    conges: (r.conges ?? []).map((c): Conge => ({
+      id: c.id,
+      prestataire: c.prestataire_id,
+      du: c.du,
+      au: c.au,
+      motif: c.motif,
+      statut: c.statut,
+      note: c.note,
+      decidePar: c.decide_par ?? undefined,
+    })),
+    reprises: (r.reprises ?? []).map(repriseDepuisServeur),
+    fidelite: r.fidelite ?? {},
     caisses: (r.caisses ?? []).map((c): Caisse => ({ jour: c.jour, attendu: c.attendu, compte: c.compte, ecart: c.ecart, note: c.note, par: c.cloture_par, le: c.cloture_le })),
     objectifs: (r.objectifs ?? []).map((o): Objectif => ({
       prestataire: o.prestataire_id,
@@ -788,6 +821,8 @@ export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais |
         recu,
         partPrestataire: part,
         partTaux: part === undefined ? undefined : taux,
+        ...(moyen && !d.paiement && d.compteId && gagnerPointsDemo(d)),
+        ...(!moyen && d.paiement && d.compteId && retirerPointsDemo(d)),
       },
       moyen
         ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.${
@@ -1187,7 +1222,12 @@ export type MaterielAdmin = {
   /** Noms des fichiers dans le bucket photos-produits, ou chemins des photos livrées avec le site. */
   photos: string[]
   actif: boolean
+  /** Migration 0029 : à ce stock ou en dessous, le matériel est signalé « à racheter » (2 par défaut). */
+  seuil?: number
 }
+
+/** Migration 0029 : matériel en vente dont le stock est descendu au seuil d'alerte. */
+export const aRacheter = (m: Pick<MaterielAdmin, 'actif' | 'prix' | 'stock' | 'seuil'>) => m.actif && m.prix > 0 && m.stock <= (m.seuil ?? 2)
 
 export async function lireMateriels(): Promise<MaterielAdmin[]> {
   const { data, error } = await (await clientAdmin()).rpc('admin_produits')
@@ -1296,7 +1336,7 @@ export const enregistrerDepense = (id: string | null, v: ValeursDepense) =>
     if (!v.le || !(v.montant > 0)) return 'depense_invalide'
     if (serveurActif) return agir('admin_depense', { p_id: id, p_valeurs: { le: v.le, categorie: v.categorie, libelle: v.libelle.trim(), montant: v.montant } })
     const { depenses } = demo.etatConsole()
-    if (id && depenses.find((d) => d.id === id)?.commandeFournisseur) return 'depense_liee'
+    if (id && (depenses.find((d) => d.id === id)?.commandeFournisseur || depenses.find((d) => d.id === id)?.reprise)) return 'depense_liee'
     const neuve: Depense = { ...v, libelle: v.libelle.trim(), id: id ?? `dp${Date.now()}`, par: 'Administration Hud Hud' }
     demo.ecrire({ depenses: id ? depenses.map((d) => (d.id === id ? neuve : d)) : [neuve, ...depenses] })
     demo.journaliser('DÉPENSE', neuve.libelle || categoriesDepense[v.categorie], `${id ? 'Dépense modifiée' : 'Dépense notée'} : ${fcfa(v.montant)}.`)
@@ -1305,7 +1345,7 @@ export const enregistrerDepense = (id: string | null, v: ValeursDepense) =>
 export const supprimerDepense = (d: Depense) =>
   essayer(() => {
     if (serveurActif) return agir('admin_supprimer_depense', { p_id: d.id })
-    if (d.commandeFournisseur) return 'depense_liee'
+    if (d.commandeFournisseur || d.reprise) return 'depense_liee'
     demo.ecrire({ depenses: demo.etatConsole().depenses.filter((x) => x.id !== d.id) })
     demo.journaliser('DÉPENSE', d.libelle || categoriesDepense[d.categorie], `Dépense de ${fcfa(d.montant)} supprimée.`)
   }, messagesGerant)
@@ -1543,3 +1583,118 @@ export const enregistrerObjectif = (prestataire: string, mois: string, v: Valeur
     demo.ecrire({ objectifs: vide ? autres : [...autres, { prestataire, mois, ...v }] })
     demo.journaliser('OBJECTIF', prestataire, vide ? 'Objectif retiré.' : `Objectif : ${v.missions} mission(s).`)
   }, messagesObjectif)
+
+/* ---------- Devis détaillé, fidélité, reprises, seuil boutique, congés (migration 0029) ---------- */
+
+const messagesLignes: Record<string, string> = {
+  lignes_invalides: 'Chaque ligne a besoin d’un libellé (2 caractères au moins) et d’un montant ; le total doit dépasser 0.',
+  devis_clos: 'Ce dossier est terminé ou payé : son devis ne change plus.',
+  dossier_introuvable: 'Ce dossier n’existe plus.',
+}
+
+/** Le prix devient la somme des lignes ; liste vide = lignes retirées (le prix reste). */
+export const enregistrerLignesDevis = (d: DossierConsole, lignes: LigneDevis[]) =>
+  essayer(() => {
+    const propres = lignes.map((l) => ({ ...l, libelle: l.libelle.trim() }))
+    if (propres.some((l) => l.libelle.length < 2 || !Number.isInteger(l.montant) || l.montant < 0) || (propres.length && totalLignes(propres) <= 0))
+      return 'lignes_invalides'
+    if (serveurActif) return agir('admin_devis_lignes', { p_code: d.code, p_lignes: propres })
+    if (d.statut === 'terminee' || d.statut === 'annulee' || d.paiement) return 'devis_clos'
+    if (!propres.length) return demo.majDossier(d.code, { lignes: undefined })
+    const total = totalLignes(propres)
+    demo.majDossier(
+      d.code,
+      { lignes: propres, tarif: total },
+      total !== d.tarif ? `Tarif confirmé : ${fcfa(total)} (devis détaillé en ${propres.length} ligne${propres.length > 1 ? 's' : ''}).` : undefined,
+    )
+  }, messagesLignes)
+
+/* Démonstration : 1 % du payé gagné au paiement, retiré si le paiement est annulé. */
+const pointsDe = (d: DossierConsole) => Math.floor(netDe(d) / 100)
+function gagnerPointsDemo(d: DossierConsole) {
+  const f = demo.etatConsole().fidelite
+  demo.ecrire({ fidelite: { ...f, [d.compteId!]: (f[d.compteId!] ?? 0) + pointsDe(d) } })
+  return {}
+}
+function retirerPointsDemo(d: DossierConsole) {
+  const f = demo.etatConsole().fidelite
+  demo.ecrire({ fidelite: { ...f, [d.compteId!]: Math.max(0, (f[d.compteId!] ?? 0) - pointsDe(d)) } })
+  return {}
+}
+
+const messagesPoints: Record<string, string> = {
+  sans_compte: 'Ce client n’a pas de compte : il n’a pas de points de fidélité.',
+  points_impossibles: 'Les points se déduisent avant le paiement, sur un dossier chiffré et non annulé.',
+  points_invalides: 'Indiquez un nombre de points positif.',
+  points_insuffisants: 'Pas assez de points, ou plus que le prix restant à payer.',
+  reserve_gerant: 'Réservé au gérant.',
+}
+
+/** Gérant : déduit des points (1 point = 1 FCFA) du prix, avant le paiement ; 0 les retire. */
+export const poserPoints = (d: DossierConsole, points: number) =>
+  essayer(() => {
+    if (!Number.isInteger(points) || points < 0) return 'points_invalides'
+    if (serveurActif) return agir('admin_points_fidelite', { p_code: d.code, p_points: points })
+    if (!d.compteId) return 'sans_compte'
+    if (d.paiement || d.statut === 'annulee' || !d.tarif) return 'points_impossibles'
+    const f = demo.etatConsole().fidelite
+    const dispo = (f[d.compteId] ?? 0) + (d.fidelite ?? 0)
+    const autres = reductionDe({ ...d, fidelite: 0 })
+    if (points > Math.min(dispo, d.tarif - autres)) return 'points_insuffisants'
+    demo.ecrire({ fidelite: { ...f, [d.compteId]: dispo - points } })
+    demo.majDossier(d.code, { fidelite: points || undefined })
+    demo.journaliser('FIDÉLITÉ', d.code, points ? `${fcfa(points)} de points de fidélité déduits.` : 'Points de fidélité retirés du dossier.')
+  }, messagesPoints)
+
+/** Gérant : offre de rachat, rachat payé ou annulation. */
+export const agirReprise = (r: Reprise, action: 'offre' | 'payer' | 'annuler', valeurs: { offre?: number; note?: string; moyen?: MoyenFrais } = {}) =>
+  essayer(() => {
+    if (action === 'offre' && (!valeurs.offre || valeurs.offre < 1000 || valeurs.offre > 5_000_000)) return 'offre_invalide'
+    if (serveurActif) return agir('admin_reprise', { p_id: r.id, p_action: action, p_valeurs: valeurs })
+    const maintenant = new Date().toISOString()
+    let suite: Reprise
+    if (action === 'offre') {
+      if (!['recue', 'offre', 'refusee'].includes(r.statut)) return 'reprise_close'
+      suite = { ...r, statut: 'offre', offre: valeurs.offre, noteOffre: (valeurs.note ?? '').trim(), offreLe: maintenant, reponseLe: undefined }
+    } else if (action === 'payer') {
+      if (r.statut !== 'acceptee') return 'reprise_non_acceptee'
+      if (!valeurs.moyen) return 'moyen_invalide'
+      suite = { ...r, statut: 'rachetee', payeMoyen: valeurs.moyen, payeLe: maintenant }
+      const { depenses } = demo.etatConsole()
+      demo.ecrire({
+        depenses: [
+          { id: `dp${Date.now()}`, le: maintenant.slice(0, 10), categorie: 'achats', libelle: `Rachat ${r.code} · ${r.modele}`, montant: r.offre ?? 0, par: 'Administration Hud Hud', reprise: r.id },
+          ...depenses,
+        ],
+      })
+    } else {
+      if (r.statut === 'rachetee' || r.statut === 'annulee') return 'reprise_close'
+      suite = { ...r, statut: 'annulee' }
+    }
+    demo.ecrire({ reprises: demo.etatConsole().reprises.map((x) => (x.id === r.id ? suite : x)) })
+    demo.journaliser(
+      'REPRISE',
+      r.code,
+      action === 'offre' ? `Offre de rachat : ${fcfa(valeurs.offre!)}.` : action === 'payer' ? `Appareil racheté ${fcfa(r.offre ?? 0)} (${moyensFrais[valeurs.moyen!]}).` : 'Reprise annulée.',
+    )
+  }, messagesReprise)
+
+/** Seuil d'alerte de rachat d'un matériel de la boutique (serveur seulement, comme le catalogue). */
+export const reglerSeuil = (id: string, seuil: number) =>
+  essayer(() => (Number.isInteger(seuil) && seuil >= 0 && seuil <= 1000 ? agir('admin_seuil_produit', { p_id: id, p_seuil: seuil }) : 'seuil_invalide'), {
+    seuil_invalide: 'Le seuil va de 0 à 1 000.',
+  })
+
+/** Gérant ou secrétaire : accepter ou refuser une demande de congé. */
+export const deciderConge = (c: Conge, accepte: boolean, note = '') =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_conge', { p_id: c.id, p_accepte: accepte, p_note: note.trim().slice(0, 200) })
+    if (c.statut !== 'demande' && c.statut !== 'acceptee') return 'conge_clos'
+    demo.ecrire({
+      conges: demo.etatConsole().conges.map((x) =>
+        x.id === c.id ? { ...x, statut: accepte ? 'acceptee' : 'refusee', note: note.trim(), decidePar: 'Administration Hud Hud' } : x,
+      ),
+    })
+    const nom = demo.etatConsole().prestataires.find((p) => p.id === c.prestataire)?.nom ?? 'Technicien'
+    demo.journaliser('CONGÉ', nom, `${accepte ? 'Congé accepté' : 'Congé refusé'} ${periodeConge(c)}.`)
+  }, messagesConge)

@@ -1,0 +1,78 @@
+/* Migration 0029 : reprise d'appareils (formulaire et suivi). */
+.formulaire {
+  display: grid;
+  gap: 20px;
+}
+
+.champs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.photo {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin-top: 16px;
+}
+
+.photo img {
+  width: 160px;
+  height: 160px;
+  object-fit: cover;
+  border-radius: var(--rayon-champ);
+}
+
+.boutonPhoto {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px dashed var(--bordure-forte);
+  border-radius: var(--rayon-champ);
+  background: transparent;
+  color: inherit;
+  font: 600 14px/20px var(--police-corps);
+  cursor: pointer;
+}
+
+.erreur {
+  margin: 0;
+  color: var(--texte-erreur);
+  font-size: 14px;
+}
+
+.discret {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+
+.titre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.offre {
+  margin: 0 0 8px;
+  font: 700 32px/40px var(--police-titre, var(--police-corps));
+  font-variant-numeric: tabular-nums;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.vert {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  color: var(--texte-succes);
+}

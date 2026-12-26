@@ -11,6 +11,8 @@ export type Depense = {
   par: string
   /** Migration 0027 : dépense créée à la réception d'une commande fournisseur (non modifiable). */
   commandeFournisseur?: string
+  /** Migration 0029 : rachat d'un appareil (reprise), non modifiable. */
+  reprise?: string
 }
 
 /**

@@ -10,6 +10,7 @@ import type { CommandeConsole, DossierConsole, Versement } from '../../donnees/c
 import { moyensContrat, type Contrat } from '../../donnees/contrats'
 import { dateFr, jourIso } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
+import type { Reprise } from '../../donnees/reprises'
 import { EnTeteAdmin, useEssai } from './commun'
 import { encaissementsDe } from './Encaissements'
 
@@ -17,23 +18,25 @@ const entier = (t: string) => Math.min(100_000_000, Number(t.replace(/\D/g, ''))
 const somme = (m: MontantsCaisse) => moyensCaisse.reduce((s, k) => s + m[k], 0)
 const signe = (n: number) => (n > 0 ? `+${fcfa(n)}` : fcfa(n))
 
-/** Ce qui devrait être en caisse pour un jour : encaissements du jour moins versements aux techniciens, par moyen. */
-export function attenduDu(jour: string, dossiers: DossierConsole[], commandes: CommandeConsole[], contrats: Contrat[], versements: Versement[]) {
+/** Ce qui devrait être en caisse pour un jour : encaissements du jour moins versements aux techniciens et rachats (0029), par moyen. */
+export function attenduDu(jour: string, dossiers: DossierConsole[], commandes: CommandeConsole[], contrats: Contrat[], versements: Versement[], reprises: Reprise[] = []) {
   const attendu = caisseVide()
   for (const e of encaissementsDe(dossiers, commandes, contrats)) if (jourIso(0, new Date(e.iso)) === jour && e.moyen in attendu) attendu[e.moyen as keyof MontantsCaisse] += e.montant
   for (const v of versements) if (jourIso(0, new Date(v.le)) === jour && v.moyen in attendu) attendu[v.moyen as keyof MontantsCaisse] -= v.montant
+  for (const r of reprises)
+    if (r.statut === 'rachetee' && r.payeLe && r.payeMoyen && jourIso(0, new Date(r.payeLe)) === jour) attendu[r.payeMoyen as keyof MontantsCaisse] -= r.offre ?? 0
   return attendu
 }
 
 /** Migration 0028 : caisse du jour (gérant). Le gérant compte, le site compare et garde la clôture. */
 export function Caisse() {
-  const { dossiers, commandes, contrats = [], versements, caisses = [] } = useAdmin()
+  const { dossiers, commandes, contrats = [], versements, caisses = [], reprises = [] } = useAdmin()
   const essai = useEssai()
   const [jour, setJour] = useState(jourIso())
   const [compte, setCompte] = useState<Record<string, string>>({})
   const [note, setNote] = useState('')
   const cloture = caisses.find((c) => c.jour === jour)
-  const attendu = attenduDu(jour, dossiers, commandes, contrats, versements)
+  const attendu = attenduDu(jour, dossiers, commandes, contrats, versements, reprises)
   const compteN = Object.fromEntries(moyensCaisse.map((k) => [k, entier(compte[k] ?? '')])) as MontantsCaisse
   const ecart = somme(compteN) - somme(attendu)
   const toutSaisi = moyensCaisse.every((k) => (compte[k] ?? '') !== '' || attendu[k] === 0)
@@ -70,7 +73,7 @@ export function Caisse() {
         <div className={styles.entre}>
           <p className={styles.discret}>
             Le soir, comptez l’argent de chaque moyen de paiement. L’attendu reprend les paiements notés ce jour, moins les versements faits aux
-            techniciens. Une fois validée, la clôture ne change plus.
+            techniciens et les appareils rachetés. Une fois validée, la clôture ne change plus.
           </p>
           <Champ
             label="Jour"

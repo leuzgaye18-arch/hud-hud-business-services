@@ -41,7 +41,10 @@ function Fiche({ produit: p }: { produit: Produit }) {
   const [photo, setPhoto] = useState(p.photos[0])
   const [qte, setQte] = useState(1)
   const [onglet, setOnglet] = useState<(typeof onglets)[number]>('Caractéristiques')
-  const message = `Bonjour Hud Hud, je souhaite commander : ${qte} × ${p.nomCourt} (${fcfa(p.prix * qte)}).`
+  const message =
+    p.stock > 0
+      ? `Bonjour Hud Hud, je souhaite commander : ${qte} × ${p.nomCourt} (${fcfa(p.prix * qte)}).`
+      : `Bonjour Hud Hud, prévenez-moi quand ce matériel revient en stock : ${p.nomCourt}.`
 
   const associes = produitsAssocies(p)
 
@@ -75,7 +78,7 @@ function Fiche({ produit: p }: { produit: Produit }) {
         <div className={styles.infos}>
           <div className={styles.badges}>
             <Badge ton="succes">{[p.etat, p.qualite].filter(Boolean).join(' · ')}</Badge>
-            <Badge ton="neutre">{p.stock} en stock</Badge>
+            {p.stock > 0 ? <Badge ton="neutre">{p.stock} en stock</Badge> : <Badge ton="erreur">Épuisé</Badge>}
           </div>
           <h1>{p.nomCourt}</h1>
           <p>{p.detailCourt}</p>
@@ -86,26 +89,35 @@ function Fiche({ produit: p }: { produit: Produit }) {
             <ShieldCheck size={18} aria-hidden="true" />
             Garantie {p.garantie}
           </p>
-          <div className={styles.commande}>
-            <div className={styles.autres}>
-              <Quantite valeur={qte} max={p.stock} nom={p.nomCourt} onChange={setQte} />
-              <Bouton taille="large" onClick={() => ajouterUn(p, qte)}>
-                Ajouter au panier
-                <ArrowRight size={16} aria-hidden="true" />
-              </Bouton>
+          {p.stock > 0 ? (
+            <div className={styles.commande}>
+              <div className={styles.autres}>
+                <Quantite valeur={qte} max={p.stock} nom={p.nomCourt} onChange={setQte} />
+                <Bouton taille="large" onClick={() => ajouterUn(p, qte)}>
+                  Ajouter au panier
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Bouton>
+              </div>
+              <p className={styles.sousTotal}>
+                {qte} × {fcfa(p.prix)} <strong>Total : {fcfa(p.prix * qte)}</strong>
+              </p>
+              <BoutonFavori produit={p} avecTexte />
             </div>
-            <p className={styles.sousTotal}>
-              {qte} × {fcfa(p.prix)} <strong>Total : {fcfa(p.prix * qte)}</strong>
-            </p>
-            <BoutonFavori produit={p} avecTexte />
-          </div>
+          ) : (
+            <div className={styles.commande}>
+              <p className={styles.sousTotal} role="status">
+                Épuisé pour le moment. Écrivez-nous sur WhatsApp : nous vous prévenons dès son retour en stock.
+              </p>
+              <BoutonFavori produit={p} avecTexte />
+            </div>
+          )}
           <div className={styles.autres}>
             <Bouton variante="contour" taille="large" to="/client/devis">
               Demander un devis
             </Bouton>
             <BoutonExterne href={`${contact.whatsappLien}?text=${encodeURIComponent(message)}`}>
               <MessageCircle size={16} aria-hidden="true" />
-              Commander par WhatsApp
+              {p.stock > 0 ? 'Commander par WhatsApp' : 'Me prévenir sur WhatsApp'}
             </BoutonExterne>
           </div>
           <ul className={styles.avantages}>
@@ -140,7 +152,7 @@ function Fiche({ produit: p }: { produit: Produit }) {
                 ...p.caracteristiques,
                 ['État', [p.etat, p.qualite].filter(Boolean).join(' · ')],
                 ['Garantie', p.garantie],
-                ['Disponibilité', `${p.stock} en stock`],
+                ['Disponibilité', p.stock > 0 ? `${p.stock} en stock` : 'Épuisé'],
               ].map(([nom, valeur]) => (
                 <div key={nom}>
                   <dt>{nom}</dt>

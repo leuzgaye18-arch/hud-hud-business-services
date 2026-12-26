@@ -468,3 +468,41 @@
   color: var(--texte-erreur);
   font: var(--texte-legende);
 }
+
+/* Migration 0029 : détail du prix dans le devis. */
+.detailPrix {
+  width: 100%;
+  border-collapse: collapse;
+  font: 400 14px/20px var(--police-corps);
+}
+
+.detailPrix th,
+.detailPrix td {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--bordure-defaut);
+  text-align: left;
+  vertical-align: top;
+}
+
+.detailPrix th {
+  font-weight: 600;
+}
+
+.detailPrix th span {
+  display: block;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--texte-secondaire);
+}
+
+.detailPrix td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.detailPrix tfoot th,
+.detailPrix tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}

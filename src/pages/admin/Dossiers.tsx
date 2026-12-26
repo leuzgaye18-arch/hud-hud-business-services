@@ -1,4 +1,4 @@
-import { Ban, Boxes, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
+import { Ban, Boxes, Gift, ListOrdered, Plus, Trash2, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -16,13 +16,17 @@ import {
   priseEnCharge,
   lireSignature,
   publierAvis,
+  enregistrerLignesDevis,
+  poserPoints,
   useAdmin,
 } from '../../donnees/administration'
+import { totalLignes, typesLigne, type LigneDevis, type TypeLigne } from '../../donnees/dossiers'
 import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } from '../../donnees/dates'
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { coutPieces, margeDossier, type ChoixPiece } from '../../donnees/stock'
 import { conflits, creneaux } from '../../donnees/planning'
+import { enConge, periodeConge } from '../../donnees/conges'
 import { netDe, reductionDe, reductionSur, valeurCode } from '../../donnees/promo'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
@@ -191,7 +195,8 @@ function RendezVous({ d }: { d: DossierConsole }) {
       : ''
   const [valeur, setValeur] = useState(propose)
   const livraison = d.mode === 'livraison'
-  const { dossiers, contrats, prestataires } = useAdmin()
+  const { dossiers, contrats, prestataires, conges = [] } = useAdmin()
+  const congeLe = valeur ? enConge(conges, d.prestataire, valeur.slice(0, 10)) : undefined
   // Migration 0026 : on prévient si le technicien a déjà un passage à moins de 2 heures, sans bloquer.
   const proches = valeur ? conflits(creneaux(dossiers, contrats), d.prestataire, new Date(valeur).toISOString(), `rdv-${d.code}`) : []
   const technicien = prestataires.find((p) => p.id === d.prestataire)?.nom
@@ -212,6 +217,11 @@ function RendezVous({ d }: { d: DossierConsole }) {
         <p className={styles.orange} role="alert">
           Attention : {technicien} a déjà {proches.map((c) => `« ${c.titre} » à ${dateFr(c.le)}`).join(' et ')}, à moins de 2 heures. Vous
           pouvez confirmer quand même.
+        </p>
+      )}
+      {congeLe && (
+        <p className={styles.orange} role="alert">
+          Attention : {technicien} est en congé {periodeConge(congeLe)}. Choisissez une autre date ou un autre technicien.
         </p>
       )}
       <div className={styles.rangee}>
@@ -346,7 +356,8 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
               Prix {fcfa(d.tarif)}
               {d.reduction &&
                 ` · ${d.reduction.parrainage ? 'parrainage' : 'code'} ${d.reduction.code} (${valeurCode(d.reduction)}) : − ${fcfa(reductionSur(d.tarif, d.reduction))}`}
-              {d.avoir ? ` · avoir de parrainage : − ${fcfa(Math.min(d.avoir, d.tarif - reductionSur(d.tarif, d.reduction)))}` : ''} · le client paie{' '}
+              {d.avoir ? ` · avoir de parrainage : − ${fcfa(Math.min(d.avoir, d.tarif - reductionSur(d.tarif, d.reduction)))}` : ''}
+              {d.fidelite ? ` · points de fidélité : − ${fcfa(d.fidelite)}` : ''} · le client paie{' '}
               {fcfa(net)}. La part du technicien est calculée sur {fcfa(d.tarif)}.
             </p>
           )}
@@ -357,6 +368,7 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
                 }${d.pieces?.length ? ` · Pièces : ${fcfa(coutPieces(d.pieces))}` : ''} · Marge Hud Hud : ${fcfa(margeDossier(d) ?? 0)}`
               : `${fcfa(net)} à encaisser`}
           </p>
+          {!d.paiement && d.compteId && <PointsFidelite key={`${d.code}-${d.fidelite ?? 0}`} d={d} />}
           <div className={styles.champs}>
             <Liste label="Paiement de la réparation" value={moyen} onChange={(e) => setMoyen(e.target.value as MoyenFrais | '')}>
               <option value="">Pas encore encaissé</option>
@@ -505,6 +517,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             )}
           </div>
         </div>
+        {!d.retourDe && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
         <div className={styles.section}>
           <p className={`${styles.etiquette} ${styles.avecIcone}`}>
             <ShieldCheck size={16} aria-hidden="true" />
@@ -859,5 +872,115 @@ function ReponseDevisAdmin({ d }: { d: DossierConsole }) {
       {r.rappel ? ' · le client demande à être rappelé' : ''}
       {r.motif ? ` · « ${r.motif} »` : ''}. Un nouveau prix envoie un nouveau devis.
     </p>
+  )
+}
+
+/** Migration 0029 : prix découpé en lignes ; le client le voit dans son suivi, au devis et sur le reçu. */
+function DevisDetaille({ d }: { d: DossierConsole }) {
+  const essai = useEssai()
+  const modifiable = d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement
+  const [lignes, setLignes] = useState<(LigneDevis & { texte: string })[]>(() =>
+    (d.lignes ?? []).map((l) => ({ ...l, texte: String(l.montant) })),
+  )
+  const propres = lignes.map(({ texte, ...l }) => ({ ...l, montant: Number(texte.replace(/\D/g, '')) || 0 }))
+  const total = totalLignes(propres)
+  const change = (i: number, c: Partial<LigneDevis & { texte: string }>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...c } : l)))
+  const ajouter = (type: TypeLigne) =>
+    lignes.length < 15 && setLignes([...lignes, { type, libelle: type === 'piece' ? '' : typesLigne[type], montant: 0, texte: type === 'deplacement' ? '2500' : '' }])
+  const enregistrer = () =>
+    void essai(
+      () => enregistrerLignesDevis(d, propres),
+      propres.length ? 'Devis détaillé enregistré' : 'Détail retiré',
+      propres.length ? `Prix du dossier : ${fcfa(total)}. Le client voit le détail dans son suivi.` : 'Le prix reste le même.',
+    )
+
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <ListOrdered size={16} aria-hidden="true" />
+        Devis détaillé
+      </p>
+      {!modifiable ? (
+        <ul className={styles.texteLignes}>
+          {(d.lignes ?? []).map((l, i) => (
+            <li key={i}>
+              {typesLigne[l.type]} · {l.libelle} : <b>{fcfa(l.montant)}</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <>
+          <p className={styles.discret}>
+            Découpez le prix (main-d’œuvre, pièces, déplacement). Le prix du dossier devient le total ; le client voit chaque ligne, jamais le
+            prix d’achat des pièces.
+          </p>
+          {lignes.map((l, i) => (
+            <div key={i} className={styles.ligneDevis}>
+              <Liste label={`Ligne ${i + 1} : type`} masquerLabel value={l.type} onChange={(e) => change(i, { type: e.target.value as TypeLigne })}>
+                {(Object.keys(typesLigne) as TypeLigne[]).map((t) => (
+                  <option key={t} value={t}>
+                    {typesLigne[t]}
+                  </option>
+                ))}
+              </Liste>
+              <Champ label={`Ligne ${i + 1} : libellé`} masquerLabel maxLength={80} value={l.libelle} placeholder="Écran iPhone 11" onChange={(e) => change(i, { libelle: e.target.value })} />
+              <Champ label={`Ligne ${i + 1} : montant`} masquerLabel inputMode="numeric" value={l.texte} placeholder="FCFA" onChange={(e) => change(i, { texte: e.target.value.replace(/\D/g, '') })} />
+              <Bouton variante="contour" taille="petit" aria-label={`Retirer la ligne ${i + 1}`} onClick={() => setLignes(lignes.filter((_, j) => j !== i))}>
+                <Trash2 size={14} aria-hidden="true" />
+              </Bouton>
+            </div>
+          ))}
+          <div className={styles.rangee}>
+            <Bouton variante="contour" taille="petit" onClick={() => ajouter('main_oeuvre')}>
+              <Plus size={14} aria-hidden="true" /> Main-d’œuvre
+            </Bouton>
+            <Bouton variante="contour" taille="petit" onClick={() => ajouter('piece')}>
+              <Plus size={14} aria-hidden="true" /> Pièce
+            </Bouton>
+            <Bouton variante="contour" taille="petit" onClick={() => ajouter('deplacement')}>
+              <Plus size={14} aria-hidden="true" /> Déplacement
+            </Bouton>
+          </div>
+          {lignes.length > 0 && <p className={styles.fort}>Total : {fcfa(total)}</p>}
+          <div className={styles.rangee}>
+            <Bouton variante="marine" disabled={!lignes.length && !d.lignes?.length} onClick={enregistrer}>
+              {lignes.length ? 'Enregistrer le devis détaillé' : 'Retirer le détail'}
+            </Bouton>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** Migration 0029 : le gérant déduit des points de fidélité (1 point = 1 FCFA) avant d'encaisser. */
+function PointsFidelite({ d }: { d: DossierConsole }) {
+  const essai = useEssai()
+  const { fidelite } = useAdmin()
+  const dispo = (fidelite?.[d.compteId!] ?? 0) + (d.fidelite ?? 0)
+  const max = Math.min(dispo, (d.tarif ?? 0) - reductionDe({ ...d, fidelite: 0 }))
+  const [texte, setTexte] = useState(d.fidelite ? String(d.fidelite) : '')
+  if (!dispo && !d.fidelite) return <p className={styles.discret}>Points de fidélité du client : 0.</p>
+  const points = Number(texte.replace(/\D/g, '')) || 0
+  return (
+    <div className={styles.cadre}>
+      <p className={`${styles.fort} ${styles.avecIcone}`}>
+        <Gift size={16} aria-hidden="true" /> Points de fidélité : {dispo.toLocaleString('fr-FR')} disponibles
+        {d.fidelite ? ` (dont ${d.fidelite} déjà déduits ici)` : ''}
+      </p>
+      <div className={styles.champs}>
+        <Champ label="Points à déduire du prix" inputMode="numeric" value={texte} placeholder={`${max} au plus`} onChange={(e) => setTexte(e.target.value.replace(/\D/g, ''))} />
+      </div>
+      <div className={styles.rangee}>
+        <Bouton variante="contour" disabled={points > max || points === (d.fidelite ?? 0)} onClick={() => void essai(() => poserPoints(d, points), points ? 'Points déduits' : 'Points retirés', points ? `Remise de ${fcfa(points)} sur ce dossier.` : 'Le prix revient sans remise de fidélité.')}>
+          {points ? `Déduire ${fcfa(points)}` : 'Retirer les points'}
+        </Bouton>
+        {max > 0 && (
+          <Bouton variante="contour" taille="petit" onClick={() => setTexte(String(max))}>
+            Tout utiliser ({max})
+          </Bouton>
+        )}
+      </div>
+    </div>
   )
 }

@@ -38,12 +38,15 @@ export const valeurCode = (c: { type: TypeCode; valeur: number }) => (c.type ===
 export const reductionSur = (base: number, c?: { type: TypeCode; valeur: number }) =>
   !c ? 0 : Math.min(base, c.type === 'pourcent' ? Math.round((base * c.valeur) / 100) : c.valeur)
 
-/** Remise totale d'un dossier : code + avoir du parrain, comme public.remise_dossier. */
-export const reductionDe = (d: { tarif?: number; reduction?: ReductionDossier; avoir?: number }) =>
-  Math.min(d.tarif ?? 0, reductionSur(d.tarif ?? 0, d.reduction) + (d.avoir ?? 0))
+/** Remise totale d'un dossier : code + avoir du parrain + points de fidélité (0029), comme public.remise_dossier. */
+export const reductionDe = (d: { tarif?: number; reduction?: ReductionDossier; avoir?: number; fidelite?: number }) =>
+  Math.min(d.tarif ?? 0, reductionSur(d.tarif ?? 0, d.reduction) + (d.avoir ?? 0) + (d.fidelite ?? 0))
 
 /** Montant réellement payé par le client pour la réparation. */
-export const netDe = (d: { tarif?: number; reduction?: ReductionDossier; avoir?: number }) => (d.tarif ?? 0) - reductionDe(d)
+export const netDe = (d: { tarif?: number; reduction?: ReductionDossier; avoir?: number; fidelite?: number }) => (d.tarif ?? 0) - reductionDe(d)
+
+/** Migration 0029 : 1 % de ce que le client paie, en points (1 point = 1 FCFA de remise plus tard). */
+export const pointsGagnes = (paye: number) => Math.floor(paye / 100)
 
 export const messagesCode: Record<string, string> = {
   code_invalide: 'Ce code n’existe pas. Vérifiez l’orthographe.',

@@ -1,4 +1,4 @@
-import { Pencil, Plus, Receipt, Trash2, Truck } from 'lucide-react'
+import { Pencil, Plus, Receipt, Trash2, Truck, Recycle } from 'lucide-react'
 import { useState } from 'react'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
@@ -73,7 +73,7 @@ export function Depenses() {
                     <div>
                       <p className={styles.fort}>{d.libelle || categoriesDepense[d.categorie]}</p>
                       <p className={styles.discret}>
-                        {dateFr(d.le, false)} · {d.commandeFournisseur ? 'Achat de pièces pour le stock' : categoriesDepense[d.categorie]}
+                        {dateFr(d.le, false)} · {d.commandeFournisseur ? 'Achat de pièces pour le stock' : d.reprise ? 'Rachat d’un appareil (reprise)' : categoriesDepense[d.categorie]}
                         {d.par && ` · noté par ${d.par}`}
                       </p>
                     </div>
@@ -82,6 +82,10 @@ export function Depenses() {
                       {d.commandeFournisseur ? (
                         <Bouton variante="contour" taille="petit" to="/admin/fournisseurs" aria-label={`Voir la commande de ${d.libelle}`}>
                           <Truck size={14} aria-hidden="true" />
+                        </Bouton>
+                      ) : d.reprise ? (
+                        <Bouton variante="contour" taille="petit" to="/admin/reprises" aria-label={`Voir la reprise de ${d.libelle}`}>
+                          <Recycle size={14} aria-hidden="true" />
                         </Bouton>
                       ) : (
                         <Bouton variante="contour" taille="petit" aria-label={`Modifier ${d.libelle || categoriesDepense[d.categorie]}`} onClick={() => setEdition(d)}>

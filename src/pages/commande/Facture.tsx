@@ -12,7 +12,7 @@ import { useCommandesClient, useEspaceClient } from '../../donnees/espaceClient'
 import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalCommandeClient } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
-import { dossiers, libelleRemise, moyensRecu, phraseSignature, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier } from '../../donnees/dossiers'
 import { consulterDossier, serveurActif } from '../../serveur'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -143,7 +143,10 @@ export function RecuIntervention() {
         ...(f ? [`Livraison aller : ${moyensRecu[f.moyen]}, le ${dateLongue(f.le)}`] : []),
       ].join('\n')}
       lignes={[
-        { nom: d.objet, detail: 'Intervention, pièces et main-d’œuvre (montant confirmé)', qte: 1, prix: milliers(brut), total: milliers(brut) },
+        // Migration 0029 : le devis détaillé remplace la ligne unique quand il existe.
+        ...(d.lignes?.length && totalLignes(d.lignes) === brut
+          ? d.lignes.map((l) => ({ nom: l.libelle, detail: `${typesLigne[l.type]} · ${d.objet}`, qte: 1, prix: milliers(l.montant), total: milliers(l.montant) }))
+          : [{ nom: d.objet, detail: 'Intervention, pièces et main-d’œuvre (montant confirmé)', qte: 1, prix: milliers(brut), total: milliers(brut) }]),
         ...(remise
           ? [{ nom: libelleRemise(remise), detail: 'Remise déduite du montant confirmé', qte: 1, prix: `−${milliers(remise.montant)}`, total: `−${milliers(remise.montant)}` }]
           : []),

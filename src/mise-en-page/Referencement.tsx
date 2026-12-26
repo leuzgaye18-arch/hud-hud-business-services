@@ -34,6 +34,10 @@ const pages: Record<string, [titre: string, description: string]> = {
     `Maintenance informatique pour TPE et PME à Dakar · ${MARQUE}`,
     'Contrats de maintenance préventive pour commerces et entreprises : visites planifiées, assistance prioritaire et suivi du parc.',
   ],
+  '/client/reprise': [
+    `Vendre mon ancien téléphone ou ordinateur à Dakar · ${MARQUE}`,
+    'Envoyez une photo de votre appareil et recevez une offre de rachat en argent, payée en espèces, Wave ou Orange Money.',
+  ],
   '/client/aide': [`Aide et questions fréquentes · ${MARQUE}`, 'Devis, livraison, dépôt à l’atelier, paiement Wave et Orange Money, garantie : toutes les réponses.'],
   '/client/zones': [
     `Zones d’intervention à Dakar et banlieue · ${MARQUE}`,

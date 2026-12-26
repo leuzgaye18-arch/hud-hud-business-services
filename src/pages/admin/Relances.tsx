@@ -3,7 +3,8 @@ import { Bouton, BoutonExterne } from '../../components/Bouton'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
-import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
+import { useEffect, useState } from 'react'
+import { aRacheter, lienWhatsappVers, lireMateriels, noterRelanceDossier, useAdmin, type MaterielAdmin } from '../../donnees/administration'
 import type { DossierConsole } from '../../donnees/console'
 import { echeanceContrat, factureEnRetard, joursAvant, periodeFr, type Contrat } from '../../donnees/contrats'
 import { jourIso, souhaitFr } from '../../donnees/dates'
@@ -54,7 +55,7 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
 type AutreRelance = { cle: string; titre: string; raison: string; vers: string; ouvrir: string; telephone?: string; message?: { titre: string; texte: string } }
 
 /** Migration 0024 : factures de contrat en retard, visites à planifier, pièces à racheter. */
-export function autresRelances(contrats: Contrat[], pieces: Piece[]): AutreRelance[] {
+export function autresRelances(contrats: Contrat[], pieces: Piece[], materiels: MaterielAdmin[] = []): AutreRelance[] {
   const liste: AutreRelance[] = []
   const mois = `${jourIso().slice(0, 7)}-01`
   for (const c of contrats) {
@@ -106,6 +107,16 @@ export function autresRelances(contrats: Contrat[], pieces: Piece[]): AutreRelan
       vers: '/admin/stock?filtre=basses',
       ouvrir: 'Voir le stock',
     })
+  // Migration 0029 : matériels de la boutique descendus au seuil d'alerte.
+  const boutique = materiels.filter(aRacheter)
+  if (boutique.length)
+    liste.push({
+      cle: 'boutique',
+      titre: 'Boutique',
+      raison: `À racheter : ${boutique.map((m) => `${m.nomCourt || m.nom} (${m.stock === 0 ? 'épuisé' : m.stock})`).join(', ')}`,
+      vers: '/admin/materiels',
+      ouvrir: 'Voir la boutique',
+    })
   return liste
 }
 
@@ -113,7 +124,19 @@ export function RelancesDuJour() {
   const { dossiers, contrats = [], pieces = [] } = useAdmin()
   const notifier = useNotifier()
   const dossiersARelancer = relancesDuJour(dossiers)
-  const autres = autresRelances(contrats, pieces)
+  const [materiels, setMateriels] = useState<MaterielAdmin[]>([])
+  useEffect(() => {
+    if (!serveurActif) return
+    let actif = true
+    lireMateriels().then(
+      (m) => actif && setMateriels(m),
+      () => {},
+    )
+    return () => {
+      actif = false
+    }
+  }, [])
+  const autres = autresRelances(contrats, pieces, materiels)
   const liste = [...dossiersARelancer, ...autres]
   return (
     <Carte>

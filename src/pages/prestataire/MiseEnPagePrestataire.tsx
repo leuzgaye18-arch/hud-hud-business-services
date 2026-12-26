@@ -17,6 +17,7 @@ import {
   type RapportEnAttente,
 } from '../../donnees/espacePrestataire'
 import { useNonLusPrestataire } from '../../donnees/messagerie'
+import { envoyerPhotosEnAttente } from '../../donnees/photosEnAttente'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte, serveurActif } from '../../serveur'
 import { useMoi } from './moi'
@@ -46,7 +47,8 @@ export function MiseEnPagePrestataire() {
   const enAttente = useRapportsEnAttente()
   useEffect(() => {
     if (!actif) return
-    const renvoyer = () => void envoyerRapportsEnAttente()
+    // Migration 0029 : les photos gardées partent aussi, même sans rapport en attente.
+    const renvoyer = () => void envoyerPhotosEnAttente().then(() => envoyerRapportsEnAttente(), () => envoyerRapportsEnAttente())
     renvoyer()
     window.addEventListener('online', renvoyer)
     return () => window.removeEventListener('online', renvoyer)

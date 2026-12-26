@@ -7,7 +7,7 @@ import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../.
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { lienWhatsapp } from '../../mise-en-page/contact'
-import { dossiers, libelleRemise, phraseSignature, type Dossier, type ReponseDevis } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
@@ -453,6 +453,33 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
 }
 
 /** Migration 0028 : le client accepte ou refuse le prix confirmé ; en cas de refus, il peut demander à être rappelé. */
+/** Migration 0029 : détail du prix (main-d'œuvre, pièces, déplacement), jamais les prix d'achat. */
+function DetailPrix({ lignes }: { lignes?: LigneDevis[] }) {
+  if (!lignes?.length) return null
+  return (
+    <table className={styles.detailPrix}>
+      <caption className="visuellement-cache">Détail du prix</caption>
+      <tbody>
+        {lignes.map((l, i) => (
+          <tr key={i}>
+            <th scope="row">
+              {l.libelle}
+              <span>{typesLigne[l.type]}</span>
+            </th>
+            <td>{fcfa(l.montant)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td>{fcfa(totalLignes(lignes))}</td>
+        </tr>
+      </tfoot>
+    </table>
+  )
+}
+
 function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis: ReponseDevis; estServeur: boolean }) {
   const [etat, setEtat] = useState(devis)
   const [refus, setRefus] = useState(false)
@@ -484,6 +511,7 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
             ? `Devis accepté${etat.le ? ` le ${dateFr(etat.le)}` : ''} · ${fcfa(etat.montant)}. La réparation peut commencer.`
             : `Devis refusé${etat.le ? ` le ${dateFr(etat.le)}` : ''}.${etat.rappel ? ' Notre équipe vous rappelle pour en discuter.' : ''}`}
         </p>
+        <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
       </Carte>
     )
 
@@ -495,6 +523,7 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
           {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`}. Main-d’œuvre et pièces comprises,
           intervention garantie.
         </p>
+        <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
         {!refus ? (
           <div className={styles.boutonsDevis}>
             <Bouton variante="succes" taille="large" disabled={envoi} onClick={() => void repondre('acceptee')}>

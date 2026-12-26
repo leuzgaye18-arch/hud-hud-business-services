@@ -21,6 +21,7 @@ import {
   Wallet,
   Wrench,
   Calculator,
+  Recycle,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -53,6 +54,7 @@ const liens = [
   { vers: '/admin/contrats', icone: Building2, nom: 'Contrats entreprises' },
   { vers: '/admin/encaissements', icone: Wallet, nom: 'Encaissements' },
   { vers: '/admin/caisse', icone: Calculator, nom: 'Caisse du jour' },
+  { vers: '/admin/reprises', icone: Recycle, nom: 'Reprises' },
   { vers: '/admin/statistiques', icone: BarChart3, nom: 'Statistiques' },
   { vers: '/admin/paiements', icone: HandCoins, nom: 'Paiements prestataires' },
   { vers: '/admin/depenses', icone: Receipt, nom: 'Dépenses' },

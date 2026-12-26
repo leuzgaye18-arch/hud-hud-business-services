@@ -32,9 +32,22 @@ export type Dossier = {
   signature?: SignatureDossier
   /** Migration 0028 : devis à accepter ou refuser en ligne (prix confirmé par l'équipe). */
   reponseDevis?: ReponseDevis
+  /** Migration 0029 : détail du prix confirmé (main-d'œuvre, pièces, déplacement). */
+  lignes?: LigneDevis[]
 }
 
-export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean }
+export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean; lignes?: LigneDevis[] }
+
+/** Migration 0029 : une ligne du devis détaillé. Le prix d'achat des pièces n'y figure jamais. */
+export type TypeLigne = 'main_oeuvre' | 'piece' | 'deplacement' | 'autre'
+export type LigneDevis = { type: TypeLigne; libelle: string; montant: number }
+export const typesLigne: Record<TypeLigne, string> = {
+  main_oeuvre: 'Main-d’œuvre',
+  piece: 'Pièce',
+  deplacement: 'Déplacement',
+  autre: 'Autre',
+}
+export const totalLignes = (l: LigneDevis[]) => l.reduce((s, x) => s + x.montant, 0)
 
 export type SignatureDossier = { le: string | null; nom: string | null; refus: boolean }
 
@@ -49,6 +62,8 @@ export type RemiseDossier = {
   parrainage: boolean
   /** Avoir de parrainage (2 000 FCFA) gagné par le client et posé sur ce dossier. */
   avoir: number
+  /** Migration 0029 : points de fidélité déduits (1 point = 1 FCFA). */
+  fidelite?: number
   /** Total déduit, une fois le montant confirmé. */
   montant: number
 }
@@ -58,6 +73,7 @@ export function libelleRemise(r: RemiseDossier) {
   const morceaux = [
     r.code && (r.parrainage ? `Parrainage ${r.code}` : `Code ${r.code}${r.type === 'pourcent' ? ` (${r.valeur} %)` : ''}`),
     r.avoir > 0 && 'Avoir de parrainage',
+    (r.fidelite ?? 0) > 0 && 'Points de fidélité',
   ].filter(Boolean)
   return morceaux.join(' + ')
 }
@@ -100,6 +116,7 @@ export const dossiers: Dossier[] = [
     devis: '37 000 FCFA – 50 000 FCFA',
     confirme: '45 000 FCFA',
     reponseDevis: { montant: 45000, reponse: null, le: null, rappel: false },
+    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 15000 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 2500 }],
     remise: { code: 'BIENVENUE', type: 'montant', valeur: 3000, parrainage: false, avoir: 0, montant: 3000 },
     etape: 3,
     resume: 'Almadies - Ngor · Montant confirmé 45 000 FCFA',

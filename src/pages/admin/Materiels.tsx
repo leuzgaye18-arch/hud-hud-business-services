@@ -5,7 +5,7 @@ import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Case, Champ, Encart, EtatVide, Liste, Modale, Zone } from '../../components/ui'
-import { enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, supprimerMateriel, type MaterielAdmin } from '../../donnees/administration'
+import { aRacheter, enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, reglerSeuil, supprimerMateriel, type MaterielAdmin } from '../../donnees/administration'
 import { fcfa } from '../../donnees/format'
 import { rubriques } from '../../donnees/rubriques'
 import { serveurActif, urlPhotoProduit } from '../../serveur'
@@ -13,12 +13,13 @@ import { EnTeteAdmin, useAction } from './commun'
 
 const sousRubriques = rubriques.flatMap((r) => r.sousRubriques.map((s) => ({ id: s.id, libelle: `${r.nom} — ${s.nom}` })))
 
-type Statut = 'tous' | 'visibles' | 'retires' | 'rupture'
+type Statut = 'tous' | 'visibles' | 'retires' | 'rupture' | 'racheter'
 const statuts: Record<Statut, string> = {
   tous: 'Tous les statuts',
   visibles: 'Visibles sur la boutique',
   retires: 'Retirés de la boutique',
   rupture: 'En rupture de stock',
+  racheter: 'À racheter (stock au seuil)',
 }
 
 /** Minuscules sans accents : « electromenager » trouve « Électroménager ». */
@@ -96,6 +97,7 @@ export function Materiels() {
     if (statut === 'visibles' && !m.actif) return false
     if (statut === 'retires' && m.actif) return false
     if (statut === 'rupture' && m.stock > 0) return false
+    if (statut === 'racheter' && !aRacheter(m)) return false
     const fiche = simplifier([m.nom, m.nomCourt, m.detail, m.etat, m.qualite, m.id].join(' '))
     return mots.every((mot) => fiche.includes(mot))
   })
@@ -302,13 +304,14 @@ function CarteMateriel({
           <Badge ton={m.actif ? 'succes' : 'neutre'}>{m.actif ? 'Visible' : 'Retiré'}</Badge>
           <Badge ton={m.etat === 'Neuf' ? 'info' : 'attente'}>{m.etat}</Badge>
           {m.stock === 0 && <Badge ton="erreur">Rupture</Badge>}
+          {m.stock > 0 && aRacheter(m) && <Badge ton="orange">À racheter</Badge>}
         </div>
         <p className={styles.fort}>{m.nom}</p>
         <p className={styles.orange}>
           <b>{m.prix ? fcfa(m.prix) : 'Prix à venir'}</b>
         </p>
         <p className={styles.petit}>
-          Stock : {m.stock} · Garantie : {m.garantie}
+          Stock : {m.stock} (alerte à {m.seuil ?? 2}) · Garantie : {m.garantie}
           {m.photos.length > 0 && ` · ${m.photos.length} photo${m.photos.length > 1 ? 's' : ''}`}
         </p>
       </div>
@@ -378,6 +381,7 @@ function FormulaireMateriel({
     const lire = (nom: string) => String(champs.get(nom) ?? '').trim()
     const prixSaisi = lire('prix')
     const stockSaisi = lire('stock')
+    const seuil = Number(lire('seuil').replace(/\D/g, '') || 2)
     const caracteristiques = lire('caracteristiques')
       .split('\n')
       .map((ligne) => ligne.split(':'))
@@ -404,10 +408,17 @@ function FormulaireMateriel({
     if (!materiel.sousRubrique) return setErreur('Choisissez la sous-rubrique.')
     if (prixSaisi === '' || materiel.prix > 100_000_000) return setErreur('Indiquez le prix en FCFA.')
     if (materiel.stock > 100_000) return setErreur('Le stock semble trop élevé.')
+    if (seuil > 1000) return setErreur('Le seuil d’alerte va de 0 à 1 000.')
     if (materiel.garantie.length < 1) return setErreur('Indiquez la garantie.')
     const id = enEdition?.id ?? null
     const fait = await agir(
-      async () => void (await enregistrerMateriel(id, materiel)),
+      async () => {
+        const nouvelId = await enregistrerMateriel(id, materiel)
+        if (seuil !== (enEdition?.seuil ?? 2)) {
+          const refus = await reglerSeuil(nouvelId ?? id!, seuil)
+          if (refus) throw new Error(refus)
+        }
+      },
       id ? 'Matériel modifié' : 'Matériel ajouté',
       materiel.nom,
     )
@@ -435,6 +446,7 @@ function FormulaireMateriel({
             </Liste>
             <Champ label="Prix (FCFA) *" name="prix" inputMode="numeric" placeholder="185000" defaultValue={enEdition?.prix} />
             <Champ label="Stock" name="stock" inputMode="numeric" placeholder="5" defaultValue={enEdition?.stock} />
+            <Champ label="Alerte de rachat à (stock)" name="seuil" inputMode="numeric" placeholder="2" defaultValue={enEdition?.seuil ?? 2} />
             <Champ label="Garantie *" name="garantie" maxLength={60} placeholder="12 mois" defaultValue={enEdition?.garantie} />
             <Champ label="Qualité (facultatif)" name="qualite" maxLength={60} placeholder="Qualité A" defaultValue={enEdition?.qualite} />
             <Champ label="Description courte" name="detail" maxLength={300} defaultValue={enEdition?.detail} />

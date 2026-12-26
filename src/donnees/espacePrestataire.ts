@@ -1,10 +1,12 @@
 import { useSyncExternalStore } from 'react'
-import { agirMission, compteOuvert, enregistrerDisponibilite, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
+import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
 import { messagesStock, type ChoixPiece, type PieceAtelier } from './stock'
 import type { ObjectifTechnicien } from './objectifs'
+import { messagesConge, type Conge } from './conges'
+import { envoyerPhotosEnAttente } from './photosEnAttente'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -52,6 +54,8 @@ type Reponse = {
     note: number | string | null
     retours: number
   } | null
+  /** Migration 0029. */
+  conges?: { id: string; du: string; au: string; motif: string; statut: Conge['statut']; note: string }[]
   /** Migration 0024. */
   pieces?: PieceAtelier[]
   visites?: {
@@ -99,7 +103,7 @@ type Reponse = {
   }[]
 }
 
-type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[]; objectif?: ObjectifTechnicien }
+type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[]; objectif?: ObjectifTechnicien; conges?: Conge[] }
 export type EspacePrestataire = ({ etat: 'chargement' | 'erreur' | 'ferme' } & Contenu) | ({ etat: 'pret' } & Contenu)
 
 const versStatut: Record<string, DossierConsole['statut']> = {
@@ -219,7 +223,8 @@ function traduire(r: Reponse): Contenu {
         retours: o.retours,
       }
     : undefined
-  return { moi, missions, pieces: r.pieces ?? [], visites, objectif }
+  const conges: Conge[] = (r.conges ?? []).map((c) => ({ ...c, prestataire: moi.id }))
+  return { moi, missions, pieces: r.pieces ?? [], visites, objectif, conges }
 }
 
 /* ---------- Magasin ---------- */
@@ -255,6 +260,7 @@ export async function rechargerMissions() {
         pieces: espace?.pieces ?? [],
         visites: espace?.visites ?? [],
         objectif: espace?.objectif,
+        conges: espace?.conges,
       })
   }
 }
@@ -328,6 +334,18 @@ export async function changerDisponibilite(dispo: Disponibilite, zones: string[]
   }
 }
 
+/** Migration 0029 : demander ou annuler un congé. Rend '' ou le message d'erreur. */
+export async function demanderConge(action: 'demander' | 'annuler', valeurs: Record<string, unknown>) {
+  try {
+    await prestataireConge(action, valeurs)
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    const c = (e as { message?: string }).message ?? ''
+    return messagesConge[c] ?? messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
 /** Les vraies missions, ou null pour le compte de démonstration. */
 export function useEspacePrestataire() {
   const { prestataireGoogle } = useConsole()
@@ -390,6 +408,8 @@ export const coupureReseau = (e: unknown) =>
 export async function terminerMission(code: string, pieces: ChoixPiece[] | undefined, valeurs: Record<string, unknown>) {
   let restantes = pieces
   try {
+    // Migration 0029 : les photos gardées sans réseau partent avant le rapport.
+    await photosAvantRapport(code)
     if (restantes) await noterPiecesMission(code, restantes)
     restantes = undefined
     await agirMission(code, 'terminer', valeurs)
@@ -406,6 +426,12 @@ export async function terminerMission(code: string, pieces: ChoixPiece[] | undef
   }
 }
 
+/** Envoie les photos gardées de la mission ; s'il en reste faute de réseau, le rapport attend aussi. */
+async function photosAvantRapport(code: string) {
+  const reste = await envoyerPhotosEnAttente(code, coupureReseau)
+  if (reste > 0) throw new Error('network request failed (photos en attente)')
+}
+
 let envoiEnCours = false
 
 /** Renvoie les rapports gardés. Rend le nombre de rapports partis. */
@@ -416,6 +442,7 @@ export async function envoyerRapportsEnAttente() {
   try {
     for (const r of [...file]) {
       try {
+        await photosAvantRapport(r.code)
         if (r.pieces) {
           await noterPiecesMission(r.code, r.pieces)
           changerFile(file.map((x) => (x.code === r.code ? { ...x, pieces: undefined } : x)))

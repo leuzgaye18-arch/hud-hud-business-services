@@ -271,3 +271,19 @@
   align-items: center;
   gap: 6px;
 }
+
+/* Migration 0029 : reprises du compte. */
+.listeReprises {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listeReprises li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

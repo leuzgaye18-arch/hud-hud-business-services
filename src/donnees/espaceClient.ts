@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { compteOuvert, lireEspace } from '../serveur'
 import type { FactureContrat, MoyenContrat, Rythme, StatutVisite } from './contrats'
+import type { LigneDevis } from './dossiers'
+import type { StatutReprise } from './reprises'
 import { fcfa } from './format'
 import { numerosMaquette, useMagasin, type Commande, type Mode, type Moyen, type Statut } from './magasin'
 
@@ -89,7 +91,14 @@ export type InterventionClient = {
   finLe?: string
   pieces?: { nom: string; quantite: number }[]
   signature?: { le: string; nom: string | null }
+  /** Migration 0029 : détail du prix et points de fidélité déduits. */
+  lignes?: LigneDevis[]
+  fidelite?: number
 }
+
+/** Migration 0029 : points de fidélité (1 % des réparations payées, 1 point = 1 FCFA). */
+export type FideliteClient = { solde: number; gagnes: number; enCours: number }
+export type RepriseClient = { code: string; modele: string; statut: StatutReprise; offre: number | null; creeLe: string }
 
 type ContratLu = {
   nom: string
@@ -126,6 +135,8 @@ type InterventionLue = {
   fin_le?: string | null
   pieces?: { nom: string; quantite: number }[]
   signature?: { le: string; nom: string | null } | null
+  lignes?: LigneDevis[]
+  fidelite?: number
 }
 
 /** Migration 0026 : code de parrainage du client et avoirs gagnés (2 000 FCFA par filleul). */
@@ -151,6 +162,8 @@ export type EspaceClient = {
   messages: MessageClient[]
   interventions: InterventionClient[]
   parrainage?: ParrainageClient
+  fidelite?: FideliteClient
+  reprises: RepriseClient[]
 }
 
 /** Statuts de la migration 0003, regroupés comme les filtres de l'espace client. */
@@ -205,6 +218,8 @@ function lire(brut: unknown): EspaceClient {
     messages?: MessageClient[]
     interventions?: InterventionLue[]
     parrainage?: { code: string; filleuls: number; gagnes: number; disponible: number; en_cours: number }
+    fidelite?: { solde: number; gagnes: number; en_cours: number }
+    reprises?: { code: string; modele: string; statut: StatutReprise; offre: number | null; cree_le: string }[]
   }
   const commandes = r.commandes ?? []
   return {
@@ -225,7 +240,11 @@ function lire(brut: unknown): EspaceClient {
       finLe: i.fin_le ?? undefined,
       pieces: i.pieces ?? [],
       signature: i.signature ?? undefined,
+      lignes: i.lignes,
+      fidelite: i.fidelite,
     })),
+    fidelite: r.fidelite ? { solde: r.fidelite.solde, gagnes: r.fidelite.gagnes, enCours: r.fidelite.en_cours } : undefined,
+    reprises: (r.reprises ?? []).map((x) => ({ code: x.code, modele: x.modele, statut: x.statut, offre: x.offre, creeLe: x.cree_le })),
     parrainage: r.parrainage
       ? { code: r.parrainage.code, filleuls: r.parrainage.filleuls, gagnes: r.parrainage.gagnes, disponible: r.parrainage.disponible, enCours: r.parrainage.en_cours }
       : undefined,
