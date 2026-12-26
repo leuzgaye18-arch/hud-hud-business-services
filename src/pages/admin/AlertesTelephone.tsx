@@ -76,7 +76,7 @@ export function AlertesTelephone() {
                 chargement={envoi}
                 onClick={() =>
                   void agir(async () => {
-                    const { envoye: n, courriel } = await testerAlertes()
+                    const { envoye: n, courriel, whatsapp } = await testerAlertes()
                     notifier(
                       n ? 'Alerte d’essai envoyée' : 'Aucun appareil joint',
                       n ? 'Elle doit apparaître dans quelques secondes.' : 'Désactivez puis réactivez les alertes sur cet appareil.',
@@ -85,6 +85,9 @@ export function AlertesTelephone() {
                     if (courriel === 'envoye') notifier('Courriel d’essai envoyé', 'Regardez la boîte de réception de l’adresse d’alerte (et les indésirables).')
                     if (courriel === 'echec')
                       notifier('Courriel non envoyé', 'Resend a refusé l’envoi : vérifiez la clé et l’adresse dans les secrets Supabase.', 'erreur')
+                    if (whatsapp === 'envoye') notifier('WhatsApp d’essai envoyé', 'Il doit arriver sur le numéro configuré dans CallMeBot.')
+                    if (whatsapp === 'echec')
+                      notifier('WhatsApp non envoyé', 'CallMeBot a refusé l’envoi : vérifiez le numéro et la clé dans le secret CALLMEBOT_WHATSAPP.', 'erreur')
                   })
                 }
               >

@@ -78,6 +78,37 @@ ${m.lignes
   }
 }
 
+/**
+ * WhatsApp d'alerte par CallMeBot (gratuit, pour s'écrire à soi-même).
+ * Secret CALLMEBOT_WHATSAPP : « numéro:clé », plusieurs séparés par des virgules
+ * (chaque numéro reçoit sa propre clé de CallMeBot). Une panne ici ne bloque rien.
+ */
+async function envoyerWhatsapp(m: Message): Promise<'envoye' | 'non_configure' | 'echec'> {
+  const reglage = Deno.env.get('CALLMEBOT_WHATSAPP')
+  const destinataires = (reglage ?? '')
+    .split(',')
+    .map((d) => d.trim().split(':'))
+    .filter(([numero, cle]) => numero && cle)
+  if (!destinataires.length) return 'non_configure'
+  const texte = `*${m.titre}*\n${m.texte}\n\n${ORIGINE_SITE}${m.url}`
+  const envois = await Promise.all(
+    destinataires.map(async ([numero, cle]) => {
+      try {
+        const adresse = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(numero.trim())}&text=${encodeURIComponent(texte)}&apikey=${encodeURIComponent(cle.trim())}`
+        const reponse = await fetch(adresse)
+        const retour = await reponse.text()
+        const bon = reponse.ok && !/error|invalid|not active/i.test(retour)
+        if (!bon) console.error('WhatsApp refusé par CallMeBot', reponse.status, retour.slice(0, 300))
+        return bon
+      } catch (e) {
+        console.error('WhatsApp non envoyé', e)
+        return false
+      }
+    }),
+  )
+  return envois.some(Boolean) ? 'envoye' : 'echec'
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: entetesCors })
   if (req.method !== 'POST') return repondre({ erreur: 'methode' }, 405)
@@ -143,8 +174,9 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Le courriel part en même temps que les notifications.
+  // Le courriel et le WhatsApp partent en même temps que les notifications.
   const courriel = envoyerCourriel(message)
+  const whatsapp = envoyerWhatsapp(message)
   const { lignes: _lignes, ...notification } = message
   const charge = JSON.stringify(notification)
   const resultats = await Promise.allSettled(
@@ -164,5 +196,6 @@ Deno.serve(async (req) => {
     echecs: resultats.filter((r) => r.status === 'rejected').length,
     retires: perimes.length,
     courriel: await courriel,
+    whatsapp: await whatsapp,
   })
 })

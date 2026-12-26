@@ -151,3 +151,19 @@ téléphone, dès que ces secrets existent (Edge Functions → Secrets) :
 
 Ensuite, remplacer le code de la fonction par le nouveau `functions/alerte-equipe/index.ts` (Code → coller → Deploy).
 Sans ces secrets, rien ne change : la notification téléphone part seule. Le courriel ne contient pas le numéro du client.
+
+## Alertes WhatsApp de l'équipe (CallMeBot, gratuit)
+
+La fonction `alerte-equipe` envoie aussi un WhatsApp à chaque nouvelle demande de devis, par CallMeBot
+(service gratuit, réservé à un usage personnel : chaque membre de l'équipe reçoit l'alerte sur son propre numéro).
+
+1. Sur le téléphone qui doit recevoir l'alerte, ajouter aux contacts le numéro du robot indiqué sur
+   https://www.callmebot.com/blog/free-api-whatsapp-messages/ (le 26/12/2026 : +34 644 17 94 64).
+2. Lui envoyer sur WhatsApp : `I allow callmebot to send me messages`. Le robot répond avec une clé (APIKEY).
+   Sans réponse en 2 minutes, réessayer 24 h plus tard.
+3. Supabase → Edge Functions → Secrets : ajouter `CALLMEBOT_WHATSAPP` = `+221XXXXXXXXX:CLE`.
+   Plusieurs personnes : séparer par des virgules (`+22177…:CLE1,+22176…:CLE2`), chacune avec sa clé.
+4. Redéployer la fonction `alerte-equipe`, puis Administration → Alertes téléphone → « Envoyer une alerte d'essai ».
+
+Le message contient l'appareil, la zone, l'estimation, le code du dossier et le lien vers l'administration,
+jamais le numéro du client. Il transite par CallMeBot. Sans le secret, rien ne change.
