@@ -7,14 +7,24 @@ import { Badge, Carte, EnTetePage, Etoiles, Page } from '../../components/ui'
 import { dossiers, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, noterDossierServeur, serveurActif } from '../../serveur'
+import { ATELIER } from '../devis/services'
 import styles from './Suivi.module.css'
 
-const etapes = [
-  ['Demande reçue', 'Votre dossier est enregistré et vérifié par la coordination Hud Hud.', 'Votre demande est enregistrée. Notre coordination va l’analyser.'],
-  ['Diagnostic', 'Un technicien certifié analyse la panne et confirme les opérations nécessaires.', 'Le diagnostic sera confirmé par la coordination.'],
-  ['Réparation ou maintenance', 'L’intervention technique et les tests qualité sont en cours d’exécution.', 'L’intervention démarrera après validation du devis.'],
-  ['Intervention terminée', 'Contrôle final validé par Hud Hud. Rapport et facture disponibles.', 'Le rapport et la facture seront disponibles après intervention.'],
-]
+/** Les 4 étapes du suivi : seules les phrases changent selon la façon dont l'appareil arrive chez Hud Hud. */
+function etapesPour(mode: Dossier['mode'] = 'sur_place') {
+  const priseEnCharge = {
+    sur_place: ['Un technicien est affecté et se rend chez vous.', 'Un technicien sera affecté à votre dossier.'],
+    livraison: ['Un livreur récupère votre appareil et l’apporte à l’atelier Hud Hud.', 'Un livreur passera récupérer votre appareil.'],
+    depot: [`Votre appareil est attendu à l’atelier : ${ATELIER}.`, `Apportez votre appareil à l’atelier : ${ATELIER}.`],
+  }[mode]
+  const fin = { sur_place: 'Intervention terminée', livraison: 'Réparé et livré chez vous', depot: 'Prêt à récupérer à l’atelier' }[mode]
+  return [
+    ['Demande reçue', 'Votre dossier est enregistré et vérifié par la coordination Hud Hud.', 'Votre demande est enregistrée. Notre coordination va l’analyser.'],
+    ['Prise en charge', ...priseEnCharge],
+    ['Réparation ou maintenance', 'L’intervention technique et les tests qualité sont en cours d’exécution.', 'L’intervention démarrera après validation du devis.'],
+    [fin, 'Contrôle final validé par Hud Hud. Rapport et facture disponibles.', 'Le rapport et la facture seront disponibles après intervention.'],
+  ]
+}
 
 /** Figma : section « 03 · Suivi et avis » et l'erreur « dossier introuvable » (1325:194809). */
 export function Suivi() {
@@ -159,7 +169,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
           </div>
         )}
         <ol className={styles.etapes}>
-          {etapes.map(([titre, texte, avant], i) => {
+          {etapesPour(dossier.mode).map(([titre, texte, avant], i) => {
             const n = i + 1
             const enCours = dossier.statut === 'cours' && n === dossier.etape
             const validee = !enCours && n <= dossier.etape

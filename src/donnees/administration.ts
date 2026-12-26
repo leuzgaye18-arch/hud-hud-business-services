@@ -149,6 +149,8 @@ type Reponse = {
     /** Migration 0008 : ce que le prestataire envoie depuis son espace. */
     en_route?: boolean
     arrivee_le?: string | null
+    mode?: DossierConsole['mode']
+    pris_en_charge_le?: string | null
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
@@ -219,6 +221,8 @@ function traduire(r: Reponse) {
     statut: versStatut[d.statut],
     taches: d.taches ?? [],
     enRoute: d.en_route,
+    mode: d.mode ?? 'sur_place',
+    priseEnCharge: d.pris_en_charge_le ? heureDe(d.pris_en_charge_le) : undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -414,6 +418,13 @@ export async function majDossier(code: string, ch: Partial<DossierConsole>, text
     },
     p_texte: texte,
   })
+}
+
+/** L'appareil est arrivé à l'atelier : récupéré par le livreur, ou déposé par le client. */
+export async function priseEnCharge(d: DossierConsole) {
+  const texte = d.mode === 'livraison' ? 'Appareil récupéré par le livreur.' : 'Appareil déposé à l’atelier.'
+  if (!serveurActif) return demo.majDossier(d.code, { priseEnCharge: demo.heure() }, texte)
+  await agir('admin_prise_en_charge', { p_code: d.code })
 }
 
 export async function affecter(d: DossierConsole, p: Prestataire, instructions: string, tarif?: number) {

@@ -130,6 +130,15 @@ Ajoute `admin_supprimer_prestataire` (bouton « Supprimer définitivement » au 
 Refusée tant qu'une mission du prestataire est ouverte. Sinon, la fiche et les messages sont effacés, le compte
 Google perd l'accès, et les dossiers passés gardent le nom (nouvelle colonne `demandes.prestataire_nom`) et leurs photos.
 
+## 0020 : façon de confier l'appareil (livreur, atelier, sur place)
+
+Ajoute `demandes.mode` (`livraison`, `depot` ou `sur_place`) et `demandes.pris_en_charge_le`. Pour un ordinateur,
+un téléphone ou un TPE, le client choisit : un livreur passe (2 500 FCFA, retour offert), il dépose à l'atelier, ou un
+technicien vient (entreprises). Les installations restent toujours sur place. L'administration marque l'arrivée
+à l'atelier (`admin_prise_en_charge`), puis le prestataire clique « Commencer la réparation ». « Je suis en route »
+n'existe plus que pour les interventions sur place. Tant que la migration n'est pas passée, le site envoie la demande
+sans le mode (elle est alors traitée comme « sur place »).
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

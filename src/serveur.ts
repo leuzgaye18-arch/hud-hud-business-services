@@ -3,7 +3,7 @@ import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
-import { appareilDe, detailComplet } from './pages/devis/services'
+import { appareilDe, detailComplet, modeDe, type ModeRemise } from './pages/devis/services'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const cle = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -51,13 +51,16 @@ export async function envoyerDemande(demande: Demande) {
     .upload(nom, image, { contentType: 'image/jpeg' })
   if (depot.error) throw depot.error
 
-  const { data, error } = await supabase.rpc('creer_demande', {
+  const champs = {
     p_appareil: appareilDe(demande)!.id,
     p_zone: zone,
     p_telephone: numero,
     p_detail: detailComplet(demande),
     p_photo: nom,
-  })
+  }
+  let { data, error } = await supabase.rpc('creer_demande', { ...champs, p_mode: modeDe(demande) })
+  // Base pas encore mise à jour (migration 0020) : le mode reste écrit dans le détail.
+  if (error?.code === 'PGRST202') ({ data, error } = await supabase.rpc('creer_demande', champs))
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
   return data as string
 }
@@ -65,6 +68,9 @@ export async function envoyerDemande(demande: Demande) {
 type DossierServeur = {
   code: string
   statut: 'recue' | 'attente' | 'sollicite' | 'affectee' | 'diagnostic' | 'en_cours' | 'suspendue' | 'terminee' | 'annulee'
+  mode?: ModeRemise
+  pris_en_charge?: boolean
+  restitue?: boolean
   zone: string
   creneau: string
   service: string
@@ -108,6 +114,7 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       etape: m.etape,
       resume: `${d.zone} · Estimation ${estimation}`,
       journal: d.journal,
+      mode: d.mode ?? 'sur_place',
     },
     note: d.note,
   }
@@ -322,7 +329,7 @@ export async function lireMissions() {
   return data as unknown
 }
 
-export type ActionMission = 'accepter' | 'refuser' | 'en_route' | 'arrivee' | 'taches' | 'brouillon' | 'terminer'
+export type ActionMission = 'accepter' | 'refuser' | 'en_route' | 'arrivee' | 'commencer' | 'taches' | 'brouillon' | 'terminer'
 
 export async function agirMission(code: string, action: ActionMission, valeurs: Record<string, unknown> = {}) {
   const { error } = await (await clientCompte()).rpc('prestataire_agir', { p_code: code, p_action: action, p_valeurs: valeurs })

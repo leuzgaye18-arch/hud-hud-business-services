@@ -1,12 +1,12 @@
-import { Ban, CircleCheck, Eye, EyeOff, Inbox, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
+import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Search, ShieldCheck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
-import { majDossier, useAdmin } from '../../donnees/administration'
-import { statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
+import { majDossier, priseEnCharge, useAdmin } from '../../donnees/administration'
+import { aLAtelier, remiseDe, statutsDossier, type DossierConsole, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
@@ -137,6 +137,10 @@ function Fiche({ d }: { d: DossierConsole }) {
               Client : {d.client} ({d.telephone}) · {d.zone}
               {d.adresse && ` (${d.adresse})`}
             </p>
+            <p className={styles.petit}>
+              Remise : {remiseDe(d)}
+              {aLAtelier(d) && (d.priseEnCharge ? ` · arrivé à l’atelier à ${d.priseEnCharge}` : ' · pas encore arrivé')}
+            </p>
           </div>
         </div>
         <div className={styles.groupe}>
@@ -151,6 +155,30 @@ function Fiche({ d }: { d: DossierConsole }) {
           </Bouton>
           <AnnulerDemande d={d} />
         </div>
+        {aLAtelier(d) && !d.priseEnCharge && !['cours', 'terminee', 'annulee'].includes(d.statut) && (
+          <div className={`${styles.cadre} ${styles.cadreOrange}`}>
+            <p className={`${styles.fort} ${styles.avecIcone}`}>
+              <PackageCheck size={16} aria-hidden="true" /> Étape suivante
+            </p>
+            <p className={styles.petit}>
+              {d.mode === 'livraison'
+                ? 'Organisez la course du livreur (2 500 FCFA payés par le client), puis confirmez la récupération.'
+                : 'Le client apporte l’appareil à l’atelier. Confirmez quand il est déposé.'}
+            </p>
+            <Bouton
+              variante="succes"
+              onClick={() =>
+                void agir(
+                  () => priseEnCharge(d),
+                  'Étape enregistrée',
+                  'Le client et le prestataire voient que l’appareil est à l’atelier.',
+                )
+              }
+            >
+              {d.mode === 'livraison' ? 'Marquer : appareil récupéré par le livreur' : 'Marquer : appareil déposé à l’atelier'}
+            </Bouton>
+          </div>
+        )}
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>
@@ -249,7 +277,13 @@ function Fiche({ d }: { d: DossierConsole }) {
               onClick={() => enregistrer({ restitue: true }, 'Restitution finale au client validée.')}
             >
               <CircleCheck size={14} aria-hidden="true" />
-              {d.restitue ? 'Restitution validée' : 'Valider restitution finale au client'}
+              {d.restitue
+                ? 'Restitution validée'
+                : d.mode === 'livraison'
+                  ? 'Valider : appareil livré au client'
+                  : d.mode === 'depot'
+                    ? 'Valider : appareil récupéré par le client'
+                    : 'Valider restitution finale au client'}
             </Bouton>
           </div>
         </div>

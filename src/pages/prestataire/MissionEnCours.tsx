@@ -6,7 +6,7 @@ import { BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
-import { heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
+import { aLAtelier, heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
 import { agir } from '../../donnees/espacePrestataire'
 import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
@@ -85,7 +85,7 @@ export function MissionEnCours() {
               lignes={[
                 { nom: 'Téléphone', valeur: d.telephoneAutorise ? d.telephone : 'Sur autorisation' },
                 { nom: d.adresse ? 'Adresse' : 'Zone', valeur: lieu(d) },
-                { nom: 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
+                { nom: aLAtelier(d) ? 'Début' : 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
               ]}
             />
           </Carte>
@@ -205,7 +205,7 @@ export function Rapport() {
             <Lignes
               lignes={[
                 { nom: 'Dossier', valeur: d.code, code: true },
-                { nom: 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
+                { nom: aLAtelier(d) ? 'Début' : 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
                 { nom: 'Départ', valeur: depart },
                 { nom: 'Tâches', valeur: `${d.taches.filter((t) => t[1]).length} sur ${d.taches.length} faites` },
               ]}

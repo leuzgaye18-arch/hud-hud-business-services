@@ -3,7 +3,7 @@ import type { Demande } from './Devis'
 import { phraseHoraires } from '../../donnees/horaires'
 import { useHoraires } from '../../donnees/site'
 import styles from './Recapitulatif.module.css'
-import { appareilDe, libelles, serviceDe } from './services'
+import { appareilDe, libelles, modeDe, modesRemise, modesPour, serviceDe } from './services'
 
 const garanties = (horaires: string) => [
   'Aucune création de compte obligatoire.',
@@ -40,6 +40,16 @@ export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?:
               <li key={p}>{p}</li>
             ))}
           </ul>
+        </div>
+      )}
+      {service && (
+        <div className={styles.pannes}>
+          <p className={styles.libelle}>Votre appareil</p>
+          <p>
+            {modesPour(demande?.service).length > 1
+              ? `${modesRemise[modeDe(demande!)].nom} · ${modesRemise[modeDe(demande!)].detail}`
+              : 'Un technicien se déplace chez vous'}
+          </p>
         </div>
       )}
       <div className={styles.fourchette}>

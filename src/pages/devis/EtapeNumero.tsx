@@ -1,3 +1,4 @@
+import { Building, Check, Store, Truck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -7,10 +8,13 @@ import { zones } from '../../mise-en-page/zones'
 import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
+import cartes from './EtapePanne.module.css'
+import { modeDe, modesPour, modesRemise, type ModeRemise } from './services'
 import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
 
 const AUTRE_ZONE = 'Autre quartier'
+const icones = { livraison: Truck, depot: Store, sur_place: Building } satisfies Record<ModeRemise, unknown>
 
 /** Figma : « Client Devis Numéro … » (1325:169404) et son erreur (1325:194591). */
 export function EtapeNumero() {
@@ -35,7 +39,7 @@ export function EtapeNumero() {
       document.getElementById(demande.zone ? 'numero' : 'zone')?.focus()
       return
     }
-    const complete = { ...demande, numero: resultat.numero, code: undefined }
+    const complete = { ...demande, mode: modeDe(demande), numero: resultat.numero, code: undefined }
     modifier(complete)
     if (!serveurActif) {
       window.open(lienDemande(complete), '_blank', 'noopener')
@@ -63,6 +67,38 @@ export function EtapeNumero() {
       <Link to="/client/devis/panne" className={styles.retour}>
         ← Changer la panne ou la photo
       </Link>
+
+      {modesPour(demande.service).length > 1 && (
+        <fieldset className={cartes.groupe}>
+          <legend>
+            <h2>Comment souhaitez-vous nous confier votre appareil&nbsp;?</h2>
+          </legend>
+          <div className={cartes.modeles}>
+            {modesPour(demande.service).map((m) => {
+              const Icone = icones[m]
+              const choisi = modeDe(demande) === m
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  aria-pressed={choisi}
+                  className={cartes.modele}
+                  onClick={() => modifier({ mode: m })}
+                >
+                  <span className={cartes.icone} aria-hidden="true">
+                    <Icone size={22} />
+                  </span>
+                  <span className={cartes.textes}>
+                    <strong>{modesRemise[m].nom}</strong>
+                    <span>{modesRemise[m].detail}</span>
+                  </span>
+                  {choisi && <Check size={18} className={cartes.coche} aria-hidden="true" />}
+                </button>
+              )
+            })}
+          </div>
+        </fieldset>
+      )}
 
       <h2>Indiquez votre zone et votre numéro pour envoyer la demande</h2>
       <p>

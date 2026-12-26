@@ -79,6 +79,10 @@ export type DossierConsole = {
   statut: StatutDossier
   enRoute?: boolean
   arrivee?: string
+  /** Comment l'appareil arrive chez Hud Hud (migration 0020). Absent : technicien sur place. */
+  mode?: 'livraison' | 'depot' | 'sur_place'
+  /** Heure d'arrivée de l'appareil à l'atelier (livraison ou dépôt). */
+  priseEnCharge?: string
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -531,6 +535,15 @@ export const journaliser = (action: string, cible: string, details: string, acte
   ecrire({ journal: [{ date: horodatage(), acteur, action, cible, details }, ...etat.journal] })
 
 /** Change un dossier et garde la trace de l'action dans son historique. */
+/** Appareil réparé à l'atelier (livraison ou dépôt), et non chez le client. */
+export const aLAtelier = (d: Pick<DossierConsole, 'mode'>) => d.mode === 'livraison' || d.mode === 'depot'
+export const remiseDe = (d: Pick<DossierConsole, 'mode'>) =>
+  d.mode === 'livraison'
+    ? 'À l’atelier · apporté par un livreur'
+    : d.mode === 'depot'
+      ? 'À l’atelier · déposé par le client'
+      : 'Intervention sur place'
+
 export function majDossier(code: string, changement: Partial<DossierConsole>, texte?: string, acteur = ADMIN) {
   ecrire({
     dossiers: etat.dossiers.map((d) =>

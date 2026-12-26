@@ -35,6 +35,8 @@ type Reponse = {
     instructions: string
     en_route: boolean
     arrivee_le: string | null
+    mode?: DossierConsole['mode']
+    pris_en_charge_le?: string | null
     taches: [string, boolean][]
     rapport: DossierConsole['rapport'] | null
     rapport_le: string | null
@@ -118,6 +120,8 @@ function traduire(r: Reponse): { moi: Prestataire; missions: DossierConsole[] } 
     prestataire: p.id,
     statut: versStatut[m.statut] ?? 'attente',
     enRoute: m.en_route,
+    mode: m.mode ?? 'sur_place',
+    priseEnCharge: m.pris_en_charge_le ? heureDe(m.pris_en_charge_le) : undefined,
     arrivee: m.arrivee_le ? heureDe(m.arrivee_le) : undefined,
     taches: m.taches.length ? m.taches : tachesDe(m.appareil),
     rapport: m.rapport ?? undefined,

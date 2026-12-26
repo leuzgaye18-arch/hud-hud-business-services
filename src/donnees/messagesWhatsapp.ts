@@ -22,6 +22,15 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
   const prix = d.tarif ? fcfa(d.tarif) : d.estimation
   const appareil = minuscule(d.appareil)
   const creneau = d.creneau && !/confirmer/i.test(d.creneau) ? d.creneau : ''
+  const atelier = contact.adresse.split(',')[0]
+  const rendezVous =
+    d.mode === 'livraison'
+      ? 'Un livreur passe récupérer votre appareil : nous vous appelons pour fixer l’heure. Récupération : 2 500 FCFA, retour chez vous offert.'
+      : d.mode === 'depot'
+        ? `Vous pouvez déposer votre appareil à notre atelier : ${atelier}, aux heures d’ouverture.`
+        : creneau
+          ? `Rendez-vous prévu : ${creneau}.`
+          : 'Nous vous confirmons le rendez-vous très vite.'
   return [
     {
       id: 'recue',
@@ -45,7 +54,7 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
       texte: [
         bonjour,
         `un technicien vérifié par Hud Hud prend en charge votre dossier *${d.code}* (${d.appareil}).`,
-        creneau ? `Rendez-vous prévu : ${creneau}.` : 'Nous vous confirmons le rendez-vous très vite.',
+        rendezVous,
         '',
         suivi,
         '',
@@ -54,11 +63,17 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
     },
     {
       id: 'route',
-      titre: 'Technicien en route',
+      titre: d.mode === 'livraison' ? 'Appareil récupéré' : d.mode === 'depot' ? 'Appareil reçu à l’atelier' : 'Technicien en route',
       texte: [
         bonjour,
-        `votre technicien Hud Hud est en route pour votre dossier *${d.code}*.`,
-        'Merci de rester joignable sur ce numéro.',
+        d.mode === 'livraison'
+          ? `notre livreur a bien récupéré votre ${appareil} (dossier *${d.code}*). Il part à l’atelier Hud Hud.`
+          : d.mode === 'depot'
+            ? `votre ${appareil} est bien déposé à notre atelier (dossier *${d.code}*). Merci !`
+            : `votre technicien Hud Hud est en route pour votre dossier *${d.code}*.`,
+        d.mode === 'livraison' || d.mode === 'depot'
+          ? 'Nous vous prévenons dès que la réparation commence.'
+          : 'Merci de rester joignable sur ce numéro.',
         '',
         suivi,
         '',
@@ -96,7 +111,11 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
       titre: 'Intervention terminée',
       texte: [
         bonjour,
-        `bonne nouvelle : l’intervention sur votre ${appareil} (dossier *${d.code}*) est terminée.`,
+        d.mode === 'livraison'
+          ? `bonne nouvelle : votre ${appareil} est réparé (dossier *${d.code}*). Nous vous le livrons sans frais : nous vous appelons pour l’heure.`
+          : d.mode === 'depot'
+            ? `bonne nouvelle : votre ${appareil} est réparé (dossier *${d.code}*). Il vous attend à notre atelier : ${atelier}.`
+            : `bonne nouvelle : l’intervention sur votre ${appareil} (dossier *${d.code}*) est terminée.`,
         'Le rapport du technicien et la garantie Hud Hud sont disponibles sur votre page de suivi :',
         lienSuivi(d.code),
         '',

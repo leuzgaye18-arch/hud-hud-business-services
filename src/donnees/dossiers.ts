@@ -14,6 +14,8 @@ export type Dossier = {
   journal: { date: string; etape: number; texte: string; photo?: string }[]
   rapport?: [string, string][]
   avis?: string
+  /** Comment l'appareil arrive chez Hud Hud. Absent : technicien sur place. */
+  mode?: 'livraison' | 'depot' | 'sur_place'
 }
 
 const recue = {

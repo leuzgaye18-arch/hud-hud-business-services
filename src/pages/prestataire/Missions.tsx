@@ -1,4 +1,4 @@
-import { Ban, FileCheck, Inbox, MapPin, Navigation, ShieldAlert, Wrench } from 'lucide-react'
+import { Ban, FileCheck, Inbox, MapPin, Navigation, PackageCheck, ShieldAlert, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import camera from '../../assets/devis/camera.jpg'
@@ -10,7 +10,7 @@ import { BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, EnTetePage, EtatVide, Filtres, Modale, Zone } from '../../components/ui'
-import { envoyerMessage, estActive, heure, majDossier, majPrestataire, statutsDossier, type DossierConsole } from '../../donnees/console'
+import { aLAtelier, envoyerMessage, estActive, heure, majDossier, majPrestataire, remiseDe, statutsDossier, type DossierConsole } from '../../donnees/console'
 import { agir } from '../../donnees/espacePrestataire'
 import type { ActionMission } from '../../serveur'
 import { Tableau } from '../commande/Commandes'
@@ -22,6 +22,9 @@ const phases = [
   [Wrench, '3. Intervention', 'Diagnostic & soins'],
   [FileCheck, '4. Rapport final', 'Clôture finale'],
 ] as const
+
+/** Appareil réparé à l'atelier : pas de déplacement, l'étape 2 attend son arrivée. */
+const phaseAtelier = [PackageCheck, '2. Réception', 'Appareil à l’atelier'] as const
 
 const photoDe = (d: DossierConsole) =>
   /cam/i.test(d.appareil) ? camera : /t[ée]l[ée]phone/i.test(d.appareil) ? telephone : /r[ée]seau|routeur/i.test(d.appareil) ? reseau : ordinateur
@@ -136,6 +139,11 @@ function DetailMission({ d }: { d: DossierConsole }) {
   const enRoute = () =>
     lancer('en_route', {}, () => majDossier(d.code, { enRoute: true }, 'Prestataire en route vers le client.', moi.nom))
 
+  const commencer = () =>
+    lancer('commencer', {}, () =>
+      majDossier(d.code, { statut: 'cours', arrivee: heure() }, 'Réparation commencée à l’atelier.', moi.nom),
+    )
+
   const arriver = () =>
     lancer('arrivee', {}, () => {
       majDossier(d.code, { statut: 'cours', arrivee: heure() }, 'Arrivée sur site confirmée.', moi.nom)
@@ -158,11 +166,12 @@ function DetailMission({ d }: { d: DossierConsole }) {
               <MapPin size={14} aria-hidden="true" />
               {d.adresse ? `${d.zone} (${d.adresse})` : d.zone} · Créneau : {d.creneau}
             </p>
+            <p className={styles.repere}>{remiseDe(d)}</p>
           </div>
           <img src={photoDe(d)} alt="" className={styles.vignette} />
         </div>
         <ol className={styles.phases}>
-          {phases.map(([Icone, nom, texte], i) => (
+          {phases.map((phase, i) => (aLAtelier(d) && i === 1 ? phaseAtelier : phase)).map(([Icone, nom, texte], i) => (
             <li key={nom} aria-current={i + 1 === etape ? 'step' : undefined} data-faite={i + 1 < etape || undefined}>
               <Icone size={16} aria-hidden="true" />
               <b>{nom}</b>
@@ -202,7 +211,27 @@ function DetailMission({ d }: { d: DossierConsole }) {
               </div>
             </>
           )}
-          {etape === 2 && (
+          {etape === 2 && aLAtelier(d) && (
+            <>
+              <p className={`${styles.fort} ${styles.avecIcone}`}>
+                <PackageCheck size={16} aria-hidden="true" /> Étape 2 ·{' '}
+                {d.priseEnCharge ? 'Appareil arrivé à l’atelier' : 'Attendre l’appareil'}
+              </p>
+              {d.priseEnCharge ? (
+                <Bouton variante="succes" chargement={envoi} onClick={() => void commencer()}>
+                  Commencer la réparation
+                </Bouton>
+              ) : (
+                <p>
+                  {d.mode === 'livraison'
+                    ? 'Un livreur apporte l’appareil à l’atelier.'
+                    : 'Le client dépose l’appareil à l’atelier.'}{' '}
+                  L’administration indique son arrivée : le bouton « Commencer la réparation » apparaît alors ici.
+                </p>
+              )}
+            </>
+          )}
+          {etape === 2 && !aLAtelier(d) && (
             <>
               <p className={`${styles.fort} ${styles.avecIcone}`}>
                 <Navigation size={16} aria-hidden="true" /> Étape 2 · {d.enRoute ? 'Confirmer votre arrivée' : 'Signaler votre départ'}

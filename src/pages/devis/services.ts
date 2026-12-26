@@ -23,6 +23,7 @@ import ordinateurPortable from '../../assets/devis/ordinateur-portable.jpg'
 import reseau from '../../assets/devis/reseau.jpg'
 import telephone from '../../assets/devis/telephone.jpg'
 import maintenance from '../../assets/photos/maintenance-tpe.webp'
+import { contact } from '../../mise-en-page/contact'
 import { appareils } from './appareils'
 
 /**
@@ -54,11 +55,14 @@ export type ServiceDevis = {
   formats?: Format[]
   questionPanne: string
   pannes: Panne[]
+  /** Appareil qu'on peut apporter à l'atelier : le client choisit livreur, dépôt ou technicien sur place. */
+  transportable?: boolean
 }
 
 export const services: ServiceDevis[] = [
   {
     id: 'ordinateur',
+    transportable: true,
     carte: 'Ordinateur',
     detail: 'MacBook, PC Windows ou Linux, portable ou de bureau',
     photo: ordinateurPortable,
@@ -95,6 +99,7 @@ export const services: ServiceDevis[] = [
   },
   {
     id: 'telephone-tablette',
+    transportable: true,
     carte: 'Téléphone / Tablette',
     detail: 'iPhone, Android ou tablette : écran, batterie, charge',
     photo: telephone,
@@ -209,6 +214,7 @@ export const services: ServiceDevis[] = [
   },
   {
     id: 'maintenance-tpe',
+    transportable: true,
     carte: 'Maintenance informatique & TPE',
     detail: 'Terminal de paiement, parc d’ordinateurs, imprimantes et caisse',
     photo: maintenance,
@@ -248,6 +254,7 @@ type Choix = {
   autrePanne: string
   photo?: File
   detail: string
+  mode?: ModeRemise
 }
 
 export const serviceDe = (id?: string) => services.find((s) => s.id === id)
@@ -297,7 +304,37 @@ export function detailComplet(d: Choix) {
   const lignes = [
     ...(modele ? [`Modèle : ${modele}`] : []),
     `Panne : ${pannes.length ? pannes.join(' ; ') : SANS_PANNE}`,
+    `Remise : ${modesRemise[modeDe(d)].court}`,
     ...(d.detail.trim() ? [d.detail.trim()] : []),
   ]
   return lignes.join('\n').slice(0, 1000)
+}
+
+/* ---------- Comment l'appareil arrive chez Hud Hud ---------- */
+
+/** livraison : un livreur le récupère ; depot : le client l'apporte à l'atelier ; sur_place : le technicien se déplace. */
+export type ModeRemise = 'livraison' | 'depot' | 'sur_place'
+
+/** Récupération par livreur, payée par le client. Le retour à domicile est offert. */
+export const FRAIS_RECUPERATION = '2 500 FCFA'
+export const ATELIER = contact.adresse.split(',')[0]
+
+export const modesRemise: Record<ModeRemise, { nom: string; detail: string; court: string }> = {
+  livraison: {
+    nom: 'Un livreur passe le récupérer',
+    detail: `${FRAIS_RECUPERATION} · retour chez vous offert`,
+    court: `Livreur (${FRAIS_RECUPERATION}, retour offert)`,
+  },
+  depot: { nom: 'Je le dépose à l’atelier', detail: `Gratuit · ${ATELIER}`, court: `Dépôt à l’atelier (${ATELIER})` },
+  sur_place: { nom: 'Un technicien vient sur place', detail: 'Entreprises et structures', court: 'Technicien sur place' },
+}
+
+/** Modes proposés pour ce service : les installations se font toujours sur place. */
+export const modesPour = (service?: string): ModeRemise[] =>
+  serviceDe(service)?.transportable ? ['livraison', 'depot', 'sur_place'] : ['sur_place']
+
+/** Mode retenu : le choix du client s'il est possible, sinon le premier proposé (livreur, ou sur place). */
+export function modeDe(d: Pick<Choix, 'service' | 'mode'>): ModeRemise {
+  const possibles = modesPour(d.service)
+  return d.mode && possibles.includes(d.mode) ? d.mode : possibles[0]
 }

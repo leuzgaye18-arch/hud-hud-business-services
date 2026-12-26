@@ -6,7 +6,7 @@ import { Modale } from '../../components/ui'
 import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
-import { etape2Complete } from './services'
+import { etape2Complete, type ModeRemise } from './services'
 
 /**
  * service, modele, format, pannes, autrePanne et photo : étapes 1 et 2 (voir services.ts).
@@ -20,6 +20,7 @@ export type Demande = {
   autrePanne: string
   photo?: File
   detail: string
+  mode?: ModeRemise
   zone?: string
   numero?: string
   code?: string

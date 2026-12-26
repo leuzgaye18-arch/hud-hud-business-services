@@ -1,6 +1,6 @@
 import { contact } from '../../mise-en-page/contact'
 import type { Demande } from './Devis'
-import { appareilDe, libelles, SANS_PANNE } from './services'
+import { appareilDe, libelles, modeDe, modesRemise, SANS_PANNE } from './services'
 
 /**
  * Lien WhatsApp avec la demande déjà écrite. Un lien ne peut pas transporter de fichier :
@@ -16,6 +16,7 @@ export function lienDemande(demande: Demande) {
     `Service : ${service}`,
     ...(modele ? [`Modèle : ${modele}`] : []),
     `Problème : ${pannes.length ? pannes.join(' ; ') : SANS_PANNE}`,
+    `Remise : ${modesRemise[modeDe(demande)].court}`,
     `Zone : ${demande.zone}`,
     `Téléphone : ${demande.numero}`,
     ...(demande.detail.trim() ? [`Détail : ${demande.detail.trim()}`] : []),
