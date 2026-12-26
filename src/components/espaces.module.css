@@ -967,7 +967,8 @@ a.gris {
   overflow: hidden;
 }
 
-.carteTable > h2 {
+.carteTable > h2,
+.carteTable > p {
   padding: 0 20px;
 }
 

@@ -14,6 +14,7 @@ import type {
   Prestataire,
   Reclamation,
   Service,
+  Versement,
   StatutCommande,
   StatutDossier,
   StatutPrestataire,
@@ -60,6 +61,7 @@ const vide: Etat = {
   commandes: [],
   reclamations: [],
   journal: [],
+  versements: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -163,6 +165,14 @@ type Reponse = {
     avis_prenom?: string | null
     avis_accord?: boolean | null
     avis_publie?: boolean | null
+    /** Migration 0023. */
+    rdv_souhait_jour?: string | null
+    rdv_souhait_moment?: 'matin' | 'apres_midi' | null
+    rdv_le?: string | null
+    part_prestataire?: number | null
+    garantie_debut?: string | null
+    garantie_mois?: number | null
+    retour_de?: string | null
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
@@ -195,7 +205,11 @@ type Reponse = {
     terminees: number
     volume: number
     note: number | null
+    part_pourcent?: number
+    gagne?: number
+    recu?: number
   }[]
+  versements?: { id: string; prestataire_id: string; montant: number; moyen: MoyenFrais; note: string; cree_le: string }[]
   journal: { cree_le: string; acteur: string; action: string; cible: string; details: string }[]
 }
 
@@ -246,6 +260,11 @@ function traduire(r: Reponse) {
     paiement:
       d.paiement_moyen && d.paiement_le ? { moyen: d.paiement_moyen, le: dateHeure(d.paiement_le), iso: d.paiement_le } : undefined,
     recu: d.recu_numero ?? undefined,
+    partPrestataire: d.part_prestataire ?? undefined,
+    souhait: d.rdv_souhait_jour ? { jour: d.rdv_souhait_jour, moment: d.rdv_souhait_moment ?? undefined } : undefined,
+    rdvLe: d.rdv_le ?? undefined,
+    garantie: d.garantie_debut ? { debut: d.garantie_debut, mois: d.garantie_mois ?? 0 } : undefined,
+    retourDe: d.retour_de ?? undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -302,8 +321,19 @@ function traduire(r: Reponse) {
       terminees: p.terminees,
       note: Number(p.note ?? 0),
       volume: fcfa(p.volume),
+      part: p.part_pourcent ?? 70,
+      gagne: p.gagne ?? 0,
+      recu: p.recu ?? 0,
     }
   })
+  const versements: Versement[] = (r.versements ?? []).map((v) => ({
+    id: v.id,
+    prestataire: v.prestataire_id,
+    montant: v.montant,
+    moyen: v.moyen,
+    note: v.note,
+    le: v.cree_le,
+  }))
 
   const commandes: CommandeConsole[] = r.commandes.map((c) => ({
     numero: c.numero,
@@ -322,7 +352,7 @@ function traduire(r: Reponse) {
     relance: c.relance_le ?? undefined,
   }))
 
-  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal }
+  return { nomAdmin: r.nom, dossiers, prestataires, commandes, journal, versements }
 }
 
 type ReponseSite = {
@@ -486,6 +516,8 @@ export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais |
   if (moyen === (d.paiement?.moyen ?? '')) return
   if (!serveurActif) {
     const recu = moyen ? (d.recu ?? demo.prochainRecu()) : d.recu
+    const p = demo.etatConsole().prestataires.find((x) => x.id === d.prestataire)
+    const part = !moyen || !p ? undefined : d.paiement && d.partPrestataire !== undefined ? d.partPrestataire : demo.partCalculee(d.tarif ?? 0, p.part)
     return demo.majDossier(
       d.code,
       {
@@ -495,13 +527,68 @@ export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais |
             : { moyen, le: dateHeure(new Date().toISOString()), iso: new Date().toISOString() }
           : undefined,
         recu,
+        partPrestataire: part,
       },
       moyen
-        ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.`
+        ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.${part !== undefined ? ` Part du technicien : ${fcfa(part)}.` : ''}`
         : 'Encaissement de l’intervention annulé.',
     )
   }
   await agir('admin_paiement', { p_code: d.code, p_moyen: moyen })
+}
+
+/** Fixe (date ISO) ou retire (vide) le rendez-vous ; le client le voit dans son suivi. */
+export async function fixerRendezVous(d: DossierConsole, iso: string) {
+  if ((iso || undefined) === d.rdvLe) return
+  if (!serveurActif) {
+    const texte = !iso
+      ? 'Rendez-vous annulé : nous vous recontactons pour en fixer un autre.'
+      : d.mode === 'livraison'
+        ? `Passage du livreur prévu le ${demo.dateFr(iso).toLowerCase()}.`
+        : `Rendez-vous confirmé : ${demo.dateFr(iso).toLowerCase()}.`
+    return demo.majDossier(d.code, { rdvLe: iso || undefined, creneau: iso ? demo.dateFr(iso) : 'À confirmer' }, texte)
+  }
+  await agir('admin_rendez_vous', { p_code: d.code, p_le: iso ? new Date(iso).toISOString() : null })
+}
+
+/** Durée de la garantie en mois (0 : sans garantie). */
+export async function changerGarantie(d: DossierConsole, mois: number) {
+  if (!d.garantie || d.garantie.mois === mois) return
+  if (!serveurActif) {
+    const fin = demo.finGarantie({ ...d.garantie, mois })
+    demo.majDossier(d.code, { garantie: { ...d.garantie, mois } })
+    return demo.journaliser('GARANTIE', d.code, fin ? `Garantie : ${mois} mois, jusqu’au ${demo.dateFr(fin, false).toLowerCase()}.` : 'Intervention sans garantie.')
+  }
+  await agir('admin_garantie', { p_code: d.code, p_mois: mois })
+}
+
+/** Pourcentage des réparations encaissées qui revient au technicien. */
+export async function changerPart(p: Prestataire, pourcent: number) {
+  if ((p.part ?? 70) === pourcent) return
+  if (!serveurActif) {
+    demo.majPrestataire(p.id, { part: pourcent })
+    return demo.journaliser('PART PRESTATAIRE', p.nom, `Part du technicien : ${pourcent} % des réparations encaissées (avant : ${p.part ?? 70} %).`)
+  }
+  await agir('admin_part_prestataire', { p_id: p.id, p_pourcent: pourcent })
+}
+
+/** Note un versement fait au technicien. */
+export async function ajouterVersement(p: Prestataire, montant: number, moyen: MoyenFrais, note: string) {
+  const texte = note.trim().slice(0, 200)
+  if (!serveurActif) {
+    const v: Versement = { id: `v${Date.now()}`, prestataire: p.id, montant, moyen, note: texte, le: new Date().toISOString() }
+    demo.ecrire({ versements: [v, ...demo.etatConsole().versements] })
+    return demo.journaliser('VERSEMENT', p.nom, `Versement au technicien : ${fcfa(montant)} (${moyensFrais[moyen]}).${texte ? ` ${texte}` : ''}`)
+  }
+  await agir('admin_versement', { p_id: p.id, p_montant: montant, p_moyen: moyen, p_note: texte })
+}
+
+export async function supprimerVersement(v: Versement, nom: string) {
+  if (!serveurActif) {
+    demo.ecrire({ versements: demo.etatConsole().versements.filter((x) => x.id !== v.id) })
+    return demo.journaliser('VERSEMENT', nom, `Versement de ${fcfa(v.montant)} supprimé (saisie erronée).`)
+  }
+  await agir('admin_supprimer_versement', { p_versement: v.id })
 }
 
 /** Publie ou retire un avis client de la page d'accueil (accord du client exigé pour publier). */

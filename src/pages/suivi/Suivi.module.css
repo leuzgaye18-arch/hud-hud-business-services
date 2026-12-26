@@ -389,6 +389,33 @@
   color: var(--texte-titre);
 }
 
+.rdv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 8px 12px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-orange-doux);
+  color: var(--texte-courant);
+  font: 400 14px/20px var(--police-corps);
+}
+
+.rdv b {
+  color: var(--texte-titre);
+}
+
+.rdv svg {
+  color: var(--texte-orange);
+}
+
+.discret {
+  color: var(--texte-discret);
+  font: var(--texte-legende);
+}
+
 .formAvis {
   display: grid;
   gap: 14px;

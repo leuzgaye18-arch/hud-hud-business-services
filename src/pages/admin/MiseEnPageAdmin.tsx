@@ -1,4 +1,4 @@
-import { Bell, CloudOff, FileCog, GitMerge, LayoutDashboard, Package, ShieldCheck, Star, UserCheck, Users, Wallet, Wrench } from 'lucide-react'
+import { Bell, CloudOff, FileCog, GitMerge, HandCoins, LayoutDashboard, Package, ShieldCheck, Star, UserCheck, Users, Wallet, Wrench } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import portrait from '../../assets/portraits/admin.webp'
@@ -21,6 +21,7 @@ const liens = [
   { vers: '/admin/materiels', icone: Package, nom: 'Boutique matériels' },
   { vers: '/admin/clients', icone: Users, nom: 'Clients & factures' },
   { vers: '/admin/encaissements', icone: Wallet, nom: 'Encaissements' },
+  { vers: '/admin/paiements', icone: HandCoins, nom: 'Paiements prestataires' },
   { vers: '/admin/avis', icone: Star, nom: 'Avis clients' },
   { vers: '/admin/journal', icone: FileCog, nom: 'Contenu & Journal' },
 ]

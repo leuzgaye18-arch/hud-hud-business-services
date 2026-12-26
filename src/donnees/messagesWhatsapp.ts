@@ -1,6 +1,7 @@
 import { contact } from '../mise-en-page/contact'
 import type { CommandeConsole, DossierConsole, StatutCommande, StatutDossier } from './console'
 import { totalCommande } from './console'
+import { dateFr } from './dates'
 import { fcfa } from './format'
 
 /**
@@ -21,7 +22,7 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
   const suivi = `Suivez votre dossier à tout moment : ${lienSuivi(d.code)}`
   const prix = d.tarif ? fcfa(d.tarif) : d.estimation
   const appareil = minuscule(d.appareil)
-  const creneau = d.creneau && !/confirmer/i.test(d.creneau) ? d.creneau : ''
+  const creneau = d.rdvLe ? minuscule(dateFr(d.rdvLe)) : d.creneau && !/confirmer/i.test(d.creneau) ? d.creneau : ''
   const atelier = contact.adresse.split(',')[0]
   const rendezVous =
     d.mode === 'livraison'
@@ -147,15 +148,19 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
         signature,
       ].join('\n'),
     },
-    ...(d.mode === 'sur_place' || !d.mode
+    ...(d.mode === 'sur_place' || !d.mode || (d.mode === 'livraison' && d.rdvLe)
       ? [
           {
             id: 'rappelRdv',
             titre: 'Rappel du rendez-vous',
             texte: [
               bonjour,
-              `petit rappel : votre rendez-vous Hud Hud pour votre ${appareil} (dossier *${d.code}*) est prévu${creneau ? ` : ${creneau}` : ' très bientôt'}.`,
-              'Le technicien vous appelle avant d’arriver. Pour changer l’heure, répondez simplement à ce message.',
+              d.mode === 'livraison'
+                ? `petit rappel : le livreur Hud Hud passe récupérer votre ${appareil} (dossier *${d.code}*)${creneau ? ` ${creneau}` : ' très bientôt'}.`
+                : `petit rappel : votre rendez-vous Hud Hud pour votre ${appareil} (dossier *${d.code}*) est prévu${creneau ? ` : ${creneau}` : ' très bientôt'}.`,
+              d.mode === 'livraison'
+                ? 'Il vous appelle avant d’arriver. Pour changer l’heure, répondez simplement à ce message.'
+                : 'Le technicien vous appelle avant d’arriver. Pour changer l’heure, répondez simplement à ce message.',
               '',
               signature,
             ].join('\n'),

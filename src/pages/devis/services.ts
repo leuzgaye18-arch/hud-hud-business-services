@@ -25,6 +25,7 @@ import telephone from '../../assets/devis/telephone.jpg'
 import maintenance from '../../assets/photos/maintenance-tpe.webp'
 import { contact } from '../../mise-en-page/contact'
 import { appareils } from './appareils'
+import { souhaitFr, type Moment } from '../../donnees/dates'
 
 /**
  * Demande de devis en 3 étapes :
@@ -332,6 +333,11 @@ export const modesRemise: Record<ModeRemise, { nom: string; detail: string; cour
 /** Modes proposés pour ce service : les installations se font toujours sur place. */
 export const modesPour = (service?: string): ModeRemise[] =>
   serviceDe(service)?.transportable ? ['livraison', 'depot', 'sur_place'] : ['sur_place']
+
+/** « demain le matin » : moment souhaité au devis, ou vide (rien choisi, ou dépôt à l'atelier). */
+export function souhaitDe(d: Pick<Choix, 'service' | 'mode'> & { jour?: string; moment?: Moment }) {
+  return d.jour && modeDe(d) !== 'depot' ? souhaitFr({ jour: d.jour, moment: d.moment }) : ''
+}
 
 /** Mode retenu : le choix du client s'il est possible, sinon le premier proposé (livreur, ou sur place). */
 export function modeDe(d: Pick<Choix, 'service' | 'mode'>): ModeRemise {

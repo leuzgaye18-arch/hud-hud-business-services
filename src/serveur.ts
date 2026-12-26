@@ -3,7 +3,7 @@ import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import type { Demande } from './pages/devis/Devis'
-import { appareilDe, detailComplet, modeDe, type ModeRemise } from './pages/devis/services'
+import { appareilDe, detailComplet, modeDe, souhaitDe, type ModeRemise } from './pages/devis/services'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const cle = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -58,8 +58,15 @@ export async function envoyerDemande(demande: Demande) {
     p_detail: detailComplet(demande),
     p_photo: nom,
   }
-  let { data, error } = await supabase.rpc('creer_demande', { ...champs, p_mode: modeDe(demande) })
-  // Base pas encore mise à jour (migration 0020) : le mode reste écrit dans le détail.
+  const mode = modeDe(demande)
+  const souhait = demande.jour && mode !== 'depot' ? { p_jour: demande.jour, p_moment: demande.moment ?? '' } : {}
+  let { data, error } = await supabase.rpc('creer_demande', { ...champs, p_mode: mode, ...souhait })
+  // Base sans la migration 0023 : le moment souhaité reste écrit dans le détail.
+  if (error?.code === 'PGRST202' && demande.jour) {
+    const detail = `${champs.p_detail}\nMoment souhaité : ${souhaitDe(demande)}`.slice(0, 1000)
+    ;({ data, error } = await supabase.rpc('creer_demande', { ...champs, p_detail: detail, p_mode: mode }))
+  }
+  // Base sans la migration 0020 : le mode reste écrit dans le détail.
   if (error?.code === 'PGRST202') ({ data, error } = await supabase.rpc('creer_demande', champs))
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
   return data as string
@@ -88,6 +95,11 @@ type DossierServeur = {
     montant: number
     frais_livraison: { montant: number; moyen: RecuDossier['moyen']; le: string } | null
   } | null
+  /** Migration 0023. */
+  rdv_le?: string | null
+  garantie?: { mois: number; jusqu_au: string; active: boolean } | null
+  retour_garantie?: boolean
+  retour_ouvert?: string | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -117,10 +129,10 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       badge: m.badge,
       lieu: `${d.zone} · ${d.creneau}`,
       objet: `${d.service} · ${d.appareil}`,
-      devis: estimation,
+      devis: d.retour_garantie ? 'Sans frais · garantie' : estimation,
       confirme: d.montant_confirme !== null ? fcfa(d.montant_confirme) : undefined,
       etape: m.etape,
-      resume: `${d.zone} · Estimation ${estimation}`,
+      resume: d.retour_garantie ? `${d.zone} · Retour sous garantie, sans frais` : `${d.zone} · Estimation ${estimation}`,
       journal: d.journal,
       mode: d.mode ?? 'sur_place',
       recu: d.recu
@@ -132,9 +144,27 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
             fraisLivraison: d.recu.frais_livraison ?? undefined,
           }
         : undefined,
+      rdv: d.rdv_le ?? undefined,
+      garantie: d.garantie ? { jusquAu: d.garantie.jusqu_au, mois: d.garantie.mois, active: d.garantie.active } : undefined,
+      retourGarantie: d.retour_garantie,
+      retourOuvert: d.retour_ouvert ?? undefined,
     },
     note: d.note,
   }
+}
+
+const refusGarantie: Record<string, string> = {
+  hors_garantie: 'La garantie de cette intervention est terminée. Faites une nouvelle demande de devis.',
+  retour_deja_ouvert: 'Un retour sous garantie est déjà ouvert pour ce dossier.',
+  detail_trop_court: 'Décrivez le problème en quelques mots.',
+}
+
+/** Problème pendant la garantie : crée un dossier lié, sans frais, et rend son code de suivi. */
+export async function signalerGarantie(code: string, detail: string) {
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('signaler_garantie', { p_code: code, p_detail: detail })
+  if (error) throw new ErreurEnvoi(refusGarantie[error.message] ?? 'Le signalement n’est pas parti. Vérifiez votre connexion et réessayez.')
+  return data as string
 }
 
 /** Enregistre la note d'un dossier terminé côté serveur. */

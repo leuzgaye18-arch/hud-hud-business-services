@@ -5,6 +5,7 @@ import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
 import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, EnTetePage, Page, type Ton } from '../../components/ui'
 import { dateLongue, fcfa, milliers } from '../../donnees/format'
+import { dateFr } from '../../donnees/dates'
 import { Chargement } from '../../components/Chargement'
 import { useCommandesClient } from '../../donnees/espaceClient'
 import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe } from '../../donnees/magasin'
@@ -144,7 +145,11 @@ export function RecuIntervention() {
       ]}
       sommes={f ? [['Intervention', fcfa(r.montant)], ['Livraison aller', fcfa(f.montant)]] : []}
       total={['Total payé', fcfa(total)]}
-      mention={`Merci de votre confiance. L’intervention est couverte par la garantie Hud Hud indiquée dans votre rapport. Une question sur ce reçu ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
+      mention={`Merci de votre confiance. ${
+        d.garantie?.mois
+          ? `Garantie jusqu’au ${dateFr(d.garantie.jusquAu, false).replace(/^\w/, (c) => c.toLowerCase())} (${d.garantie.mois} mois) : en cas de problème, signalez-le depuis votre suivi, sans frais.`
+          : 'L’intervention est couverte par la garantie Hud Hud indiquée dans votre rapport.'
+      } Une question sur ce reçu ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
     />
   )
 }

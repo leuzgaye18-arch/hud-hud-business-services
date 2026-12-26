@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { agirMission, compteOuvert, enregistrerDisponibilite, lireMissions, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
+import { dateFr } from './dates'
 import { fcfa } from './format'
 
 /**
@@ -19,7 +20,11 @@ type Reponse = {
     terminees: number
     volume: number
     note: number | null
+    /** Migration 0023 : pourcentage, total déjà versé ; volume = total de ses parts. */
+    part_pourcent?: number
+    recu?: number
   }
+  versements?: { montant: number; moyen: 'especes' | 'wave' | 'orange_money'; le: string }[]
   missions: {
     code: string
     creee_le: string
@@ -28,6 +33,9 @@ type Reponse = {
     zone: string
     detail: string
     creneau: string | null
+    rdv_le?: string | null
+    part_prestataire?: number | null
+    retour_garantie?: boolean
     estimation_min: number
     estimation_max: number
     montant_confirme: number | null
@@ -102,6 +110,10 @@ function traduire(r: Reponse): { moi: Prestataire; missions: DossierConsole[] } 
     terminees: p.terminees,
     note: Number(p.note ?? 0),
     volume: fcfa(p.volume),
+    part: p.part_pourcent ?? 70,
+    gagne: p.part_pourcent === undefined ? undefined : p.volume,
+    recu: p.recu ?? 0,
+    versementsRecus: r.versements ?? [],
   }
   const missions: DossierConsole[] = r.missions.map((m) => ({
     code: m.code,
@@ -112,7 +124,10 @@ function traduire(r: Reponse): { moi: Prestataire; missions: DossierConsole[] } 
     appareil: m.appareil,
     zone: m.zone,
     adresse: '',
-    creneau: m.creneau ?? 'À confirmer',
+    creneau: m.rdv_le ? dateFr(m.rdv_le) : (m.creneau ?? 'À confirmer'),
+    rdvLe: m.rdv_le ?? undefined,
+    partPrestataire: m.part_prestataire ?? undefined,
+    retourDe: m.retour_garantie ? 'intervention précédente' : undefined,
     description: m.detail || 'Le client n’a pas ajouté de précision.',
     estimation: `${fcfa(m.estimation_min)} – ${fcfa(m.estimation_max)}`,
     tarif: m.montant_confirme ?? undefined,

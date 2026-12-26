@@ -1,0 +1,18 @@
+# Hud Hud Business Services
+User-agent: *
+Allow: /
+Allow: /prestataire/devenir
+Allow: /prestataire/candidature
+Disallow: /admin
+Disallow: /prestataire
+Disallow: /client/espace
+Disallow: /client/commandes
+Disallow: /client/factures
+Disallow: /client/recu/
+Disallow: /client/connexion
+Disallow: /client/inscription
+Disallow: /client/verification
+Disallow: /client/google
+Disallow: /client/mot-de-passe-oublie
+
+Sitemap: https://hud-hud-business.vercel.app/sitemap.xml

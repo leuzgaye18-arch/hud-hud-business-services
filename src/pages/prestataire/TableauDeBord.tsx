@@ -4,7 +4,9 @@ import { Bouton } from '../../components/Bouton'
 import { BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, PastilleIcone } from '../../components/ui'
-import { estActive } from '../../donnees/console'
+import { estActive, moyensFrais } from '../../donnees/console'
+import { dateFr } from '../../donnees/dates'
+import { dateLongue, fcfa } from '../../donnees/format'
 import { EnTeteProfil, useMoi } from './moi'
 
 const etapes = [
@@ -24,7 +26,7 @@ export function TableauDeBord() {
     ['Missions acceptées', combien('acceptee')],
     ['En cours', combien('diagnostic', 'cours'), 'orange'],
     ['Terminées (total)', moi.terminees, 'succes'],
-    ['Rémunérations', moi.volume, 'montant'],
+    ['Mes gains', moi.gagne !== undefined ? fcfa(moi.gagne) : moi.volume, 'montant'],
   ] as const
 
   return (
@@ -56,6 +58,7 @@ export function TableauDeBord() {
           </p>
         ))}
       </div>
+      {moi.gagne !== undefined && <MesGains />}
       <Carte>
         <div className={styles.entre}>
           <h2 className={styles.fort}>Missions actives attribuées par le Super Administrateur</h2>
@@ -73,7 +76,9 @@ export function TableauDeBord() {
               </p>
               <p className={styles.moyen}>
                 {d.service} · {d.appareil} · {d.zone}
+                {d.retourDe && ' · retour sous garantie'}
               </p>
+              {d.rdvLe && <p className={styles.orange}>Rendez-vous : {dateFr(d.rdvLe)}</p>}
             </div>
             <Bouton to={`/prestataire/missions?dossier=${d.code}`} variante="marine" aria-label={`Ouvrir ${d.code}`}>
               Ouvrir
@@ -82,5 +87,58 @@ export function TableauDeBord() {
         ))}
       </Carte>
     </PageConsole>
+  )
+}
+
+/** Migration 0023 : sa part des réparations encaissées, ce que l'équipe lui a versé, et le reste. */
+function MesGains() {
+  const { moi, missions } = useMoi()
+  const gagne = moi.gagne ?? 0
+  const recu = moi.recu ?? 0
+  const payees = missions.filter((d) => d.partPrestataire !== undefined)
+  const versements = moi.versementsRecus ?? []
+  return (
+    <Carte>
+      <h2 className={styles.fort}>Mes gains · {moi.part ?? 70} % des réparations encaissées</h2>
+      <p className={gagne - recu > 0 ? styles.orange : styles.vert} role="status">
+        Gagné {fcfa(gagne)} · reçu {fcfa(recu)} ·{' '}
+        {gagne - recu > 0 ? `${fcfa(gagne - recu)} à recevoir de Hud Hud` : 'vous êtes à jour'}
+      </p>
+      {payees.length === 0 ? (
+        <p className={styles.discret}>Votre part apparaît ici dès que Hud Hud encaisse une réparation que vous avez faite.</p>
+      ) : (
+        <ul className={styles.relances}>
+          {payees.map((d) => (
+            <li key={d.code}>
+              <div>
+                <p className={styles.fort}>
+                  {d.code} · {d.appareil}
+                </p>
+                <p className={styles.discret}>
+                  Prix payé {fcfa(d.tarif ?? 0)}
+                  {d.paiement?.iso && ` · encaissé le ${dateLongue(d.paiement.iso)}`}
+                </p>
+              </div>
+              <b>{fcfa(d.partPrestataire ?? 0)}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {versements.length > 0 && (
+        <>
+          <h3 className={styles.etiquette}>Versements reçus</h3>
+          <ul className={styles.relances}>
+            {versements.map((v, i) => (
+              <li key={i}>
+                <p className={styles.discret}>
+                  {dateLongue(v.le)} · {moyensFrais[v.moyen]}
+                </p>
+                <b>{fcfa(v.montant)}</b>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Carte>
   )
 }

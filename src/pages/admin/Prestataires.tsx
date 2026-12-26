@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, KeyRound, Trash2, MessageSquare, Pause, Phone, RotateCcw, Search, Send, UserCheck, Users } from 'lucide-react'
+import { CircleCheck, CircleX, HandCoins, KeyRound, Trash2, MessageSquare, Pause, Phone, RotateCcw, Search, Send, UserCheck, Users } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -8,6 +8,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Case, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
 import {
   autoriserCompte,
+  changerPart,
   deciderPrestataire,
   lienWhatsappVers,
   supprimerPrestataire,
@@ -256,6 +257,7 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
       </div>
       {p.statut !== 'refuse' && p.telephone && <Contact p={p} telephone={p.telephone} />}
       {serveurActif && <AccesGoogle p={p} />}
+      {(p.statut === 'valide' || p.statut === 'suspendu') && <PartTechnicien key={p.id} p={p} />}
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
           <>
@@ -319,6 +321,50 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
         </Modale>
       )}
     </Carte>
+  )
+}
+
+/** Migration 0023 : pourcentage des réparations encaissées qui revient au technicien. */
+function PartTechnicien({ p }: { p: Prestataire }) {
+  const agir = useAction()
+  const actuel = p.part ?? 70
+  const [valeur, setValeur] = useState(String(actuel))
+  const [erreur, setErreur] = useState('')
+  function enregistrer() {
+    const n = Number(valeur)
+    if (!/^\d{1,3}$/.test(valeur.trim()) || n > 100) return setErreur('Un nombre entre 0 et 100.')
+    setErreur('')
+    void agir(() => changerPart(p, n), 'Part enregistrée', `${p.nom} reçoit ${n} % des prochaines réparations encaissées.`)
+  }
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <HandCoins size={16} aria-hidden="true" />
+        Part du technicien : {actuel} % des réparations encaissées
+      </p>
+      <div className={styles.champs}>
+        <Champ
+          label="Pourcentage (%)"
+          inputMode="numeric"
+          maxLength={3}
+          value={valeur}
+          erreur={erreur}
+          onChange={(e) => {
+            setValeur(e.target.value)
+            setErreur('')
+          }}
+        />
+      </div>
+      <p className={styles.discret}>S’applique aux prochains encaissements ; les parts déjà calculées ne changent pas.</p>
+      <div className={styles.rangee}>
+        <Bouton variante="marine" disabled={valeur.trim() === String(actuel)} onClick={enregistrer}>
+          Enregistrer la part
+        </Bouton>
+        <Bouton variante="contour" to={`/admin/paiements?prestataire=${p.id}`}>
+          Voir ses paiements
+        </Bouton>
+      </div>
+    </div>
   )
 }
 

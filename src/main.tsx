@@ -2,6 +2,7 @@ import './donnees/site'
 import './application'
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { Referencement } from './mise-en-page/Referencement'
 import { createBrowserRouter, Navigate, Outlet, RouterProvider, ScrollRestoration, useParams } from 'react-router-dom'
 import '@fontsource-variable/dm-sans'
 import '@fontsource-variable/jetbrains-mono'
@@ -80,6 +81,9 @@ const CommandesAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m
 const DetailCommandeAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailCommandeAdmin })))
 const DetailFactureAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailFactureAdmin })))
 const Encaissements = lazy(() => import('./pages/admin/Encaissements').then((m) => ({ default: m.Encaissements })))
+const PaiementsPrestataires = lazy(() =>
+  import('./pages/admin/PaiementsPrestataires').then((m) => ({ default: m.PaiementsPrestataires })),
+)
 const AvisClients = lazy(() => import('./pages/admin/AvisClients').then((m) => ({ default: m.AvisClients })))
 const Contenu = lazy(() => import('./pages/admin/Contenu').then((m) => ({ default: m.Contenu })))
 
@@ -96,6 +100,7 @@ const routeur = createBrowserRouter([
     element: (
       <Notifications>
         <ScrollRestoration />
+        <Referencement />
         <Outlet />
       </Notifications>
     ),
@@ -190,6 +195,7 @@ const routeur = createBrowserRouter([
           { path: 'commandes/:numero', element: charger(<DetailCommandeAdmin />) },
           { path: 'factures/:numero', element: charger(<DetailFactureAdmin />) },
           { path: 'encaissements', element: charger(<Encaissements />) },
+          { path: 'paiements', element: charger(<PaiementsPrestataires />) },
           { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },
           { path: 'facturation', element: <Navigate to="/admin/clients" replace /> },

@@ -1,11 +1,21 @@
-import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
+import { Ban, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
-import { enregistrerLivraison, enregistrerPaiement, majDossier, priseEnCharge, publierAvis, useAdmin } from '../../donnees/administration'
+import {
+  changerGarantie,
+  enregistrerLivraison,
+  enregistrerPaiement,
+  fixerRendezVous,
+  majDossier,
+  priseEnCharge,
+  publierAvis,
+  useAdmin,
+} from '../../donnees/administration'
+import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } from '../../donnees/dates'
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
@@ -94,6 +104,8 @@ export function Dossiers() {
                   <span>
                     {d.zone} · {p ? `Technicien : ${p.nom}` : d.ancienPrestataire ? `Technicien : ${d.ancienPrestataire} (supprimé)` : 'Non affecté'}
                     {fraisAEncaisser(d) && <span className={styles.orange}> · frais de livraison à encaisser</span>}
+                    {d.retourDe && <span className={styles.orange}> · retour garantie</span>}
+                    {estDemain(d.rdvLe) && !['terminee', 'annulee'].includes(d.statut) && <span className={styles.vert}> · rendez-vous demain</span>}
                   </span>
                 </button>
               )
@@ -157,6 +169,102 @@ function SuiviLivraison({ d }: { d: DossierConsole }) {
   )
 }
 
+/** Champ date et heure du navigateur (heure locale) à partir d'une date ISO. */
+const versChamp = (iso: string) => {
+  const d = new Date(iso)
+  return `${jourIso(0, d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Migration 0023 : rendez-vous fixé par l'équipe, prérempli avec le moment souhaité par le client. */
+function RendezVous({ d }: { d: DossierConsole }) {
+  const agir = useAction()
+  const propose = d.rdvLe
+    ? versChamp(d.rdvLe)
+    : d.souhait && d.souhait.jour >= jourIso()
+      ? `${d.souhait.jour}T${d.souhait.moment === 'apres_midi' ? '15:00' : '09:30'}`
+      : ''
+  const [valeur, setValeur] = useState(propose)
+  const livraison = d.mode === 'livraison'
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <CalendarClock size={16} aria-hidden="true" />
+        {livraison ? 'Passage du livreur' : 'Rendez-vous'}
+      </p>
+      <p className={d.rdvLe ? styles.vert : styles.orange} role="status">
+        {d.rdvLe ? `Fixé : ${dateFr(d.rdvLe)} · le client le voit dans son suivi` : 'Pas encore fixé'}
+        {d.souhait && ` · souhait du client : ${souhaitFr(d.souhait)}`}
+      </p>
+      <div className={styles.champs}>
+        <Champ label="Date et heure" type="datetime-local" min={`${jourIso()}T00:00`} value={valeur} onChange={(e) => setValeur(e.target.value)} />
+      </div>
+      <div className={styles.rangee}>
+        <Bouton
+          variante="marine"
+          disabled={!valeur || (d.rdvLe !== undefined && valeur === versChamp(d.rdvLe))}
+          onClick={() => void agir(() => fixerRendezVous(d, valeur), 'Rendez-vous enregistré', `Le client voit : ${dateFr(valeur)}.`)}
+        >
+          {d.rdvLe ? 'Changer le rendez-vous' : 'Fixer le rendez-vous'}
+        </Bouton>
+        {d.rdvLe && (
+          <Bouton variante="contour" onClick={() => void agir(() => fixerRendezVous(d, ''), 'Rendez-vous retiré', 'Le client est invité à attendre un nouvel appel.')}>
+            Retirer
+          </Bouton>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const dureesGarantie = [0, 1, 3, 6, 12, 24]
+
+/** Migration 0023 : garantie démarrée à la fin de l'intervention ; l'équipe peut changer sa durée. */
+function GarantieAdmin({ d }: { d: DossierConsole }) {
+  const agir = useAction()
+  const { dossiers } = useAdmin()
+  const g = d.garantie!
+  const [mois, setMois] = useState(g.mois)
+  const fin = finGarantie(g)
+  const retours = dossiers.filter((x) => x.retourDe === d.code)
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <ShieldCheck size={16} aria-hidden="true" />
+        Garantie
+      </p>
+      <p className={garantieActive(g) ? styles.vert : styles.discret} role="status">
+        {!fin
+          ? 'Intervention sans garantie.'
+          : `${garantieActive(g) ? 'Garantie jusqu’au' : 'Garantie terminée le'} ${dateFr(fin, false).toLowerCase()} (${g.mois} mois, depuis le ${dateFr(g.debut, false).toLowerCase()})`}
+      </p>
+      {retours.length > 0 && (
+        <p className={styles.orange}>
+          Retour{retours.length > 1 && 's'} sous garantie : {retours.map((r) => r.code).join(', ')}
+        </p>
+      )}
+      <div className={styles.champs}>
+        <Liste label="Durée de la garantie" value={mois} onChange={(e) => setMois(Number(e.target.value))}>
+          {[...new Set([...dureesGarantie, g.mois])].sort((a, b) => a - b).map((m) => (
+            <option key={m} value={m}>
+              {m ? `${m} mois` : 'Sans garantie'}
+            </option>
+          ))}
+        </Liste>
+      </div>
+      <div className={styles.rangee}>
+        <Bouton variante="marine" disabled={mois === g.mois} onClick={() => void agir(() => changerGarantie(d, mois), 'Garantie modifiée', 'Le client voit la nouvelle date dans son suivi.')}>
+          Enregistrer la garantie
+        </Bouton>
+        {retours.map((r) => (
+          <Bouton key={r.code} variante="contour" to={`/admin/dossiers?dossier=${r.code}`}>
+            Ouvrir {r.code}
+          </Bouton>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /** Migration 0022 : paiement de la réparation ; le premier encaissement crée le reçu du client. */
 function SuiviPaiement({ d }: { d: DossierConsole }) {
   const agir = useAction()
@@ -173,7 +281,9 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
         <>
           <p className={d.paiement ? styles.vert : styles.orange} role="status">
             {d.paiement
-              ? `Encaissé · ${fcfa(d.tarif)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}`
+              ? `Encaissé · ${fcfa(d.tarif)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}${
+                  d.partPrestataire !== undefined ? ` · Part du technicien : ${fcfa(d.partPrestataire)}` : ''
+                }`
               : `${fcfa(d.tarif)} à encaisser`}
           </p>
           <div className={styles.champs}>
@@ -244,6 +354,19 @@ function Fiche({ d }: { d: DossierConsole }) {
             </p>
           </div>
         </div>
+        {d.retourDe && (
+          <div className={`${styles.cadre} ${styles.cadreOrange}`}>
+            <p className={`${styles.fort} ${styles.avecIcone}`}>
+              <RotateCcw size={16} aria-hidden="true" /> Garantie · retour sans frais
+            </p>
+            <p className={styles.petit}>Le client signale un problème après l’intervention {d.retourDe}, encore sous garantie.</p>
+            <div className={styles.rangee}>
+              <Bouton variante="contour" to={`/admin/dossiers?dossier=${d.retourDe}`}>
+                Voir l’intervention d’origine
+              </Bouton>
+            </div>
+          </div>
+        )}
         <div className={styles.rangee}>
           {d.statut !== 'terminee' && d.statut !== 'annulee' && (
             <Bouton to={`/admin/affectations?dossier=${d.code}`}>
@@ -280,14 +403,18 @@ function Fiche({ d }: { d: DossierConsole }) {
             </Bouton>
           </div>
         )}
+        {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
-        {d.statut === 'terminee' && <SuiviPaiement d={d} />}
+        {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
+        {d.garantie && <GarantieAdmin d={d} />}
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>
             <p>{d.description}</p>
-            {d.photo && <PhotoDemande nom={d.photo} />}
-            <p className={styles.orange}>{d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}</p>
+            {d.photo && !d.retourDe && <PhotoDemande nom={d.photo} />}
+            <p className={styles.orange}>
+              {d.retourDe ? 'Sans frais : intervention sous garantie' : d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}
+            </p>
           </div>
           <div className={styles.gris}>
             <p>Prestataire & Disponibilité</p>
@@ -525,13 +652,18 @@ export function DetailMissionAdmin() {
           {[d.appareil, d.adresse].filter(Boolean).join(', ')} · {d.zone}
         </p>
         <BadgeDossier statut={d.statut} />
+        {d.retourDe && (
+          <Bouton variante="contour" to={`/admin/missions/${d.retourDe}`}>
+            <RotateCcw size={14} aria-hidden="true" /> Garantie · intervention d’origine {d.retourDe}
+          </Bouton>
+        )}
       </EnTetePage>
       <div className={styles.principal}>
         <div className={styles.colonne}>
           <Carte titre="Avancement de la mission">
             <Chronologie jalons={jalons} />
           </Carte>
-          {d.photo && (
+          {d.photo && !d.retourDe && (
             <Carte titre="Photo et description du client">
               <p>{d.description}</p>
               <PhotoDemande nom={d.photo} />
@@ -564,7 +696,11 @@ export function DetailMissionAdmin() {
                 { nom: 'Nom', valeur: d.client },
                 { nom: 'Téléphone', valeur: d.telephone },
                 { nom: 'Adresse', valeur: [d.adresse, d.zone].filter(Boolean).join(', ') },
-                { nom: 'Créneau', valeur: d.creneau },
+                { nom: 'Créneau', valeur: d.rdvLe ? dateFr(d.rdvLe) : d.creneau },
+                ...(d.souhait ? [{ nom: 'Souhait au devis', valeur: souhaitFr(d.souhait) }] : []),
+                ...(d.garantie
+                  ? [{ nom: 'Garantie', valeur: finGarantie(d.garantie) ? `Jusqu’au ${dateFr(finGarantie(d.garantie)!, false).toLowerCase()}` : 'Sans garantie' }]
+                  : []),
               ]}
             />
           </Carte>

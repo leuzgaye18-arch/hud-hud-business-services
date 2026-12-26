@@ -18,6 +18,14 @@ export type Dossier = {
   mode?: 'livraison' | 'depot' | 'sur_place'
   /** Migration 0022 : reçu, une fois la réparation encaissée par l'équipe. */
   recu?: RecuDossier
+  /** Migration 0023 : rendez-vous fixé par l'équipe (date ISO). */
+  rdv?: string
+  /** Garantie : dernier jour couvert (AAAA-MM-JJ), durée, encore valable aujourd'hui ou non. */
+  garantie?: { jusquAu: string; mois: number; active: boolean }
+  /** Ce dossier est lui-même un retour sous garantie. */
+  retourGarantie?: boolean
+  /** Code du retour sous garantie déjà ouvert sur ce dossier. */
+  retourOuvert?: string
 }
 
 export type MoyenRecu = 'especes' | 'wave' | 'orange_money'
@@ -109,5 +117,6 @@ export const dossiers: Dossier[] = [
     ],
     avis: '« Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel. »',
     recu: { numero: 'REC-2026-0001', le: '2026-11-27T16:50:00', moyen: 'wave', montant: 28000 },
+    garantie: { jusquAu: '2027-02-27', mois: 3, active: true },
   },
 ]

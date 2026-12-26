@@ -1,13 +1,15 @@
-import { FileText, Printer, Receipt, Search, Star } from 'lucide-react'
+import { CalendarClock, FileText, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
+import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
+import { lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
-import { consulterDossier, noterDossierServeur, serveurActif } from '../../serveur'
+import { consulterDossier, ErreurEnvoi, noterDossierServeur, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
 import styles from './Suivi.module.css'
 
@@ -138,9 +140,16 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
           <div className={styles.code}>
             <h2>{dossier.code}</h2>
             <Badge ton={tonDe[dossier.statut]}>{dossier.badge}</Badge>
+            {dossier.retourGarantie && <Badge ton="orange">Retour garantie · sans frais</Badge>}
             <p>{dossier.lieu}</p>
           </div>
           <p className={styles.objet}>{dossier.objet}</p>
+          {dossier.rdv && dossier.statut !== 'termine' && (
+            <p className={styles.rdv}>
+              <CalendarClock size={18} aria-hidden="true" />
+              {dossier.mode === 'livraison' ? 'Passage du livreur' : 'Rendez-vous'} : <b>{dateFr(dossier.rdv)}</b>
+            </p>
+          )}
           <dl>
             <div>
               <dt>Devis estimatif :</dt>
@@ -242,11 +251,90 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                 </div>
               </Carte>
             )}
+            {dossier.garantie && <GarantieClient dossier={dossier} estServeur={estServeur} />}
           </div>
           <Evaluation dossier={dossier} estServeur={estServeur} />
         </div>
       )}
     </>
+  )
+}
+
+/** Garantie de l'intervention, et signalement d'un problème tant qu'elle court (migration 0023). */
+function GarantieClient({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
+  const naviguer = useNavigate()
+  const g = dossier.garantie!
+  const [ouvert, setOuvert] = useState(false)
+  const [detail, setDetail] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
+
+  async function envoyer(e: FormEvent) {
+    e.preventDefault()
+    const texte = detail.trim()
+    if (texte.length < 5) return setErreur('Décrivez le problème en quelques mots.')
+    setErreur('')
+    if (!estServeur) {
+      // Démonstration : le message part par WhatsApp, déjà écrit.
+      window.open(lienWhatsapp(`Bonjour Hud Hud, problème sous garantie sur le dossier ${dossier.code} : ${texte}`), '_blank', 'noopener')
+      return setOuvert(false)
+    }
+    setEnvoi(true)
+    try {
+      const code = await signalerGarantie(dossier.code, texte)
+      naviguer(`/client/suivi/${code}`)
+    } catch (cause) {
+      setErreur(cause instanceof ErreurEnvoi ? cause.message : 'Le signalement n’est pas parti. Vérifiez votre connexion et réessayez.')
+      setEnvoi(false)
+    }
+  }
+
+  return (
+    <Carte titre="Garantie">
+      <div className={styles.recu}>
+        <p>
+          <ShieldCheck size={16} aria-hidden="true" />
+          {g.active ? (
+            <>
+              Garantie jusqu’au <b>{dateFr(g.jusquAu, false).replace(/^\w/, (c) => c.toLowerCase())}</b> ({g.mois} mois)
+            </>
+          ) : (
+            <>Garantie terminée le {dateFr(g.jusquAu, false).replace(/^\w/, (c) => c.toLowerCase())}.</>
+          )}
+        </p>
+        {g.active && dossier.retourOuvert && (
+          <Bouton variante="contour" taille="large" to={`/client/suivi/${dossier.retourOuvert}`}>
+            Suivre mon retour sous garantie ({dossier.retourOuvert})
+          </Bouton>
+        )}
+        {g.active && !dossier.retourOuvert && !ouvert && (
+          <Bouton variante="contour" taille="large" onClick={() => setOuvert(true)}>
+            Signaler un problème sous garantie
+          </Bouton>
+        )}
+        {g.active && !dossier.retourOuvert && ouvert && (
+          <form className={styles.formAvis} onSubmit={envoyer} noValidate>
+            <Zone
+              label="Quel problème constatez-vous ?"
+              rows={3}
+              maxLength={800}
+              placeholder="Le même souci est revenu, un nouveau symptôme…"
+              value={detail}
+              onChange={(e) => setDetail(e.target.value)}
+            />
+            <p className={styles.discret}>Sans frais : un nouveau dossier lié à cette intervention est créé et l’équipe est prévenue.</p>
+            {erreur && (
+              <p role="alert" className={styles.erreur}>
+                {erreur}
+              </p>
+            )}
+            <Bouton type="submit" taille="large" disabled={envoi}>
+              {envoi ? 'Envoi…' : estServeur ? 'Envoyer le signalement' : 'Envoyer sur WhatsApp'}
+            </Bouton>
+          </form>
+        )}
+      </div>
+    </Carte>
   )
 }
 

@@ -15,8 +15,17 @@ export function useMoi() {
   const etat = useConsole()
   const reel = useEspacePrestataire()
   if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, reel }
-  const moi = etat.prestataires.find((p) => p.id === MOI)!
-  return { ...etat, moi, missions: etat.dossiers.filter((d) => d.prestataire === MOI), reel: null }
+  const trouve = etat.prestataires.find((p) => p.id === MOI)!
+  const missions = etat.dossiers.filter((d) => d.prestataire === MOI)
+  // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
+  const versementsRecus = (etat.versements ?? []).filter((v) => v.prestataire === MOI)
+  const moi = {
+    ...trouve,
+    gagne: missions.reduce((s, d) => s + (d.partPrestataire ?? 0), 0),
+    recu: versementsRecus.reduce((s, v) => s + v.montant, 0),
+    versementsRecus,
+  }
+  return { ...etat, moi, missions, reel: null }
 }
 
 /** « Zone (adresse) » quand l'adresse est connue ; les vraies missions ne donnent que la zone. */

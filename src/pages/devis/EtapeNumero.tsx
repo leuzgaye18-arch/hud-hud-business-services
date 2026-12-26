@@ -6,6 +6,7 @@ import fleche from '../../assets/icones/fleche-marine-16.svg'
 import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
 import { envoyerDemande, ErreurEnvoi, serveurActif } from '../../serveur'
+import { jourIso, type Moment } from '../../donnees/dates'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
 import cartes from './EtapePanne.module.css'
@@ -14,6 +15,10 @@ import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
 
 const AUTRE_ZONE = 'Autre quartier'
+const moments: [Moment, string][] = [
+  ['matin', 'Matin'],
+  ['apres_midi', 'Après-midi'],
+]
 const icones = { livraison: Truck, depot: Store, sur_place: Building } satisfies Record<ModeRemise, unknown>
 
 /** Figma : « Client Devis Numéro … » (1325:169404) et son erreur (1325:194591). */
@@ -27,6 +32,10 @@ export function EtapeNumero() {
   const [envoiEnCours, setEnvoiEnCours] = useState(false)
   const [echec, setEchec] = useState('')
   const [detailOuvert, setDetailOuvert] = useState(demande.detail !== '')
+  const aujourdhui = jourIso()
+  const demain = jourIso(1)
+  const [autreJour, setAutreJour] = useState(Boolean(demande.jour && demande.jour !== aujourdhui && demande.jour !== demain))
+  const choisirJour = (jour?: string) => modifier({ jour, ...(!jour && { moment: undefined }) })
 
   async function envoyer(e: FormEvent) {
     e.preventDefault()
@@ -39,7 +48,16 @@ export function EtapeNumero() {
       document.getElementById(demande.zone ? 'numero' : 'zone')?.focus()
       return
     }
-    const complete = { ...demande, mode: modeDe(demande), numero: resultat.numero, code: undefined }
+    const mode = modeDe(demande)
+    // Le dépôt se fait aux heures d'ouverture : pas de moment souhaité.
+    const sansMoment = mode === 'depot' || !demande.jour || demande.jour < aujourdhui
+    const complete = {
+      ...demande,
+      mode,
+      numero: resultat.numero,
+      code: undefined,
+      ...(sansMoment && { jour: undefined, moment: undefined }),
+    }
     modifier(complete)
     if (!serveurActif) {
       window.open(lienDemande(complete), '_blank', 'noopener')
@@ -97,6 +115,75 @@ export function EtapeNumero() {
               )
             })}
           </div>
+        </fieldset>
+      )}
+
+      {modeDe(demande) !== 'depot' && (
+        <fieldset className={cartes.groupe}>
+          <legend>
+            <h2>{modeDe(demande) === 'livraison' ? 'Quand le livreur peut-il passer\u00a0?' : 'Quand souhaitez-vous l’intervention\u00a0?'}</h2>
+            <span className={cartes.aide}>Facultatif · nous confirmons l’heure exacte avec vous</span>
+          </legend>
+          <div className={styles.quand} role="group" aria-label="Jour souhaité">
+            {(
+              [
+                ['Aujourd’hui', aujourdhui],
+                ['Demain', demain],
+              ] as const
+            ).map(([nom, jour]) => (
+              <button
+                key={nom}
+                type="button"
+                className={cartes.format}
+                aria-pressed={!autreJour && demande.jour === jour}
+                onClick={() => {
+                  setAutreJour(false)
+                  choisirJour(!autreJour && demande.jour === jour ? undefined : jour)
+                }}
+              >
+                {nom}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={cartes.format}
+              aria-pressed={autreJour}
+              onClick={() => {
+                setAutreJour(!autreJour)
+                choisirJour(undefined)
+              }}
+            >
+              Autre jour
+            </button>
+          </div>
+          {autreJour && (
+            <div className={styles.saisie}>
+              <label htmlFor="jour">Jour souhaité</label>
+              <input
+                id="jour"
+                type="date"
+                min={aujourdhui}
+                max={jourIso(60)}
+                value={demande.jour ?? ''}
+                onChange={(e) => choisirJour(e.target.value || undefined)}
+              />
+            </div>
+          )}
+          {demande.jour && (
+            <div className={styles.quand} role="group" aria-label="Moment de la journée">
+              {moments.map(([m, nom]) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={cartes.format}
+                  aria-pressed={demande.moment === m}
+                  onClick={() => modifier({ moment: demande.moment === m ? undefined : m })}
+                >
+                  {nom}
+                </button>
+              ))}
+            </div>
+          )}
         </fieldset>
       )}
 

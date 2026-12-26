@@ -154,6 +154,16 @@ sans le mode (elle est alors traitée comme « sur place »).
 
 Tant que 0022 n'est pas exécutée : la page de suivi ne montre pas de reçu, l'envoi d'un avis échoue avec un message d'erreur, et les boutons « Enregistrer le paiement » et « Publier sur le site » affichent « Action non enregistrée ».
 
+## 0023 : rendez-vous, part des prestataires, garanties
+
+À exécuter une fois dans l'éditeur SQL.
+
+- **Rendez-vous** : au devis, le client peut indiquer un moment souhaité (aujourd'hui, demain ou un autre jour, puis matin ou après-midi). La question n'est pas posée pour un dépôt à l'atelier. Dans la fiche du dossier, l'équipe fixe la date et l'heure (champ prérempli avec le souhait). Le client voit « Rendez-vous : … » dans son suivi, et le prestataire voit la date dans sa mission. La veille, l'encadré « À relancer aujourd'hui » propose le rappel WhatsApp.
+- **Part des prestataires** : chaque fiche prestataire a un pourcentage, 70 % par défaut. La part est calculée et figée quand la réparation est encaissée ; changer le pourcentage ne s'applique qu'aux encaissements suivants. La page « Paiements prestataires » montre ce qui est dû à chacun, et l'équipe y note ses versements (espèces, Wave ou Orange Money). Tout est noté au journal. Le prestataire voit ses gains dans son tableau de bord.
+- **Garanties** : la garantie démarre quand le dossier passe « Terminée ». Sa durée vient du catalogue (« 3 mois », « 12 mois… », 3 mois à défaut), et l'équipe peut la changer dans la fiche. Le client voit « Garantie jusqu'au … » sur son suivi et sur son reçu. Pendant la garantie, le bouton « Signaler un problème sous garantie » crée un nouveau dossier lié, sans frais et sans photo : l'alerte habituelle de l'équipe part, et un seul retour peut être ouvert à la fois. Dans l'administration, ce dossier porte la mention « retour garantie » et un lien vers l'intervention d'origine.
+
+Tant que 0023 n'est pas exécutée : le devis part quand même (le moment souhaité est alors écrit dans le détail), mais les boutons « Fixer le rendez-vous », « Enregistrer la part », « Enregistrer le versement » et « Enregistrer la garantie » affichent « Action non enregistrée ». Aucune garantie n'apparaît non plus côté client.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

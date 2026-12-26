@@ -1,4 +1,9 @@
 /* Commun aux champs 2 (photo) et 3 (numéro). */
+.quand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .champ {
   composes: etat-carte from global;
   display: flex;

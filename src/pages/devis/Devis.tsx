@@ -7,6 +7,7 @@ import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
 import { etape2Complete, type ModeRemise } from './services'
+import type { Moment } from '../../donnees/dates'
 
 /**
  * service, modele, format, pannes, autrePanne et photo : étapes 1 et 2 (voir services.ts).
@@ -21,6 +22,9 @@ export type Demande = {
   photo?: File
   detail: string
   mode?: ModeRemise
+  /** Moment souhaité, facultatif (migration 0023) : jour AAAA-MM-JJ et demi-journée. Jamais pour un dépôt. */
+  jour?: string
+  moment?: Moment
   zone?: string
   numero?: string
   code?: string

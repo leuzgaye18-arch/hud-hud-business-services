@@ -15,7 +15,17 @@ type Type = 'reparation' | 'livraison' | 'boutique'
 const types: Record<Type, string> = { reparation: 'Réparations', livraison: 'Frais de livraison', boutique: 'Boutique' }
 const typeSeul: Record<Type, string> = { reparation: 'Réparation', livraison: 'Livraison aller', boutique: 'Boutique' }
 
-export type Encaissement = { iso: string; type: Type; reference: string; client: string; moyen: MoyenFrais; montant: number; lien: string }
+export type Encaissement = {
+  iso: string
+  type: Type
+  reference: string
+  client: string
+  moyen: MoyenFrais
+  montant: number
+  lien: string
+  /** Réparation : part du technicien (migration 0023). */
+  part?: number
+}
 
 /** Les commandes de la boutique : Wave et Orange Money (simulés), ou réglées à la remise. */
 const moyenCommande = (c: CommandeConsole): MoyenFrais => (c.paiement === 'Wave' ? 'wave' : c.paiement === 'Orange Money' ? 'orange_money' : 'especes')
@@ -26,7 +36,16 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
   for (const d of dossiers) {
     const lien = `/admin/dossiers?dossier=${d.code}`
     if (d.paiement?.iso && d.tarif)
-      liste.push({ iso: d.paiement.iso, type: 'reparation', reference: d.recu ?? d.code, client: d.client, moyen: d.paiement.moyen, montant: d.tarif, lien })
+      liste.push({
+        iso: d.paiement.iso,
+        type: 'reparation',
+        reference: d.recu ?? d.code,
+        client: d.client,
+        moyen: d.paiement.moyen,
+        montant: d.tarif,
+        lien,
+        part: d.partPrestataire,
+      })
     if (d.fraisLivraison?.iso)
       liste.push({ iso: d.fraisLivraison.iso, type: 'livraison', reference: d.code, client: d.client, moyen: d.fraisLivraison.moyen, montant: 2500, lien })
   }
@@ -47,6 +66,7 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
 const moisDe = (iso: string) => iso.slice(0, 7)
 const nomMois = (m: string) => new Date(`${m}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 const somme = (l: Encaissement[]) => l.reduce((s, e) => s + e.montant, 0)
+const parts = (l: Encaissement[]) => l.reduce((s, e) => s + (e.part ?? 0), 0)
 
 /** Fichier CSV lisible directement par Excel (séparateur « ; », accents conservés). */
 function exporter(liste: Encaissement[], mois: string) {
@@ -55,6 +75,8 @@ function exporter(liste: Encaissement[], mois: string) {
     ['Date', 'Type', 'Référence', 'Client', 'Moyen de paiement', 'Montant (FCFA)'],
     ...liste.map((e) => [dateLongue(e.iso), typeSeul[e.type], e.reference, e.client, moyensFrais[e.moyen], e.montant]),
     ['', '', '', '', 'Total', somme(liste)],
+    ['', '', '', '', 'Part des prestataires', parts(liste)],
+    ['', '', '', '', 'Reste pour Hud Hud', somme(liste) - parts(liste)],
   ]
   const csv = '\ufeff' + lignes.map((l) => l.map(cellule).join(';')).join('\r\n')
   const lien = document.createElement('a')
@@ -115,6 +137,22 @@ export function Encaissements() {
             <b>{fcfa(somme(liste.filter((e) => e.type === t)))}</b>
           </p>
         ))}
+      </div>
+      <div className={styles.stats} data-n="3">
+        <p className={styles.stat}>
+          Part des prestataires
+          <b>{fcfa(parts(liste))}</b>
+        </p>
+        <p className={styles.stat} data-ton="succes">
+          Reste pour Hud Hud
+          <b>{fcfa(somme(liste) - parts(liste))}</b>
+        </p>
+        <p className={styles.stat}>
+          Versements aux prestataires
+          <b>
+            <Link to="/admin/paiements">Voir les paiements</Link>
+          </b>
+        </p>
       </div>
       <Carte className={styles.carteTable}>
         <h2 className={styles.fort}>Détail ({liste.length})</h2>

@@ -6,6 +6,7 @@ import moussa from '../assets/portraits/moussa.webp'
 import type { Ton } from '../components/ui'
 import { contact } from '../mise-en-page/contact'
 import { zones } from '../mise-en-page/zones'
+import { dateFr, jourIso } from './dates'
 import { ecrireHoraires, horairesOrigine } from './horaires'
 
 /**
@@ -90,6 +91,15 @@ export type DossierConsole = {
   /** Migration 0022 : paiement de la réparation, noté par l'équipe, et numéro du reçu client. */
   paiement?: { moyen: MoyenFrais; le: string; iso?: string }
   recu?: string
+  /** Migration 0023 : part du technicien, fixée à l'encaissement. */
+  partPrestataire?: number
+  /** Moment souhaité par le client au devis (jour AAAA-MM-JJ), et rendez-vous fixé par l'équipe (date ISO). */
+  souhait?: { jour: string; moment?: 'matin' | 'apres_midi' }
+  rdvLe?: string
+  /** Garantie : démarre quand le dossier est terminé (jour AAAA-MM-JJ), durée en mois (0 : sans garantie). */
+  garantie?: { debut: string; mois: number }
+  /** Retour sous garantie : code du dossier d'origine. */
+  retourDe?: string
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -126,7 +136,17 @@ export type Prestataire = {
   terminees: number
   note: number
   volume: string
+  /** Migration 0023 : pourcentage des réparations encaissées qui revient au technicien (70 par défaut). */
+  part?: number
+  /** Total de ses parts sur les réparations encaissées, et total déjà versé (FCFA). */
+  gagne?: number
+  recu?: number
+  /** Espace du technicien : les versements qu'il a reçus. */
+  versementsRecus?: { montant: number; moyen: MoyenFrais; le: string }[]
 }
+
+/** Versement fait à un technicien (migration 0023). */
+export type Versement = { id: string; prestataire: string; montant: number; moyen: MoyenFrais; note: string; le: string }
 
 export type Message = { prestataire: string; de: 'coordination' | 'prestataire'; code?: string; texte: string }
 
@@ -168,6 +188,8 @@ export const tachesDe = (appareil: string): [string, boolean][] => [
   ['Explication au client', false],
 ]
 
+const rdvDemain = `${jourIso(1)}T09:30:00`
+
 const dossiersMaquette: DossierConsole[] = [
   {
     code: 'HH-2026-0041',
@@ -179,6 +201,7 @@ const dossiersMaquette: DossierConsole[] = [
     adresse: 'Immeuble Fayçal, 3e étage',
     creneau: 'Créneau à confirmer',
     mode: 'livraison',
+    souhait: { jour: jourIso(1), moment: 'matin' },
     description:
       'L’ordinateur portable ne s’allume plus après une coupure de courant. Voyant de charge clignote.',
     estimation: '22 000 FCFA – 30 000 FCFA',
@@ -222,7 +245,8 @@ const dossiersMaquette: DossierConsole[] = [
     appareil: 'Ordinateur portable',
     zone: 'Mermoz - Sacré-Cœur',
     adresse: 'Sacré-Cœur 3, Villa 42',
-    creneau: 'Matin · 09h – 12h',
+    creneau: dateFr(rdvDemain),
+    rdvLe: rdvDemain,
     description: 'Ordinateur extrêmement lent, ventilation bruyante et redémarrages aléatoires.',
     estimation: '17 000 FCFA – 23 000 FCFA',
     tarif: 20000,
@@ -259,6 +283,8 @@ const dossiersMaquette: DossierConsole[] = [
     restitue: true,
     paiement: { moyen: 'wave', le: '27 novembre 2026 · 16:50', iso: '2026-11-27T16:50:00' },
     recu: 'REC-2026-0001',
+    partPrestataire: 19600,
+    garantie: { debut: '2026-11-27', mois: 3 },
     avis: {
       note: 5,
       commentaire: 'Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel.',
@@ -276,6 +302,35 @@ const dossiersMaquette: DossierConsole[] = [
     ],
   },
 ]
+
+dossiersMaquette.push({
+  code: 'HH-2026-0031',
+  client: 'Khady Diallo',
+  telephone: '+221 78 220 41 07',
+  service: 'Réparation informatique',
+  appareil: 'Ordinateur portable',
+  zone: 'Mermoz - Sacré-Cœur',
+  adresse: 'Mermoz Pyrotechnie, Villa 12',
+  creneau: 'Matin · 09h – 12h',
+  description: 'Clavier qui ne répond plus et batterie qui ne tient plus la charge.',
+  estimation: '17 000 FCFA – 23 000 FCFA',
+  tarif: 22000,
+  prestataire: 'moussa',
+  statut: 'terminee',
+  restitue: true,
+  paiement: { moyen: 'especes', le: '20 novembre 2026 · 12:10', iso: '2026-11-20T12:10:00' },
+  recu: 'REC-2026-0000',
+  partPrestataire: 15400,
+  garantie: { debut: '2026-11-20', mois: 3 },
+  rapportEnvoye: true,
+  arrivee: '09 h 20',
+  depart: '11 h 40',
+  taches: tachesDe('Ordinateur portable').map(([t]) => [t, true]),
+  historique: [
+    { date: '19/11/2026 18:05:00', acteur: 'Khady Diallo (Client)', texte: 'Demande reçue depuis le site.' },
+    { date: '20/11/2026 11:40:00', acteur: 'Moussa Diop', texte: 'Intervention terminée : clavier et batterie remplacés.' },
+  ],
+})
 
 const prestatairesMaquette: Prestataire[] = [
   {
@@ -298,6 +353,7 @@ const prestatairesMaquette: Prestataire[] = [
     terminees: 64,
     note: 4.9,
     volume: '1 420 000 FCFA',
+    part: 70,
   },
   {
     id: 'aminata',
@@ -316,6 +372,7 @@ const prestatairesMaquette: Prestataire[] = [
     terminees: 49,
     note: 4.8,
     volume: '1 680 000 FCFA',
+    part: 65,
   },
   {
     id: 'cheikh',
@@ -334,6 +391,7 @@ const prestatairesMaquette: Prestataire[] = [
     terminees: 52,
     note: 4.7,
     volume: '920 000 FCFA',
+    part: 70,
   },
   {
     id: 'ibrahima',
@@ -493,6 +551,9 @@ const initial = {
     },
   ] as Reclamation[],
   journal: journalMaquette,
+  versements: [
+    { id: 'v1', prestataire: 'cheikh', montant: 10000, moyen: 'wave', note: 'Acompte sur HH-2026-0036', le: '2026-11-28T10:00:00' },
+  ] as Versement[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
@@ -573,6 +634,11 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
       d.code === code
         ? {
             ...d,
+            // Comme le serveur (0023) : la garantie démarre quand le dossier passe « Terminée ».
+            ...(changement.statut === 'terminee' &&
+              d.statut !== 'terminee' &&
+              !d.garantie &&
+              !d.retourDe && { garantie: { debut: jourIso(0), mois: moisGarantie(d.service, etat.services) } }),
             ...changement,
             historique: texte ? [...d.historique, { date: horodatage(), acteur, texte }] : d.historique,
           }
@@ -581,6 +647,25 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
   })
   if (texte) journaliser('MISE À JOUR INTERVENTION', code, texte, acteur)
 }
+
+/* ---------- Rendez-vous, parts, garanties (migration 0023) ---------- */
+
+export { dateFr, souhaitFr, momentsSouhait, finGarantie, garantieActive, estDemain } from './dates'
+export const aujourdhuiIso = () => jourIso(0)
+
+/** Durée lue dans le texte du catalogue (« 3 mois », « 12 mois matériel & pose », « 1 an »), 3 mois à défaut. */
+export function moisGarantie(service: string, services: Pick<Service, 'nom' | 'garantie'>[]) {
+  const s =
+    services.find((x) => x.nom === service) ??
+    services.find((x) => (service.includes('Réseau') && /réseau/i.test(x.nom)) || (service.includes('Vidéo') && /caméra/i.test(x.nom)))
+  const m = s?.garantie.match(/(\d+)\s*mois/i)
+  if (m) return Math.min(Number(m[1]), 60)
+  const a = s?.garantie.match(/(\d+)\s*an/i)
+  return a ? Math.min(Number(a[1]) * 12, 60) : 3
+}
+
+/** Démonstration : part calculée comme le serveur au moment de l'encaissement. */
+export const partCalculee = (tarif: number, pourcent = 70) => Math.round((tarif * pourcent) / 100)
 
 /** Démonstration : numéro du prochain reçu d'intervention. */
 export function prochainRecu() {

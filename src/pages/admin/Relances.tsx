@@ -5,6 +5,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
 import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
 import type { DossierConsole } from '../../donnees/console'
+import { dateFr, estDemain, souhaitFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { modeleDossier } from '../../donnees/messagesWhatsapp'
 import { serveurActif } from '../../serveur'
@@ -26,8 +27,14 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
   for (const d of dossiers) {
     if (d.statut === 'annulee') continue
     const surPlace = !d.mode || d.mode === 'sur_place'
-    if (surPlace && d.statut === 'acceptee' && !d.enRoute)
+    const ouvert = d.statut !== 'terminee'
+    // Migration 0023 : rappel la veille du rendez-vous fixé, ou rendez-vous à fixer si le client a donné un souhait.
+    if (ouvert && d.mode !== 'depot' && estDemain(d.rdvLe))
+      liste.push({ d, raison: `Rendez-vous demain · ${dateFr(d.rdvLe!)}`, modele: 'rappelRdv' })
+    else if (surPlace && d.statut === 'acceptee' && !d.enRoute && !d.rdvLe)
       liste.push({ d, raison: `Rendez-vous à rappeler · ${d.creneau}`, modele: 'rappelRdv' })
+    if (d.souhait && !d.rdvLe && d.mode !== 'depot' && ['nouvelle', 'attente', 'sollicite', 'acceptee'].includes(d.statut))
+      liste.push({ d, raison: `Rendez-vous à fixer · souhait du client : ${souhaitFr(d.souhait)}` })
     if (d.statut === 'diagnostic' && d.tarif && maintenant - derniereActivite(d) > DEUX_JOURS)
       liste.push({ d, raison: `Prix communiqué (${fcfa(d.tarif)}) sans suite depuis plus de 2 jours`, modele: 'relancePrix' })
     if (d.statut === 'terminee' && (d.mode === 'depot' || d.mode === 'livraison') && !d.restitue)
