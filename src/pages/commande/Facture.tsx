@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import logoBlanc from '../../assets/logo/horizontal-blanc.svg'
 import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
@@ -9,6 +10,8 @@ import { useCommandesClient } from '../../donnees/espaceClient'
 import { fraisDe, libelles, lieuDe, nomMoyen, sousTotal, totalDe } from '../../donnees/magasin'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
+import { dossiers, moyensRecu, type Dossier } from '../../donnees/dossiers'
+import { consulterDossier, serveurActif } from '../../serveur'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
 import { NoteDemo } from './NoteDemo'
@@ -91,7 +94,65 @@ export function FactureDossier() {
   )
 }
 
+/** Reçu d'une intervention encaissée (migration 0022), ouvert depuis la page de suivi avec le code du dossier. */
+export function RecuIntervention() {
+  const { code = '' } = useParams()
+  const demande = code.toUpperCase()
+  const demo = dossiers.find((d) => d.code === demande)
+  const [serveur, setServeur] = useState<Dossier | null | undefined>(demo || !serveurActif ? null : undefined)
+  useEffect(() => {
+    if (demo || !serveurActif) return
+    let actif = true
+    consulterDossier(demande)
+      .then((r) => actif && setServeur(r?.dossier ?? null))
+      .catch(() => actif && setServeur(null))
+    return () => {
+      actif = false
+    }
+  }, [demande, demo])
+  const d = demo ?? serveur
+  if (d === undefined) return <Chargement />
+  const r = d?.recu
+  if (!d || !r) return <PageIntrouvable />
+
+  const f = r.fraisLivraison
+  const total = r.montant + (f?.montant ?? 0)
+  const zone = d.lieu.split(' · ')[0]
+  return (
+    <DocumentFacture
+      genre="Reçu"
+      numero={r.numero}
+      demo={Boolean(demo)}
+      fil={[{ libelle: 'Suivi', vers: `/client/suivi/${d.code}` }]}
+      date={r.le}
+      etat="Payé"
+      ton="succes"
+      client={`Client Hud Hud\n${zone}, Dakar`}
+      origine={['Dossier', `${d.code}\n${d.objet}`]}
+      paiement={[
+        `Intervention : ${moyensRecu[r.moyen]}, le ${dateLongue(r.le)}`,
+        ...(f ? [`Livraison aller : ${moyensRecu[f.moyen]}, le ${dateLongue(f.le)}`] : []),
+      ].join('\n')}
+      lignes={[
+        { nom: d.objet, detail: 'Intervention, pièces et main-d’œuvre (montant confirmé)', qte: 1, prix: milliers(r.montant), total: milliers(r.montant) },
+        ...(f
+          ? [{ nom: 'Livraison aller', detail: 'Récupération de l’appareil par le livreur', qte: 1, prix: milliers(f.montant), total: milliers(f.montant) }]
+          : []),
+        ...(d.mode === 'livraison'
+          ? [{ nom: 'Retour à domicile', detail: 'Offert par Hud Hud', qte: 1, prix: 'Offert', total: '0' }]
+          : []),
+      ]}
+      sommes={f ? [['Intervention', fcfa(r.montant)], ['Livraison aller', fcfa(f.montant)]] : []}
+      total={['Total payé', fcfa(total)]}
+      mention={`Merci de votre confiance. L’intervention est couverte par la garantie Hud Hud indiquée dans votre rapport. Une question sur ce reçu ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
+    />
+  )
+}
+
 type Props = {
+  /** Reçu d'intervention : mêmes rubriques, autres intitulés, ouvert depuis le suivi. */
+  genre?: 'Facture' | 'Reçu'
+  mention?: string
   numero: string
   /** Commande simulée : l'avertissement figure aussi sur la facture imprimée. */
   demo?: boolean
@@ -109,15 +170,16 @@ type Props = {
   total: [string, string]
 }
 
-function DocumentFacture({ numero, demo, fictive, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
-  const courriel = `mailto:?subject=${encodeURIComponent(`Facture ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
-    `Facture ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
+function DocumentFacture({ genre = 'Facture', mention, numero, demo, fictive, fil, date, etat, ton, client, origine, paiement, lignes, sommes, total }: Props) {
+  const recu = genre === 'Reçu'
+  const courriel = `mailto:?subject=${encodeURIComponent(`${genre} ${numero} · Hud Hud Business Services`)}&body=${encodeURIComponent(
+    `${genre} ${numero} du ${dateLongue(date)}\n${total[0]} : ${total[1]}\nStatut : ${etat}`,
   )}`
   return (
     <Page serre>
       <EnTetePage
-        fil={[{ libelle: 'Mon Espace', vers: '/client/espace' }, ...fil, { libelle: 'Facture' }]}
-        titre={`Facture ${numero}`}
+        fil={[...(recu ? [] : [{ libelle: 'Mon Espace', vers: '/client/espace' }]), ...fil, { libelle: genre }]}
+        titre={`${genre} ${numero}`}
         actions={
           <>
             <Bouton variante="contour" taille="large" onClick={() => print()}>
@@ -146,16 +208,18 @@ function DocumentFacture({ numero, demo, fictive, fil, date, etat, ton, client, 
             {fictive && <p>NINEA : 008 547 132 1 · RCCM : SN-DKR-2025-A-0932</p>}
           </div>
           <div>
-            <p className={styles.surtitre}>Facture</p>
+            <p className={styles.surtitre}>{recu ? 'Reçu de paiement' : 'Facture'}</p>
             <p className={styles.numero}>{numero}</p>
-            <p>Émise le {dateLongue(date)}</p>
+            <p>
+              {recu ? 'Émis' : 'Émise'} le {dateLongue(date)}
+            </p>
             <Badge ton={ton}>{etat}</Badge>
           </div>
         </div>
         <hr />
         <dl className={styles.parties}>
           <div>
-            <dt>Facturé à</dt>
+            <dt>{recu ? 'Client' : 'Facturé à'}</dt>
             <dd>{client}</dd>
           </div>
           <div>
@@ -204,8 +268,8 @@ function DocumentFacture({ numero, demo, fictive, fil, date, etat, ton, client, 
         </div>
         <hr />
         <p className={styles.mention}>
-          Merci de votre confiance. Garantie écrite sur chaque produit : conditions détaillées dans les conditions générales de
-          vente. Une question sur cette facture ? Écrivez-nous sur WhatsApp au {contact.whatsapp}.
+          {mention ??
+            `Merci de votre confiance. Garantie écrite sur chaque produit : conditions détaillées dans les conditions générales de vente. Une question sur cette facture ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
         </p>
       </Carte>
     </Page>

@@ -295,6 +295,10 @@
   color: var(--texte-succes);
 }
 
+.discret {
+  color: var(--texte-secondaire);
+}
+
 .repere {
   display: flex;
   align-items: flex-start;
@@ -1118,6 +1122,14 @@ a.gris {
     grid-template-columns: repeat(6, 1fr);
   }
 
+  .stats[data-n='4'] {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .stats[data-n='3'] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
   .barres {
     gap: 24px;
   }
@@ -1409,4 +1421,29 @@ tr > td.celluleLarge {
 
 .boutonsPhoto > .fichier {
   width: auto;
+}
+
+/* Tableau de bord : « À relancer aujourd'hui ». */
+.relances {
+  display: grid;
+  margin-top: 12px;
+}
+
+.relances > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+}
+
+.relances > li + li {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.relances > li > div:first-child {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
 }

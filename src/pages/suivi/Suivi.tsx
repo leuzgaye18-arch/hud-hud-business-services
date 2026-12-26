@@ -1,9 +1,10 @@
-import { FileText, Printer, Search, Star } from 'lucide-react'
+import { FileText, Printer, Receipt, Search, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
-import { Badge, Carte, EnTetePage, Etoiles, Page } from '../../components/ui'
+import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
+import { fcfa } from '../../donnees/format'
 import { dossiers, type Dossier } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, noterDossierServeur, serveurActif } from '../../serveur'
@@ -203,28 +204,45 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
         </div>
       </Carte>
 
-      {dossier.rapport && (
+      {dossier.statut === 'termine' && (
         <div className={styles.fin}>
-          <Carte className={styles.rapport}>
-            <div className={styles.titreRapport}>
-              <h2>
-                <FileText size={20} aria-hidden="true" />
-                Rapport d’intervention validé
-              </h2>
-              <Bouton variante="contour" taille="large" onClick={() => print()}>
-                <Printer size={16} aria-hidden="true" />
-                Imprimer le reçu
-              </Bouton>
-            </div>
-            <dl>
-              {dossier.rapport.map(([nom, texte]) => (
-                <div key={nom}>
-                  <dt>{nom}</dt>
-                  <dd>{texte}</dd>
+          <div className={styles.colonne}>
+            {dossier.rapport && (
+              <Carte className={styles.rapport}>
+                <div className={styles.titreRapport}>
+                  <h2>
+                    <FileText size={20} aria-hidden="true" />
+                    Rapport d’intervention validé
+                  </h2>
+                  <Bouton variante="contour" taille="large" onClick={() => print()}>
+                    <Printer size={16} aria-hidden="true" />
+                    Imprimer le rapport
+                  </Bouton>
                 </div>
-              ))}
-            </dl>
-          </Carte>
+                <dl>
+                  {dossier.rapport.map(([nom, texte]) => (
+                    <div key={nom}>
+                      <dt>{nom}</dt>
+                      <dd>{texte}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Carte>
+            )}
+            {dossier.recu && (
+              <Carte titre="Reçu de paiement">
+                <div className={styles.recu}>
+                  <p>
+                    <Receipt size={16} aria-hidden="true" /> {dossier.recu.numero} · Total payé{' '}
+                    <b>{fcfa(dossier.recu.montant + (dossier.recu.fraisLivraison?.montant ?? 0))}</b>
+                  </p>
+                  <Bouton variante="contour" taille="large" to={`/client/recu/${dossier.code}`}>
+                    Voir et imprimer le reçu
+                  </Bouton>
+                </div>
+              </Carte>
+            )}
+          </div>
           <Evaluation dossier={dossier} estServeur={estServeur} />
         </div>
       )}
@@ -235,14 +253,28 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
 function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
   const note = useMagasin().avis[dossier.code]
   const [survol, setSurvol] = useState(0)
+  const [choix, setChoix] = useState(0)
+  const [commentaire, setCommentaire] = useState('')
+  const [prenom, setPrenom] = useState('')
+  const [accord, setAccord] = useState(false)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
 
-  function enregistrer(n: number) {
-    noter(dossier.code, n)
+  async function envoyer(e: FormEvent) {
+    e.preventDefault()
+    if (!choix) return setErreur('Choisissez une note de 1 à 5 étoiles.')
+    setErreur('')
     if (estServeur) {
-      noterDossierServeur(dossier.code, n).catch(() => {
-        // Note déjà enregistrée localement pour ce navigateur.
-      })
+      setEnvoi(true)
+      try {
+        await noterDossierServeur(dossier.code, choix, commentaire.trim(), accord && Boolean(commentaire.trim()), prenom.trim())
+      } catch {
+        setEnvoi(false)
+        return setErreur('Votre avis n’a pas pu être envoyé. Vérifiez votre connexion, puis réessayez.')
+      }
+      setEnvoi(false)
     }
+    noter(dossier.code, choix)
   }
 
   if (note)
@@ -257,9 +289,10 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
       </Carte>
     )
 
+  const affichee = survol || choix
   return (
     <Carte titre="Votre évaluation qualité">
-      <div className={styles.avis}>
+      <form className={styles.formAvis} onSubmit={envoyer} noValidate>
         <p className={styles.note}>
           <span className={styles.choix} onMouseLeave={() => setSurvol(0)}>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -267,19 +300,45 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
                 key={n}
                 type="button"
                 aria-label={`Donner la note ${n} sur 5`}
+                aria-pressed={n === choix}
                 onMouseEnter={() => setSurvol(n)}
                 onFocus={() => setSurvol(n)}
                 onBlur={() => setSurvol(0)}
-                onClick={() => enregistrer(n)}
+                onClick={() => setChoix(n)}
               >
-                <Star size={16} className={n <= (survol || 5) ? styles.pleine : styles.vide} />
+                <Star size={20} className={n <= affichee ? styles.pleine : styles.vide} />
               </button>
             ))}
           </span>
-          {survol || 5}/5
+          {affichee ? `${affichee}/5` : 'Touchez une étoile'}
         </p>
-        <p>{dossier.avis}</p>
-      </div>
+        <Zone
+          label="Votre commentaire (facultatif)"
+          rows={3}
+          maxLength={500}
+          placeholder="Ce qui vous a plu, ce que nous pouvons améliorer…"
+          value={commentaire}
+          onChange={(e) => setCommentaire(e.target.value)}
+        />
+        <Champ
+          label="Prénom affiché avec l’avis (facultatif)"
+          maxLength={40}
+          autoComplete="given-name"
+          value={prenom}
+          onChange={(e) => setPrenom(e.target.value)}
+        />
+        <Case checked={accord} disabled={!commentaire.trim()} onChange={(e) => setAccord(e.target.checked)}>
+          J’accepte que mon avis paraisse sur le site Hud Hud, avec mon prénom et mon quartier.
+        </Case>
+        {erreur && (
+          <p role="alert" className={styles.erreur}>
+            {erreur}
+          </p>
+        )}
+        <Bouton type="submit" taille="large" disabled={envoi}>
+          {envoi ? 'Envoi…' : 'Envoyer mon avis'}
+        </Bouton>
+      </form>
     </Carte>
   )
 }

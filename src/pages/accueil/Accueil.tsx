@@ -1,6 +1,8 @@
+import { useEffect, useState } from 'react'
 import { fcfa } from '../../donnees/format'
 import { nombreZones, useSite } from '../../donnees/site'
 import { contact } from '../../mise-en-page/contact'
+import { avisPublies, serveurActif } from '../../serveur'
 import styles from './Accueil.module.css'
 import { Banniere } from './Banniere'
 import { CarteReseau } from './CarteReseau'
@@ -10,6 +12,7 @@ import { cadrageDe, devisDe, engagements, photoDe, services, temoignages } from 
 /** Figma : « Hud Hud Accueil Espace Client » (1325:169234) et « 01 · Accueil » (1325:196329). */
 export function Accueil() {
   const { contenu, services: publies } = useSite()
+  const retours = useRetoursClients()
   const cartes = publies.length
     ? publies.map((s, i) => ({
         photo: photoDe(s.nom),
@@ -62,19 +65,47 @@ export function Accueil() {
 
       <CarteReseau />
 
-      <section>
-        <h2 className={styles.titreTemoignages}>Retours clients vérifiés</h2>
-        <ul className={styles.temoignages}>
-          {temoignages.map(({ citation, auteur, role }) => (
-            <li key={auteur} className="etat-carte">
-              <blockquote>« {citation} »</blockquote>
-              <p>
-                <strong>{auteur}</strong> · {role}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {retours.length > 0 && (
+        <section>
+          <h2 className={styles.titreTemoignages}>Retours clients vérifiés</h2>
+          <ul className={styles.temoignages}>
+            {retours.map(({ citation, auteur, role }, i) => (
+              <li key={i} className="etat-carte">
+                <blockquote>« {citation} »</blockquote>
+                <p>
+                  <strong>{auteur}</strong> · {role}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
+}
+
+/**
+ * Vrai site : seuls les avis que le client a acceptés et que l'équipe a publiés (migration 0022) ;
+ * la section reste cachée tant qu'il n'y en a aucun. Démonstration : les textes d'exemple de la maquette.
+ */
+function useRetoursClients() {
+  const [avis, setAvis] = useState<{ citation: string; auteur: string; role: string }[]>(serveurActif ? [] : temoignages)
+  useEffect(() => {
+    if (!serveurActif) return
+    let actif = true
+    void avisPublies().then((liste) => {
+      if (!actif) return
+      setAvis(
+        liste.map((a) => ({
+          citation: a.commentaire,
+          auteur: `${a.prenom || 'Client Hud Hud'} · ${'★'.repeat(a.note)}`,
+          role: `${a.service} (${a.zone})`,
+        })),
+      )
+    })
+    return () => {
+      actif = false
+    }
+  }, [])
+  return avis
 }

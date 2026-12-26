@@ -40,6 +40,7 @@ const DetailCommande = lazy(() => import('./pages/commande/DetailCommande').then
 const Factures = lazy(() => import('./pages/commande/Commandes').then((m) => ({ default: m.Factures })))
 const FactureCommande = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.FactureCommande })))
 const FactureDossier = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.FactureDossier })))
+const RecuIntervention = lazy(() => import('./pages/commande/Facture').then((m) => ({ default: m.RecuIntervention })))
 const Connexion = lazy(() => import('./pages/compte/Connexion').then((m) => ({ default: m.Connexion })))
 const Inscription = lazy(() => import('./pages/compte/Inscription').then((m) => ({ default: m.Inscription })))
 const MotDePasseOublie = lazy(() => import('./pages/compte/Inscription').then((m) => ({ default: m.MotDePasseOublie })))
@@ -78,6 +79,8 @@ const Clients = lazy(() => import('./pages/admin/Clients').then((m) => ({ defaul
 const CommandesAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.CommandesAdmin })))
 const DetailCommandeAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailCommandeAdmin })))
 const DetailFactureAdmin = lazy(() => import('./pages/admin/CommandesAdmin').then((m) => ({ default: m.DetailFactureAdmin })))
+const Encaissements = lazy(() => import('./pages/admin/Encaissements').then((m) => ({ default: m.Encaissements })))
+const AvisClients = lazy(() => import('./pages/admin/AvisClients').then((m) => ({ default: m.AvisClients })))
 const Contenu = lazy(() => import('./pages/admin/Contenu').then((m) => ({ default: m.Contenu })))
 
 const charger = (element: ReactNode) => <Suspense fallback={<Chargement />}>{element}</Suspense>
@@ -137,6 +140,7 @@ const routeur = createBrowserRouter([
           { path: 'google', element: charger(<RetourGoogle />) },
           { path: 'suivi', element: charger(<Suivi />) },
           { path: 'suivi/:code', element: charger(<Suivi />) },
+          { path: 'recu/:code', element: charger(<RecuIntervention />) },
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
           ...(['conditions', 'confidentialite', 'garantie', 'zones', 'reclamations'] as const).map((page) => ({
@@ -185,6 +189,8 @@ const routeur = createBrowserRouter([
           { path: 'commandes', element: charger(<CommandesAdmin />) },
           { path: 'commandes/:numero', element: charger(<DetailCommandeAdmin />) },
           { path: 'factures/:numero', element: charger(<DetailFactureAdmin />) },
+          { path: 'encaissements', element: charger(<Encaissements />) },
+          { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },
           { path: 'facturation', element: <Navigate to="/admin/clients" replace /> },
           { path: '*', element: <PageIntrouvable /> },

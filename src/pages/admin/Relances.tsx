@@ -1,0 +1,94 @@
+import { BellRing } from 'lucide-react'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
+import styles from '../../components/espaces.module.css'
+import { useNotifier } from '../../components/Notifications'
+import { Carte } from '../../components/ui'
+import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
+import type { DossierConsole } from '../../donnees/console'
+import { fcfa } from '../../donnees/format'
+import { modeleDossier } from '../../donnees/messagesWhatsapp'
+import { serveurActif } from '../../serveur'
+
+const DEUX_JOURS = 2 * 86_400_000
+
+/** Dernière activité du dossier : celle du journal (vraie demande) ou la dernière ligne d'historique (démonstration). */
+function derniereActivite(d: DossierConsole) {
+  if (d.activiteLe) return Date.parse(d.activiteLe)
+  const m = d.historique.at(-1)?.date.match(/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/)
+  return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5]).getTime() : Date.now()
+}
+
+type Relance = { d: DossierConsole; raison: string; modele?: string }
+
+/** Ce qu'il faut relancer ou encaisser aujourd'hui, dossier par dossier. */
+export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now()): Relance[] {
+  const liste: Relance[] = []
+  for (const d of dossiers) {
+    if (d.statut === 'annulee') continue
+    const surPlace = !d.mode || d.mode === 'sur_place'
+    if (surPlace && d.statut === 'acceptee' && !d.enRoute)
+      liste.push({ d, raison: `Rendez-vous à rappeler · ${d.creneau}`, modele: 'rappelRdv' })
+    if (d.statut === 'diagnostic' && d.tarif && maintenant - derniereActivite(d) > DEUX_JOURS)
+      liste.push({ d, raison: `Prix communiqué (${fcfa(d.tarif)}) sans suite depuis plus de 2 jours`, modele: 'relancePrix' })
+    if (d.statut === 'terminee' && (d.mode === 'depot' || d.mode === 'livraison') && !d.restitue)
+      liste.push({ d, raison: d.mode === 'depot' ? 'Appareil prêt, pas encore récupéré à l’atelier' : 'Appareil prêt, à rapporter par le livreur', modele: 'pret' })
+    if (d.mode === 'livraison' && d.priseEnCharge && !d.fraisLivraison)
+      liste.push({ d, raison: 'Frais de livraison (2 500 FCFA) à encaisser' })
+    if (d.statut === 'terminee' && d.tarif && !d.paiement) liste.push({ d, raison: `Réparation à encaisser · ${fcfa(d.tarif)}` })
+  }
+  return liste
+}
+
+export function RelancesDuJour() {
+  const { dossiers } = useAdmin()
+  const notifier = useNotifier()
+  const liste = relancesDuJour(dossiers)
+  return (
+    <Carte>
+      <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+        <BellRing size={18} aria-hidden="true" />À relancer aujourd’hui ({liste.length})
+      </h2>
+      {liste.length === 0 ? (
+        <p className={styles.discret}>Rien à relancer : tous les dossiers sont à jour.</p>
+      ) : (
+        <ul className={styles.relances}>
+          {liste.map(({ d, raison, modele }) => {
+            const message = modele ? modeleDossier(d, modele) : undefined
+            const noter = () => void noterRelanceDossier(d, message!.titre).catch(() => {})
+            return (
+              <li key={`${d.code} ${raison}`}>
+                <div>
+                  <p className={styles.fort}>
+                    {d.code} · {d.client}
+                  </p>
+                  <p className={styles.discret}>{raison}</p>
+                </div>
+                <div className={styles.rangee}>
+                  {message &&
+                    (serveurActif ? (
+                      <BoutonExterne href={lienWhatsappVers(d.telephone, message.texte)} onClick={noter}>
+                        {message.titre}
+                      </BoutonExterne>
+                    ) : (
+                      <Bouton
+                        variante="succes"
+                        onClick={() => {
+                          noter()
+                          notifier('Démonstration', `Numéro fictif ${d.telephone} : « ${message.titre} » n’est pas envoyé.`, 'info')
+                        }}
+                      >
+                        {message.titre}
+                      </Bouton>
+                    ))}
+                  <Bouton variante="contour" to={`/admin/dossiers?dossier=${d.code}`}>
+                    Ouvrir le dossier
+                  </Bouton>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </Carte>
+  )
+}

@@ -366,3 +366,30 @@
     align-items: start;
   }
 }
+
+.colonne {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.recu {
+  display: grid;
+  gap: 12px;
+}
+
+.recu p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.recu b {
+  color: var(--texte-titre);
+}
+
+.formAvis {
+  display: grid;
+  gap: 14px;
+}

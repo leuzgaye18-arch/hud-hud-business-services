@@ -1,4 +1,4 @@
-import type { Dossier } from './donnees/dossiers'
+import type { Dossier, RecuDossier } from './donnees/dossiers'
 import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
@@ -80,6 +80,14 @@ type DossierServeur = {
   montant_confirme: number | null
   journal: { date: string; etape: number; texte: string }[]
   note: number | null
+  /** Migration 0022 : absent avant, null tant que la réparation n'est pas encaissée. */
+  recu?: {
+    numero: string
+    le: string
+    moyen: RecuDossier['moyen']
+    montant: number
+    frais_livraison: { montant: number; moyen: RecuDossier['moyen']; le: string } | null
+  } | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -115,21 +123,42 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       resume: `${d.zone} · Estimation ${estimation}`,
       journal: d.journal,
       mode: d.mode ?? 'sur_place',
+      recu: d.recu
+        ? {
+            numero: d.recu.numero,
+            le: d.recu.le,
+            moyen: d.recu.moyen,
+            montant: d.recu.montant,
+            fraisLivraison: d.recu.frais_livraison ?? undefined,
+          }
+        : undefined,
     },
     note: d.note,
   }
 }
 
 /** Enregistre la note d'un dossier terminé côté serveur. */
-export async function noterDossierServeur(code: string, note: number, commentaire = '') {
+export async function noterDossierServeur(code: string, note: number, commentaire = '', accord = false, prenom = '') {
   if (!serveurActif) return
   const supabase = await client()
   const { error } = await supabase.rpc('noter_dossier', {
     p_code: code,
     p_note: note,
     p_commentaire: commentaire,
+    p_accord: accord,
+    p_prenom: prenom,
   })
   if (error) throw error
+}
+
+export type AvisPublie = { note: number; commentaire: string; prenom: string; zone: string; service: string; date: string }
+
+/** Avis acceptés par le client et publiés par l'équipe (migration 0022). Vide si la base n'est pas à jour. */
+export async function avisPublies(): Promise<AvisPublie[]> {
+  if (!serveurActif) return []
+  const supabase = await client()
+  const { data, error } = await supabase.rpc('avis_publies')
+  return error || !Array.isArray(data) ? [] : (data as AvisPublie[])
 }
 
 /** Enregistre une commande boutique côté serveur (prix et stock vérifiés en base). */

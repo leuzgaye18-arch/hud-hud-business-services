@@ -16,7 +16,19 @@ export type Dossier = {
   avis?: string
   /** Comment l'appareil arrive chez Hud Hud. Absent : technicien sur place. */
   mode?: 'livraison' | 'depot' | 'sur_place'
+  /** Migration 0022 : reçu, une fois la réparation encaissée par l'équipe. */
+  recu?: RecuDossier
 }
+
+export type MoyenRecu = 'especes' | 'wave' | 'orange_money'
+export type RecuDossier = {
+  numero: string
+  le: string
+  moyen: MoyenRecu
+  montant: number
+  fraisLivraison?: { montant: number; moyen: MoyenRecu; le: string }
+}
+export const moyensRecu: Record<MoyenRecu, string> = { especes: 'Espèces', wave: 'Wave', orange_money: 'Orange Money' }
 
 const recue = {
   statut: 'attente' as const,
@@ -96,5 +108,6 @@ export const dossiers: Dossier[] = [
       ['Recommandations', 'Poser un verre trempé et éviter l’exposition directe à l’humidité.'],
     ],
     avis: '« Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel. »',
+    recu: { numero: 'REC-2026-0001', le: '2026-11-27T16:50:00', moyen: 'wave', montant: 28000 },
   },
 ]

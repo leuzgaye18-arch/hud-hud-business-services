@@ -147,6 +147,52 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
         signature,
       ].join('\n'),
     },
+    ...(d.mode === 'sur_place' || !d.mode
+      ? [
+          {
+            id: 'rappelRdv',
+            titre: 'Rappel du rendez-vous',
+            texte: [
+              bonjour,
+              `petit rappel : votre rendez-vous Hud Hud pour votre ${appareil} (dossier *${d.code}*) est prévu${creneau ? ` : ${creneau}` : ' très bientôt'}.`,
+              'Le technicien vous appelle avant d’arriver. Pour changer l’heure, répondez simplement à ce message.',
+              '',
+              signature,
+            ].join('\n'),
+          },
+        ]
+      : []),
+    {
+      id: 'relancePrix',
+      titre: 'Relance : prix en attente',
+      texte: [
+        bonjour,
+        `nous vous avons communiqué le prix de la réparation de votre ${appareil} (dossier *${d.code}*) : ${prix}.`,
+        'Pouvons-nous lancer la réparation ? Répondez *OUI* pour confirmer, ou posez-nous vos questions ici.',
+        '',
+        suivi,
+        '',
+        signature,
+      ].join('\n'),
+    },
+    ...(d.mode === 'livraison' || d.mode === 'depot'
+      ? [
+          {
+            id: 'pret',
+            titre: 'Appareil prêt',
+            texte: [
+              bonjour,
+              d.mode === 'depot'
+                ? `votre ${appareil} est réparé et vous attend à notre atelier : ${contact.adresse}. Pensez à venir avec votre code de suivi *${d.code}*.`
+                : `votre ${appareil} est réparé (dossier *${d.code}*). Le livreur vous le rapporte sans frais : à quelle heure êtes-vous disponible ?`,
+              '',
+              suivi,
+              '',
+              signature,
+            ].join('\n'),
+          },
+        ]
+      : []),
     {
       id: 'libre',
       titre: 'Message libre',
@@ -154,6 +200,9 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
     },
   ]
 }
+
+/** Un modèle précis du dossier (rappel, relance…), s'il s'applique à ce dossier. */
+export const modeleDossier = (d: DossierConsole, id: string) => modelesDossier(d).find((m) => m.id === id)
 
 const conseilDossier: Record<StatutDossier, string> = {
   nouvelle: 'recue',

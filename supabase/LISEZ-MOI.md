@@ -143,6 +143,17 @@ sans le mode (elle est alors traitée comme « sur place »).
 
 À exécuter une fois dans l'éditeur SQL. Ajoute à chaque demande le livreur choisi et l'encaissement des 2 500 FCFA de la course aller (espèces, Wave ou Orange Money, avec la date). Dans Supervision dossiers, une demande en livraison montre un bloc « Livraison » ; la liste signale « frais de livraison à encaisser ». Chaque changement est noté au journal (action LIVRAISON). Le client ne voit ni le livreur ni ce suivi. Tant que 0021 n'est pas exécutée, le bouton « Enregistrer la livraison » affiche « Action non enregistrée » ; le reste du site fonctionne.
 
+## 0022 : reçus, avis publiés, relances
+
+À exécuter une fois dans l'éditeur SQL.
+
+- **Reçu d'intervention** : dans la fiche d'un dossier terminé (prix confirmé), l'équipe note le paiement de la réparation (espèces, Wave ou Orange Money). Le premier encaissement crée un reçu numéroté REC-AAAA-NNNN, visible par le client sur sa page de suivi (bouton « Voir et imprimer le reçu »). Les frais de livraison encaissés (0021) y figurent sur une ligne à part, avec « Retour à domicile : offert ». Ni le livreur ni le téléphone n'y apparaissent.
+- **Avis** : le client ajoute s'il le veut un commentaire et un prénom à sa note, et coche son accord pour la publication. L'équipe publie ou retire chaque avis (page Avis clients, ou fiche du dossier). L'accueil n'affiche que les avis publiés ; la section reste cachée tant qu'il n'y en a aucun. Un avis modifié par le client repasse par l'équipe.
+- **Relances** : chaque message WhatsApp ouvert depuis l'encadré « À relancer aujourd'hui » du tableau de bord est noté au journal (action RELANCE).
+- **Encaissements** : la page du même nom calcule les totaux à partir de ces données ; elle n'a pas besoin d'autre migration.
+
+Tant que 0022 n'est pas exécutée : la page de suivi ne montre pas de reçu, l'envoi d'un avis échoue avec un message d'erreur, et les boutons « Enregistrer le paiement » et « Publier sur le site » affichent « Action non enregistrée ».
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

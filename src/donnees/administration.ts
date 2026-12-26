@@ -156,6 +156,13 @@ type Reponse = {
     livreur?: string
     frais_livraison_moyen?: MoyenFrais | null
     frais_livraison_payes_le?: string | null
+    /** Migration 0022. */
+    paiement_moyen?: MoyenFrais | null
+    paiement_le?: string | null
+    recu_numero?: string | null
+    avis_prenom?: string | null
+    avis_accord?: boolean | null
+    avis_publie?: boolean | null
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
@@ -208,6 +215,9 @@ function traduire(r: Reponse) {
   const noms = new Map(r.commandes.map((c) => [c.telephone, c.nom_client]))
   const journal: Journal[] = r.journal.map(({ cree_le, ...j }) => ({ ...j, date: dateHeure(cree_le) }))
 
+  const derniere = new Map<string, string>()
+  for (const j of r.journal) if (!derniere.has(j.cible) || j.cree_le > derniere.get(j.cible)!) derniere.set(j.cible, j.cree_le)
+
   const dossiers: DossierConsole[] = r.demandes.map((d) => ({
     code: d.code,
     client: noms.get(d.telephone) ?? 'Nom non renseigné',
@@ -231,8 +241,11 @@ function traduire(r: Reponse) {
     livreur: d.livreur || undefined,
     fraisLivraison:
       d.frais_livraison_moyen && d.frais_livraison_payes_le
-        ? { moyen: d.frais_livraison_moyen, le: dateHeure(d.frais_livraison_payes_le) }
+        ? { moyen: d.frais_livraison_moyen, le: dateHeure(d.frais_livraison_payes_le), iso: d.frais_livraison_payes_le }
         : undefined,
+    paiement:
+      d.paiement_moyen && d.paiement_le ? { moyen: d.paiement_moyen, le: dateHeure(d.paiement_le), iso: d.paiement_le } : undefined,
+    recu: d.recu_numero ?? undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -240,8 +253,17 @@ function traduire(r: Reponse) {
     publicationBloquee: d.publication_bloquee,
     restitue: d.restitue,
     creeLe: d.creee_le,
+    activiteLe: derniere.get(d.code) ?? d.creee_le,
     photo: d.photo,
-    avis: d.note ? { note: d.note, commentaire: d.commentaire ?? '' } : undefined,
+    avis: d.note
+      ? {
+          note: d.note,
+          commentaire: d.commentaire ?? '',
+          prenom: d.avis_prenom ?? '',
+          accord: Boolean(d.avis_accord),
+          publie: Boolean(d.avis_publie),
+        }
+      : undefined,
     historique: [
       { date: dateHeure(d.creee_le), acteur: 'Client', texte: 'Demande envoyée depuis le site.' },
       ...journal
@@ -457,6 +479,46 @@ export async function enregistrerLivraison(d: DossierConsole, livreur: string, m
     )
   }
   await agir('admin_livraison', { p_code: d.code, p_livreur: nom, p_moyen: moyen })
+}
+
+/** Paiement de la réparation (moyen vide : pas encore encaissé). Un reçu numéroté est créé au premier encaissement. */
+export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais | '') {
+  if (moyen === (d.paiement?.moyen ?? '')) return
+  if (!serveurActif) {
+    const recu = moyen ? (d.recu ?? demo.prochainRecu()) : d.recu
+    return demo.majDossier(
+      d.code,
+      {
+        paiement: moyen
+          ? d.paiement
+            ? { ...d.paiement, moyen }
+            : { moyen, le: dateHeure(new Date().toISOString()), iso: new Date().toISOString() }
+          : undefined,
+        recu,
+      },
+      moyen
+        ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.`
+        : 'Encaissement de l’intervention annulé.',
+    )
+  }
+  await agir('admin_paiement', { p_code: d.code, p_moyen: moyen })
+}
+
+/** Publie ou retire un avis client de la page d'accueil (accord du client exigé pour publier). */
+export async function publierAvis(d: DossierConsole, publie: boolean) {
+  if (!d.avis || Boolean(d.avis.publie) === publie) return
+  if (publie && !d.avis.accord) throw new Error('accord_absent')
+  if (!serveurActif) {
+    demo.majDossier(d.code, { avis: { ...d.avis, publie } })
+    return demo.journaliser('AVIS', d.code, publie ? 'Avis publié sur le site.' : 'Avis retiré du site.')
+  }
+  await agir('admin_publier_avis', { p_code: d.code, p_publie: publie })
+}
+
+/** Note au journal qu'un message WhatsApp de relance a été préparé pour ce dossier. */
+export async function noterRelanceDossier(d: DossierConsole, titre: string) {
+  if (!serveurActif) return demo.journaliser('RELANCE', d.code, `Message WhatsApp préparé : ${titre}.`)
+  await agir('admin_noter_relance', { p_code: d.code, p_titre: titre })
 }
 
 export async function affecter(d: DossierConsole, p: Prestataire, instructions: string, tarif?: number) {

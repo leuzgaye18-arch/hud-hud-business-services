@@ -1,11 +1,11 @@
-import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
+import { Ban, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
-import { enregistrerLivraison, majDossier, priseEnCharge, useAdmin } from '../../donnees/administration'
+import { enregistrerLivraison, enregistrerPaiement, majDossier, priseEnCharge, publierAvis, useAdmin } from '../../donnees/administration'
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
 import { PageIntrouvable } from '../PageIntrouvable'
@@ -157,6 +157,55 @@ function SuiviLivraison({ d }: { d: DossierConsole }) {
   )
 }
 
+/** Migration 0022 : paiement de la réparation ; le premier encaissement crée le reçu du client. */
+function SuiviPaiement({ d }: { d: DossierConsole }) {
+  const agir = useAction()
+  const [moyen, setMoyen] = useState<MoyenFrais | ''>(d.paiement?.moyen ?? '')
+  return (
+    <div className={styles.section}>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <Receipt size={16} aria-hidden="true" />
+        Paiement de l’intervention et reçu client
+      </p>
+      {!d.tarif ? (
+        <p className={styles.orange}>Confirmez d’abord le tarif (« Fixer prix ») pour encaisser et créer le reçu.</p>
+      ) : (
+        <>
+          <p className={d.paiement ? styles.vert : styles.orange} role="status">
+            {d.paiement
+              ? `Encaissé · ${fcfa(d.tarif)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}`
+              : `${fcfa(d.tarif)} à encaisser`}
+          </p>
+          <div className={styles.champs}>
+            <Liste label="Paiement de la réparation" value={moyen} onChange={(e) => setMoyen(e.target.value as MoyenFrais | '')}>
+              <option value="">Pas encore encaissé</option>
+              {(Object.keys(moyensFrais) as MoyenFrais[]).map((m) => (
+                <option key={m} value={m}>
+                  Encaissé · {moyensFrais[m]}
+                </option>
+              ))}
+            </Liste>
+          </div>
+          <div className={styles.rangee}>
+            <Bouton
+              variante="marine"
+              disabled={moyen === (d.paiement?.moyen ?? '')}
+              onClick={() => void agir(() => enregistrerPaiement(d, moyen), 'Paiement enregistré', moyen ? 'Le reçu est disponible pour le client.' : 'Encaissement annulé.')}
+            >
+              Enregistrer le paiement
+            </Bouton>
+            {d.paiement && (
+              <Bouton variante="contour" to={`/client/recu/${d.code}`}>
+                Voir le reçu
+              </Bouton>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Fiche({ d }: { d: DossierConsole }) {
   const agir = useAction()
   const p = useNomDe()(d.prestataire)
@@ -232,6 +281,7 @@ function Fiche({ d }: { d: DossierConsole }) {
           </div>
         )}
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
+        {d.statut === 'terminee' && <SuiviPaiement d={d} />}
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>
@@ -410,6 +460,44 @@ function AnnulerDemande({ d, taille }: { d: DossierConsole; taille?: 'large' }) 
 }
 
 /** Figma : « Admin Détail mission » (1325:190679). */
+/** Avis du client : publication sur la page d'accueil, seulement avec son accord (migration 0022). */
+export function AvisClient({ d, titre = 'Avis du client' }: { d: DossierConsole; titre?: string }) {
+  const agir = useAction()
+  const a = d.avis!
+  return (
+    <Carte titre={titre}>
+      <div className={styles.section}>
+        <p>
+          <b>{a.note}/5</b> {a.commentaire || <span className={styles.discret}>Sans commentaire.</span>}
+        </p>
+        <p className={styles.discret}>
+          {a.prenom ? `Prénom affiché : ${a.prenom}` : 'Aucun prénom donné'} ·{' '}
+          {a.accord ? 'Le client accepte la publication' : 'Le client n’a pas donné son accord pour la publication'}
+        </p>
+        <p className={a.publie ? styles.vert : undefined} role="status">
+          {a.publie ? 'Publié sur la page d’accueil.' : 'Non publié.'}
+        </p>
+        {(a.accord || a.publie) && a.commentaire && (
+          <div className={styles.rangee}>
+            <Bouton
+              variante={a.publie ? 'contour' : 'marine'}
+              onClick={() =>
+                void agir(
+                  () => publierAvis(d, !a.publie),
+                  a.publie ? 'Avis retiré' : 'Avis publié',
+                  a.publie ? 'Il n’apparaît plus sur le site.' : 'Il apparaît sur la page d’accueil.',
+                )
+              }
+            >
+              {a.publie ? 'Retirer du site' : 'Publier sur le site'}
+            </Bouton>
+          </div>
+        )}
+      </div>
+    </Carte>
+  )
+}
+
 export function DetailMissionAdmin() {
   const { code = '' } = useParams()
   const { dossiers } = useAdmin()
@@ -454,13 +542,7 @@ export function DetailMissionAdmin() {
               <PhotosIntervention code={d.code} />
             </Carte>
           )}
-          {d.avis && (
-            <Carte titre="Avis du client">
-              <p>
-                <b>{d.avis.note}/5</b> {d.avis.commentaire}
-              </p>
-            </Carte>
-          )}
+          {d.avis && <AvisClient d={d} />}
           {d.rapportEnvoye && d.rapport && (
             <Carte titre="Rapport d’intervention">
               <p>{d.rapport.travaux}</p>

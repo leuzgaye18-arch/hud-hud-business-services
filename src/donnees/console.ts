@@ -86,7 +86,10 @@ export type DossierConsole = {
   /** Livraison (migration 0021) : livreur choisi par l'équipe. */
   livreur?: string
   /** Les 2 500 FCFA de la course aller, une fois encaissés. */
-  fraisLivraison?: { moyen: MoyenFrais; le: string }
+  fraisLivraison?: { moyen: MoyenFrais; le: string; iso?: string }
+  /** Migration 0022 : paiement de la réparation, noté par l'équipe, et numéro du reçu client. */
+  paiement?: { moyen: MoyenFrais; le: string; iso?: string }
+  recu?: string
   depart?: string
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
@@ -96,8 +99,11 @@ export type DossierConsole = {
   restitue?: boolean
   /** Seulement pour une vraie demande. */
   creeLe?: string
+  /** Vraie demande : dernière action notée au journal (ou création), pour les relances. */
+  activiteLe?: string
   photo?: string
-  avis?: { note: number; commentaire: string }
+  /** Migration 0022 : prénom affiché, accord du client pour la publication, publication par l'équipe. */
+  avis?: { note: number; commentaire: string; prenom?: string; accord?: boolean; publie?: boolean }
   historique: Evenement[]
 }
 
@@ -251,6 +257,15 @@ const dossiersMaquette: DossierConsole[] = [
     prestataire: 'cheikh',
     statut: 'terminee',
     restitue: true,
+    paiement: { moyen: 'wave', le: '27 novembre 2026 · 16:50', iso: '2026-11-27T16:50:00' },
+    recu: 'REC-2026-0001',
+    avis: {
+      note: 5,
+      commentaire: 'Suivi clair étape par étape sans avoir à appeler qui que ce soit. Très professionnel.',
+      prenom: 'Awa',
+      accord: true,
+      publie: true,
+    },
     rapportEnvoye: true,
     arrivee: '15 h 05',
     depart: '16 h 45',
@@ -565,6 +580,13 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
     ),
   })
   if (texte) journaliser('MISE À JOUR INTERVENTION', code, texte, acteur)
+}
+
+/** Démonstration : numéro du prochain reçu d'intervention. */
+export function prochainRecu() {
+  const annee = new Date().getFullYear()
+  const n = etat.dossiers.filter((d) => d.recu?.startsWith(`REC-${annee}-`)).length + 1
+  return `REC-${annee}-${String(n).padStart(4, '0')}`
 }
 
 export const majPrestataire = (id: string, changement: Partial<Prestataire>) =>

@@ -26,6 +26,7 @@ type PropsExterne = Style & {
   /** « _self » pour un appel (tel:) : pas de nouvel onglet. */
   target?: '_blank' | '_self'
   'aria-label'?: string
+  onClick?: () => void
 }
 
 /** Même apparence, vers une adresse extérieure (WhatsApp). */
