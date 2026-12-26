@@ -101,7 +101,7 @@ function MesGains() {
   const versements = moi.versementsRecus ?? []
   return (
     <Carte>
-      <h2 className={styles.fort}>Mes gains · {moi.part ?? 70} % des réparations encaissées</h2>
+      <h2 className={styles.fort}>Mes gains · {moi.part ?? 70} % du prix payé, pièces déduites</h2>
       <p className={gagne - recu > 0 ? styles.orange : styles.vert} role="status">
         Gagné {fcfa(gagne)} · reçu {fcfa(recu)} ·{' '}
         {gagne - recu > 0 ? `${fcfa(gagne - recu)} à recevoir de Hud Hud` : 'vous êtes à jour'}
@@ -118,6 +118,7 @@ function MesGains() {
                 </p>
                 <p className={styles.discret}>
                   Prix payé {fcfa(d.tarif ?? 0)}
+                  {d.pieces?.length ? ` · pièces déduites : ${d.pieces.map((x) => `${x.quantite} × ${x.nom}`).join(', ')}` : ''}
                   {d.paiement?.iso && ` · encaissé le ${dateLongue(d.paiement.iso)}`}
                 </p>
               </div>

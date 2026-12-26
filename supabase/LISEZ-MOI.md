@@ -175,6 +175,16 @@ Tant que 0023 n'est pas exécutée : le devis part quand même (le moment souhai
 
 Tant que 0024 n'est pas exécutée, les pages Stock et Contrats restent vides et leurs boutons affichent « Action non enregistrée » ; le rapport du technicien s'envoie quand même, sans les pièces.
 
+## 0025 : part du technicien après les pièces
+
+À exécuter une fois dans l'éditeur SQL, après 0024.
+
+- La part du technicien = (prix payé − prix d'achat des pièces posées) × son pourcentage, jamais en dessous de 0. Exemple : réparation à 50 000 FCFA, écran acheté 20 000 FCFA, 70 % → 21 000 FCFA pour le technicien, 9 000 FCFA pour Hud Hud.
+- Le pourcentage est gardé sur le dossier au moment de l'encaissement. Si l'équipe corrige ensuite les pièces d'un dossier déjà encaissé, la part est recalculée avec ce même pourcentage, et une ligne est ajoutée au journal.
+- Les dossiers déjà encaissés sans pièce ne changent pas.
+
+Tant que 0025 n'est pas exécutée, la part reste calculée sur le prix entier.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

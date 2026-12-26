@@ -40,8 +40,8 @@ export function PaiementsPrestataires() {
       <EnTeteAdmin>Paiements prestataires</EnTeteAdmin>
       <Carte>
         <p className={styles.discret}>
-          La part de chaque technicien est calculée quand une réparation est encaissée (pourcentage réglé dans sa fiche, 70 % par
-          défaut). Notez ici chaque versement que vous lui faites.
+          La part de chaque technicien est calculée quand une réparation est encaissée : son pourcentage (réglé dans sa fiche, 70 %
+          par défaut) du prix payé, après avoir retiré le prix d’achat des pièces posées. Notez ici chaque versement que vous lui faites.
         </p>
       </Carte>
       <div className={styles.stats} data-n="3">

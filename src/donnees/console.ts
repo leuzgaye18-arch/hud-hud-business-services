@@ -93,8 +93,10 @@ export type DossierConsole = {
   /** Migration 0022 : paiement de la réparation, noté par l'équipe, et numéro du reçu client. */
   paiement?: { moyen: MoyenFrais; le: string; iso?: string }
   recu?: string
-  /** Migration 0023 : part du technicien, fixée à l'encaissement. */
+  /** Migration 0023 : part du technicien, fixée à l'encaissement (0025 : après déduction des pièces). */
   partPrestataire?: number
+  /** Migration 0025 : pourcentage gardé à l'encaissement, pour recalculer la part si les pièces changent. */
+  partTaux?: number
   /** Moment souhaité par le client au devis (jour AAAA-MM-JJ), et rendez-vous fixé par l'équipe (date ISO). */
   souhait?: { jour: string; moment?: 'matin' | 'apres_midi' }
   rdvLe?: string
@@ -672,8 +674,8 @@ export function moisGarantie(service: string, services: Pick<Service, 'nom' | 'g
   return a ? Math.min(Number(a[1]) * 12, 60) : 3
 }
 
-/** Démonstration : part calculée comme le serveur au moment de l'encaissement. */
-export const partCalculee = (tarif: number, pourcent = 70) => Math.round((tarif * pourcent) / 100)
+/** Démonstration : part calculée comme le serveur, sur le prix payé moins les pièces (prix d'achat). */
+export const partCalculee = (tarif: number, pourcent = 70, pieces = 0) => Math.round((Math.max(tarif - pieces, 0) * pourcent) / 100)
 
 /** Démonstration : numéro du prochain reçu d'intervention. */
 export function prochainRecu() {

@@ -5,7 +5,7 @@ import { moyensFrais, type MoyenFrais } from './console'
 import { dateHeure, fcfa } from './format'
 import { formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
-import { appliquerPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
+import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -615,7 +615,10 @@ export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais |
   if (!serveurActif) {
     const recu = moyen ? (d.recu ?? demo.prochainRecu()) : d.recu
     const p = demo.etatConsole().prestataires.find((x) => x.id === d.prestataire)
-    const part = !moyen || !p ? undefined : d.paiement && d.partPrestataire !== undefined ? d.partPrestataire : demo.partCalculee(d.tarif ?? 0, p.part)
+    const garder = d.paiement && d.partPrestataire !== undefined
+    const taux = !moyen || !p ? undefined : garder ? d.partTaux : (p.part ?? 70)
+    const pieces = coutPieces(d.pieces)
+    const part = !moyen || !p ? undefined : garder ? d.partPrestataire : demo.partCalculee(d.tarif ?? 0, taux, pieces)
     return demo.majDossier(
       d.code,
       {
@@ -626,9 +629,12 @@ export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais |
           : undefined,
         recu,
         partPrestataire: part,
+        partTaux: part === undefined ? undefined : taux,
       },
       moyen
-        ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.${part !== undefined ? ` Part du technicien : ${fcfa(part)}.` : ''}`
+        ? `Intervention encaissée : ${fcfa(d.tarif ?? 0)} (${moyensFrais[moyen]}). Reçu ${recu}.${
+            part === undefined ? '' : ` Part du technicien : ${fcfa(part)}${pieces > 0 && !garder ? ` (${taux} % après ${fcfa(pieces)} de pièces).` : '.'}`
+          }`
         : 'Encaissement de l’intervention annulé.',
     )
   }
@@ -665,7 +671,7 @@ export async function changerPart(p: Prestataire, pourcent: number) {
   if ((p.part ?? 70) === pourcent) return
   if (!serveurActif) {
     demo.majPrestataire(p.id, { part: pourcent })
-    return demo.journaliser('PART PRESTATAIRE', p.nom, `Part du technicien : ${pourcent} % des réparations encaissées (avant : ${p.part ?? 70} %).`)
+    return demo.journaliser('PART PRESTATAIRE', p.nom, `Part du technicien : ${pourcent} % du prix payé, pièces déduites (avant : ${p.part ?? 70} %).`)
   }
   await agir('admin_part_prestataire', { p_id: p.id, p_pourcent: pourcent })
 }
@@ -764,6 +770,14 @@ export function appliquerPiecesDemo(d: DossierConsole, choix: ChoixPiece[], acte
   demo.ecrire({ pieces: r.stock })
   demo.majDossier(d.code, { pieces: r.pieces })
   demo.journaliser('PIÈCES', d.code, r.texte, acteur)
+  // Comme le serveur : pièces corrigées après l'encaissement, la part suit avec le pourcentage gardé.
+  if (d.paiement && d.partPrestataire !== undefined) {
+    const part = demo.partCalculee(d.tarif ?? 0, d.partTaux ?? 70, coutPieces(r.pieces))
+    if (part !== d.partPrestataire) {
+      demo.majDossier(d.code, { partPrestataire: part })
+      demo.journaliser('PART PRESTATAIRE', d.code, `Pièces modifiées après l’encaissement : part du technicien ${fcfa(d.partPrestataire)} → ${fcfa(part)}.`, 'Système')
+    }
+  }
   return ''
 }
 

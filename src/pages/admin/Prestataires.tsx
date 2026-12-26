@@ -340,7 +340,7 @@ function PartTechnicien({ p }: { p: Prestataire }) {
     <div className={styles.section}>
       <p className={`${styles.etiquette} ${styles.avecIcone}`}>
         <HandCoins size={16} aria-hidden="true" />
-        Part du technicien : {actuel} % des réparations encaissées
+        Part du technicien : {actuel} % du prix payé, pièces déduites
       </p>
       <div className={styles.champs}>
         <Champ
