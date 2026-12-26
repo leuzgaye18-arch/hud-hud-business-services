@@ -291,3 +291,10 @@
     display: block;
   }
 }
+
+/* Mobile : marge sous le pied de page pour que les boutons flottants ne cachent pas les derniers liens. */
+@media (max-width: 1103px) {
+  .pied {
+    padding-bottom: 136px;
+  }
+}

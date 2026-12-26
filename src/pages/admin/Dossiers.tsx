@@ -43,7 +43,7 @@ export function Dossiers() {
     <PageConsole>
       <EnTeteAdmin>Supervision dossiers</EnTeteAdmin>
       <Carte>
-        <div className={styles.entre}>
+        <div className={`${styles.entre} ${styles.barreRecherche}`}>
           <Champ
             label="Rechercher un dossier"
             masquerLabel
@@ -143,7 +143,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             </p>
           </div>
         </div>
-        <div className={styles.groupe}>
+        <div className={styles.rangee}>
           {d.statut !== 'terminee' && d.statut !== 'annulee' && (
             <Bouton to={`/admin/affectations?dossier=${d.code}`}>
               <UserCheck size={14} aria-hidden="true" />
@@ -202,7 +202,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             )}
           </div>
         </div>
-        <div className={styles.cadre}>
+        <div className={styles.section}>
           <p className={`${styles.etiquette} ${styles.avecIcone}`}>
             <ShieldCheck size={16} aria-hidden="true" />
             Contrôles Administration (Statut, Visibilité Client, Restitution)
@@ -227,7 +227,7 @@ function Fiche({ d }: { d: DossierConsole }) {
               }}
             />
           </div>
-          <div className={styles.groupe}>
+          <div className={styles.rangee}>
             <Bouton
               variante="marine"
               disabled={statut === d.statut}
@@ -244,7 +244,7 @@ function Fiche({ d }: { d: DossierConsole }) {
               Fixer prix
             </Bouton>
           </div>
-          <div className={styles.groupe}>
+          <div className={styles.rangee}>
             <Bouton
               variante="contour"
               onClick={() =>

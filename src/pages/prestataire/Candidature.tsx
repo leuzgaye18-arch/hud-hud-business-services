@@ -134,16 +134,18 @@ function PhotoEtNom({ d, modifier, erreur }: { d: Dossier; modifier: Modifier; e
             <User size={28} />
           </span>
         )}
-        <label className={styles.fichier}>
-          <Camera size={16} aria-hidden="true" />
-          Prendre photo
-          <input type="file" accept="image/*" capture="user" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
-        </label>
-        <label className={styles.fichier}>
-          <Upload size={16} aria-hidden="true" />
-          Importer
-          <input type="file" accept="image/*" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
-        </label>
+        <div className={styles.boutonsPhoto}>
+          <label className={styles.fichier}>
+            <Camera size={16} aria-hidden="true" />
+            Prendre photo
+            <input type="file" accept="image/*" capture="user" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
+          </label>
+          <label className={styles.fichier}>
+            <Upload size={16} aria-hidden="true" />
+            Importer
+            <input type="file" accept="image/*" className="visuellement-cache" onChange={(e) => lire(e.target.files?.[0])} />
+          </label>
+        </div>
       </div>
       <p className={styles.petit}>Photo facultative. Elle reste sur cet appareil : l’administration vous la demandera ensuite.</p>
       <Champ

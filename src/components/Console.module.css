@@ -337,3 +337,14 @@
     display: none;
   }
 }
+
+/* Mobile : bandeau court, sur une seule ligne. */
+@media (max-width: 679px) {
+  .demoSuite {
+    display: none;
+  }
+
+  .demo {
+    white-space: nowrap;
+  }
+}

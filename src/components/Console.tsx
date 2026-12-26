@@ -57,7 +57,10 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
         <Link to={accueil} className={styles.logo}>
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />
         </Link>
-        <p className={styles.demo}>{reel ? 'Données réelles · accès réservé' : 'Démonstration · données fictives'}</p>
+        <p className={styles.demo}>
+          {reel ? 'Données réelles' : 'Démonstration'}
+          <span className={styles.demoSuite}>{reel ? ' · accès réservé' : ' · données fictives'}</span>
+        </p>
         <BasculeTheme />
         {menu && (
           <button

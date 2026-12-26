@@ -201,7 +201,7 @@ function DetailMission({ d }: { d: DossierConsole }) {
               <p className={`${styles.fort} ${styles.avecIcone}`}>
                 <Inbox size={16} aria-hidden="true" /> Étape 1 · Confirmer votre prise en charge
               </p>
-              <div className={styles.groupe}>
+              <div className={styles.rangee}>
                 <Bouton variante="succes" chargement={envoi} onClick={() => void accepter()}>
                   Accepter la mission
                 </Bouton>

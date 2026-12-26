@@ -38,8 +38,10 @@
   justify-content: space-between;
   gap: 12px;
   padding: 14px;
-  border: 2px solid var(--bordure-defaut);
+  /* Fond léger et trait fin : pas de second gros cadre dans la carte. */
+  border: 1px solid var(--bordure-defaut);
   border-radius: var(--rayon-puce);
+  background: var(--fond-page);
   font: var(--texte-fort);
 }
 
@@ -70,8 +72,10 @@
   display: grid;
   gap: 6px;
   padding: 14px;
-  border: 2px solid var(--bordure-defaut);
+  /* Fond léger et trait fin : pas de second gros cadre dans la carte. */
+  border: 1px solid var(--bordure-defaut);
   border-radius: var(--rayon-puce);
+  background: var(--fond-page);
   font: var(--texte-legende);
 }
 
@@ -130,9 +134,20 @@
     flex-wrap: nowrap;
   }
 
+  /* Objet et code sur une ligne, message en dessous, bouton aligné à droite. */
   .assistance {
-    grid-template-columns: 1fr 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr;
     align-items: start;
+  }
+
+  .assistance > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .assistance > button {
+    grid-column: 1 / -1;
+    justify-self: end;
+    min-width: 180px;
   }
 }
 

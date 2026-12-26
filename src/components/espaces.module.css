@@ -612,9 +612,14 @@ a.gris {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  padding: 10px 16px;
-  border: 1px solid var(--bordure-defaut);
-  border-radius: var(--rayon-puce);
+  padding: 4px 0;
+}
+
+/* Un simple trait entre les jours : pas de cadre dans le cadre de la carte. */
+.jour + .jour {
+  margin-top: -6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--bordure-defaut);
 }
 
 .jour > label {
@@ -780,6 +785,11 @@ a.gris {
 .envoi {
   display: grid;
   gap: 8px;
+}
+
+/* Même hauteur que les champs à côté (44 px), sur ordinateur aussi. */
+.envoi > button {
+  min-height: 44px;
 }
 
 /* ---------- Progression de la candidature ---------- */
@@ -1344,4 +1354,55 @@ tr > td.celluleLarge {
 
 .boutonDanger:hover:not(:disabled) {
   background: #b91c1c;
+}
+
+/* Rangée de boutons réguliers : largeurs égales, chaque rangée remplie, pleine largeur sur mobile. */
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rangee > * {
+  flex: 1 1 180px;
+}
+
+/* Bloc séparé par un trait plutôt qu'un cadre dans la carte (évite les contours doublés). */
+.section {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+/* La recherche garde toute sa largeur ; le compteur passe dessous quand la place manque (mobile). */
+.barreRecherche > :first-child {
+  flex: 1 1 280px;
+}
+
+/* Mobile : vignette plus petite pour laisser la place au titre de la mission. */
+@media (max-width: 679px) {
+  .entete .vignette {
+    width: 72px;
+    height: 56px;
+  }
+}
+
+/* Candidature : les deux boutons photo empilés, de même largeur, à côté de l'avatar. */
+.boutonsPhoto {
+  display: grid;
+  flex: 1 1 160px;
+  gap: 8px;
+  max-width: 260px;
+}
+
+/* Ordinateur : un bouton trop long passe seul sur sa ligne au lieu de couper son texte. */
+@media (min-width: 680px) {
+  .rangee > * {
+    white-space: nowrap;
+  }
+}
+
+.boutonsPhoto > .fichier {
+  width: auto;
 }
