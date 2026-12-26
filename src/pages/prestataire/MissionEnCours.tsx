@@ -9,7 +9,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
 import { aLAtelier, heure, majDossier, majPrestataire, type DossierConsole } from '../../donnees/console'
 import { appliquerPiecesDemo } from '../../donnees/administration'
-import { agir, noterPieces } from '../../donnees/espacePrestataire'
+import { agir, noterPieces, terminerMission, useRapportsEnAttente } from '../../donnees/espacePrestataire'
 import { messagesStock, type ChoixPiece } from '../../donnees/stock'
 import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
@@ -90,6 +90,21 @@ export function MissionEnCours() {
                 { nom: 'Téléphone', valeur: d.telephoneAutorise ? d.telephone : 'Sur autorisation' },
                 { nom: d.adresse ? 'Adresse' : 'Zone', valeur: lieu(d) },
                 { nom: aLAtelier(d) ? 'Début' : 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
+                // Migration 0028 : le technicien sait si le client a validé le prix en ligne.
+                ...(d.tarif && !d.retourDe
+                  ? [
+                      {
+                        nom: 'Devis',
+                        valeur:
+                          d.reponseDevis?.reponse === 'acceptee'
+                            ? 'Accepté par le client'
+                            : d.reponseDevis?.reponse === 'refusee'
+                              ? 'Refusé : attendez la coordination'
+                              : 'En attente du client',
+                        ton: d.reponseDevis?.reponse === 'acceptee' ? ('succes' as const) : ('attente' as const),
+                      },
+                    ]
+                  : []),
               ]}
             />
           </Carte>
@@ -134,8 +149,11 @@ export function Rapport() {
   const [pieces, setPieces] = useState<ChoixPiece[]>(() =>
     'd' in mission ? (mission.d.pieces ?? []).map((p) => ({ piece: p.piece, quantite: p.quantite })) : [],
   )
+  const enAttente = useRapportsEnAttente()
   if ('ailleurs' in mission) return mission.ailleurs
   const { d } = mission
+  // Migration 0028 : rapport déjà gardé sur le téléphone, en attente de réseau.
+  const garde = enAttente.find((r) => r.code === d.code && !r.erreur)
   const duree = d.rapport?.duree || (d.arrivee ? dureeEntre(d.arrivee, depart) : '')
 
   async function soumettre(e: FormEvent<HTMLFormElement>) {
@@ -158,6 +176,19 @@ export function Rapport() {
     if (!brouillon && sansSignature && raison.trim().length < 5) return setErreur('Écrivez pourquoi le client n’a pas signé (5 caractères au moins).')
     if (!choixValides(pieces)) return setErreur('Indiquez une quantité pour chaque pièce, ou retirez la ligne.')
     const signe = sansSignature ? { sans_signature: raison.trim() } : { signature, signataire: signataire.trim() }
+    // Migration 0028 : vraie mission clôturée → pièces puis clôture, gardées sur le téléphone si le réseau manque.
+    if (reel && !brouillon) {
+      setEnvoi(true)
+      const resultat = await terminerMission(d.code, piecesChangees(pieces, d.pieces ?? []) ? pieces : undefined, { ...rapport, ...signe })
+      setEnvoi(false)
+      if (resultat === 'attente') {
+        notifier('En attente de réseau', 'Le rapport, la signature et les pièces sont gardés sur ce téléphone. Ils partiront dès le retour du réseau.', 'info')
+        // On reste sur la page : sans réseau, l'écran suivant pourrait ne pas se charger.
+        return
+      }
+      if (resultat) return setErreur(resultat)
+      return naviguer(`/prestataire/missions/${d.code}/terminee`, { replace: true })
+    }
     // Les pièces d'abord : le stock baisse, et une pièce manquante arrête l'envoi avant la fin de la mission.
     if (piecesChangees(pieces, d.pieces ?? [])) {
       setEnvoi(true)
@@ -276,13 +307,18 @@ export function Rapport() {
             />
           </Carte>
           <Carte>
+            {garde && (
+              <Encart ton="attente" rond={false} role="status">
+                En attente de réseau : ce rapport est gardé sur le téléphone et partira dès le retour du réseau.
+              </Encart>
+            )}
             {erreur && (
               <Encart ton="erreur" rond={false} role="alert">
                 {erreur}
               </Encart>
             )}
             <div className={styles.actions}>
-              <Bouton type="submit" taille="large" chargement={envoi}>
+              <Bouton type="submit" taille="large" chargement={envoi} disabled={Boolean(garde)}>
                 Envoyer le rapport
               </Bouton>
               <Bouton type="submit" name="action" value="brouillon" variante="contour" taille="large" disabled={envoi}>

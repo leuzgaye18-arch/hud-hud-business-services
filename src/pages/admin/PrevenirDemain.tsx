@@ -4,7 +4,7 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
 import { lienWhatsappVers, marquerPrevenu, useAdmin } from '../../donnees/administration'
-import { rappelsDemain } from '../../donnees/rappels'
+import { entretiensAProposer, rappelsDemain, type Rappel } from '../../donnees/rappels'
 import { serveurActif } from '../../serveur'
 import { useAction } from './commun'
 
@@ -13,16 +13,19 @@ export function PrevenirDemain() {
   const { dossiers, contrats = [], prestataires, rappels = [] } = useAdmin()
   const notifier = useNotifier()
   const agir = useAction()
-  const liste = rappelsDemain(dossiers, contrats, (id) => prestataires.find((p) => p.id === id)?.nom)
+  const demain = rappelsDemain(dossiers, contrats, (id) => prestataires.find((p) => p.id === id)?.nom)
+  // Migration 0028 : entretiens à proposer six mois après l'intervention.
+  const entretiens = entretiensAProposer(dossiers)
+  const liste: Rappel[] = [...demain, ...entretiens]
   const restants = liste.filter((r) => !rappels.includes(r.cle)).length
   return (
     <Carte>
       <h2 className={`${styles.fort} ${styles.avecIcone}`}>
         <CalendarCheck size={18} aria-hidden="true" />
-        À prévenir pour demain ({restants})
+        À prévenir ({restants})
       </h2>
       {liste.length === 0 ? (
-        <p className={styles.discret}>Aucun rendez-vous ni visite d’entretien demain.</p>
+        <p className={styles.discret}>Aucun rendez-vous ni visite d’entretien demain, aucun entretien à proposer.</p>
       ) : (
         <ul className={styles.relances}>
           {liste.map((r) => {

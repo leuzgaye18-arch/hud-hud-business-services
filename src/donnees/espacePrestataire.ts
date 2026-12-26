@@ -4,6 +4,7 @@ import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierCons
 import { dateFr } from './dates'
 import { fcfa } from './format'
 import { messagesStock, type ChoixPiece, type PieceAtelier } from './stock'
+import type { ObjectifTechnicien } from './objectifs'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -41,6 +42,16 @@ type Reponse = {
     recu?: number
   }
   versements?: { montant: number; moyen: 'especes' | 'wave' | 'orange_money'; le: string }[]
+  /** Migration 0028 : objectif du mois en cours, fixé par le gérant. */
+  objectif?: {
+    mois: string
+    missions: number
+    note_min: number | string | null
+    retours_max: number | null
+    faites: number
+    note: number | string | null
+    retours: number
+  } | null
   /** Migration 0024. */
   pieces?: PieceAtelier[]
   visites?: {
@@ -79,13 +90,16 @@ type Reponse = {
     taches: [string, boolean][]
     rapport: DossierConsole['rapport'] | null
     rapport_le: string | null
+    /** Migration 0028. */
+    devis_reponse?: 'acceptee' | 'refusee' | null
+    devis_repondu_le?: string | null
     note: number | null
     commentaire: string | null
     pieces?: { piece: string; nom: string; quantite: number }[]
   }[]
 }
 
-type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[] }
+type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[]; objectif?: ObjectifTechnicien }
 export type EspacePrestataire = ({ etat: 'chargement' | 'erreur' | 'ferme' } & Contenu) | ({ etat: 'pret' } & Contenu)
 
 const versStatut: Record<string, DossierConsole['statut']> = {
@@ -173,6 +187,8 @@ function traduire(r: Reponse): Contenu {
     rapport: m.rapport ?? undefined,
     rapportEnvoye: Boolean(m.rapport_le),
     depart: m.rapport_le ? heureDe(m.rapport_le) : undefined,
+    reponseDevis:
+      m.devis_reponse && m.devis_repondu_le ? { reponse: m.devis_reponse, le: m.devis_repondu_le, motif: '', rappel: false } : undefined,
     creeLe: m.creee_le,
     avis: m.note ? { note: m.note, commentaire: m.commentaire ?? '' } : undefined,
     pieces: m.pieces,
@@ -191,7 +207,19 @@ function traduire(r: Reponse): Contenu {
     adresse: v.adresse,
     note: v.note,
   }))
-  return { moi, missions, pieces: r.pieces ?? [], visites }
+  const o = r.objectif
+  const objectif: ObjectifTechnicien | undefined = o
+    ? {
+        mois: o.mois,
+        missions: o.missions,
+        noteMin: o.note_min === null ? undefined : Number(o.note_min),
+        retoursMax: o.retours_max ?? undefined,
+        faites: o.faites,
+        note: o.note === null ? undefined : Number(o.note),
+        retours: o.retours,
+      }
+    : undefined
+  return { moi, missions, pieces: r.pieces ?? [], visites, objectif }
 }
 
 /* ---------- Magasin ---------- */
@@ -226,6 +254,7 @@ export async function rechargerMissions() {
         missions: espace?.missions ?? [],
         pieces: espace?.pieces ?? [],
         visites: espace?.visites ?? [],
+        objectif: espace?.objectif,
       })
   }
 }
@@ -313,3 +342,105 @@ export function useEspacePrestataire() {
   // La lecture est lancée par MiseEnPagePrestataire, à l'ouverture et à chaque changement d'écran.
   return vu ?? { etat: 'chargement' as const, moi: profilVide(prestataireGoogle), missions: [], pieces: [], visites: [] }
 }
+
+/* ---------- Rapport sans réseau (migration 0028, côté téléphone) ---------- */
+
+/** Rapport final gardé sur le téléphone quand le réseau manque ; il part dès que le réseau revient. */
+export type RapportEnAttente = { code: string; pieces?: ChoixPiece[]; valeurs: Record<string, unknown>; depuis: string; erreur?: string }
+
+const CLE_FILE = 'hudhud-rapports-en-attente-v1'
+const abonnesFile = new Set<() => void>()
+let file: RapportEnAttente[] = (() => {
+  try {
+    return JSON.parse(localStorage.getItem(CLE_FILE) ?? '[]') as RapportEnAttente[]
+  } catch {
+    return []
+  }
+})()
+
+function changerFile(suite: RapportEnAttente[]) {
+  file = suite
+  try {
+    localStorage.setItem(CLE_FILE, JSON.stringify(suite))
+  } catch {
+    // Mémoire du téléphone pleine : la file reste en mémoire tant que la page est ouverte.
+  }
+  abonnesFile.forEach((f) => f())
+}
+
+export function useRapportsEnAttente() {
+  return useSyncExternalStore(
+    (f) => {
+      abonnesFile.add(f)
+      return () => abonnesFile.delete(f)
+    },
+    () => file,
+  )
+}
+
+/** Vrai quand l'erreur vient d'une coupure (pas de réseau, serveur injoignable), pas d'un refus du serveur. */
+export const coupureReseau = (e: unknown) =>
+  (typeof navigator !== 'undefined' && !navigator.onLine) ||
+  /failed to fetch|networkerror|load failed|network request failed|fetch failed|timeout/i.test(String((e as { message?: string })?.message ?? e))
+
+/**
+ * Pièces puis clôture de la mission. Rend '' (envoyé), 'attente' (gardé sur le téléphone faute de réseau)
+ * ou le message d'erreur du serveur.
+ */
+export async function terminerMission(code: string, pieces: ChoixPiece[] | undefined, valeurs: Record<string, unknown>) {
+  let restantes = pieces
+  try {
+    if (restantes) await noterPiecesMission(code, restantes)
+    restantes = undefined
+    await agirMission(code, 'terminer', valeurs)
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    if (coupureReseau(e)) {
+      changerFile([...file.filter((x) => x.code !== code), { code, pieces: restantes, valeurs, depuis: new Date().toISOString() }])
+      return 'attente'
+    }
+    await rechargerMissions()
+    const c = (e as { message?: string }).message ?? ''
+    return messagesStock[c] ?? messages[c] ?? 'Action impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
+let envoiEnCours = false
+
+/** Renvoie les rapports gardés. Rend le nombre de rapports partis. */
+export async function envoyerRapportsEnAttente() {
+  if (envoiEnCours || !file.length || !missionsReelles()) return 0
+  envoiEnCours = true
+  let partis = 0
+  try {
+    for (const r of [...file]) {
+      try {
+        if (r.pieces) {
+          await noterPiecesMission(r.code, r.pieces)
+          changerFile(file.map((x) => (x.code === r.code ? { ...x, pieces: undefined } : x)))
+        }
+        await agirMission(r.code, 'terminer', r.valeurs)
+        changerFile(file.filter((x) => x.code !== r.code))
+        partis++
+      } catch (e) {
+        if (coupureReseau(e)) break
+        const c = (e as { message?: string }).message ?? ''
+        // Déjà clôturée (envoi précédent arrivé malgré la coupure) : rien à refaire.
+        await rechargerMissions()
+        const deja = c === 'etape_invalide' && espace?.missions.find((m) => m.code === r.code)?.statut === 'terminee'
+        if (deja) {
+          changerFile(file.filter((x) => x.code !== r.code))
+          partis++
+        } else changerFile(file.map((x) => (x.code === r.code ? { ...x, erreur: messagesStock[c] ?? messages[c] ?? 'Envoi refusé par le serveur.' } : x)))
+      }
+    }
+  } finally {
+    envoiEnCours = false
+  }
+  if (partis) await rechargerMissions()
+  return partis
+}
+
+/** Retire un rapport bloqué (refusé par le serveur), pour le refaire depuis la mission. */
+export const oublierRapport = (code: string) => changerFile(file.filter((x) => x.code !== code))

@@ -51,6 +51,7 @@ const VerificationCode = lazy(() => import('./pages/compte/VerificationCode').th
 const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m.Suivi })))
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
 const Espace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.Espace })))
+const Carnet = lazy(() => import('./pages/espace/Carnet').then((m) => ({ default: m.Carnet })))
 const PageLegale = lazy(() => import('./pages/informations/PageLegale').then((m) => ({ default: m.PageLegale })))
 const Aide = lazy(() => import('./pages/informations/Aide').then((m) => ({ default: m.Aide })))
 const MiseEnPagePrestataire = lazy(() => import('./pages/prestataire/MiseEnPagePrestataire').then((m) => ({ default: m.MiseEnPagePrestataire })))
@@ -89,6 +90,7 @@ const Statistiques = lazy(() => import('./pages/admin/Statistiques').then((m) =>
 const Planning = lazy(() => import('./pages/admin/Planning').then((m) => ({ default: m.Planning })))
 const CodesPromo = lazy(() => import('./pages/admin/CodesPromo').then((m) => ({ default: m.CodesPromo })))
 const Depenses = lazy(() => import('./pages/admin/Depenses').then((m) => ({ default: m.Depenses })))
+const Caisse = lazy(() => import('./pages/admin/Caisse').then((m) => ({ default: m.Caisse })))
 const Fournisseurs = lazy(() => import('./pages/admin/Fournisseurs').then((m) => ({ default: m.Fournisseurs })))
 const Equipe = lazy(() => import('./pages/admin/Equipe').then((m) => ({ default: m.Equipe })))
 const PaiementsPrestataires = lazy(() =>
@@ -159,6 +161,7 @@ const routeur = createBrowserRouter([
           { path: 'recu/:code', element: charger(<RecuIntervention />) },
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
+          { path: 'carnet', element: charger(<Carnet />) },
           ...(['conditions', 'confidentialite', 'garantie', 'zones', 'reclamations'] as const).map((page) => ({
             path: page,
             element: charger(<PageLegale key={page} page={page} />),
@@ -215,6 +218,7 @@ const routeur = createBrowserRouter([
           { path: 'codes', element: charger(<CodesPromo />) },
           { path: 'depenses', element: charger(<Depenses />) },
           { path: 'fournisseurs', element: charger(<Fournisseurs />) },
+          { path: 'caisse', element: charger(<Caisse />) },
           { path: 'equipe', element: charger(<Equipe />) },
           { path: 'avis', element: charger(<AvisClients />) },
           { path: 'journal', element: charger(<Contenu />) },

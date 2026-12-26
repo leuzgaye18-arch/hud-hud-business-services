@@ -85,6 +85,10 @@ export type InterventionClient = {
   garantie?: { mois: number; jusquAu: string; active: boolean }
   retourGarantie: boolean
   remise?: number
+  /** Migration 0028 : carnet de l'appareil (fin de l'intervention, pièces posées, bon signé). */
+  finLe?: string
+  pieces?: { nom: string; quantite: number }[]
+  signature?: { le: string; nom: string | null }
 }
 
 type ContratLu = {
@@ -118,6 +122,10 @@ type InterventionLue = {
   retour_garantie: boolean
   /** Migration 0026 : remise déjà déduite de recu.montant. */
   remise?: number
+  /** Migration 0028. */
+  fin_le?: string | null
+  pieces?: { nom: string; quantite: number }[]
+  signature?: { le: string; nom: string | null } | null
 }
 
 /** Migration 0026 : code de parrainage du client et avoirs gagnés (2 000 FCFA par filleul). */
@@ -214,6 +222,9 @@ function lire(brut: unknown): EspaceClient {
       garantie: i.garantie ? { mois: i.garantie.mois, jusquAu: i.garantie.jusqu_au, active: i.garantie.active } : undefined,
       retourGarantie: i.retour_garantie,
       remise: i.remise,
+      finLe: i.fin_le ?? undefined,
+      pieces: i.pieces ?? [],
+      signature: i.signature ?? undefined,
     })),
     parrainage: r.parrainage
       ? { code: r.parrainage.code, filleuls: r.parrainage.filleuls, gagnes: r.parrainage.gagnes, disponible: r.parrainage.disponible, enCours: r.parrainage.en_cours }

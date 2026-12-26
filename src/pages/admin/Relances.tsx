@@ -5,7 +5,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
 import { lienWhatsappVers, noterRelanceDossier, useAdmin } from '../../donnees/administration'
 import type { DossierConsole } from '../../donnees/console'
-import { factureEnRetard, periodeFr, type Contrat } from '../../donnees/contrats'
+import { echeanceContrat, factureEnRetard, joursAvant, periodeFr, type Contrat } from '../../donnees/contrats'
 import { jourIso, souhaitFr } from '../../donnees/dates'
 import { stockBas, type Piece } from '../../donnees/stock'
 import { fcfa } from '../../donnees/format'
@@ -34,7 +34,13 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
       liste.push({ d, raison: `Rendez-vous à rappeler · ${d.creneau}`, modele: 'rappelRdv' })
     if (d.souhait && !d.rdvLe && d.mode !== 'depot' && ['nouvelle', 'attente', 'sollicite', 'acceptee'].includes(d.statut))
       liste.push({ d, raison: `Rendez-vous à fixer · souhait du client : ${souhaitFr(d.souhait)}` })
-    if (d.statut === 'diagnostic' && d.tarif && maintenant - derniereActivite(d) > DEUX_JOURS)
+    // Migration 0028 : devis refusé en ligne, rappel demandé ou contre-proposition à faire.
+    if (d.reponseDevis?.reponse === 'refusee' && !['terminee', 'annulee'].includes(d.statut))
+      liste.push({
+        d,
+        raison: `Devis refusé en ligne${d.reponseDevis.rappel ? ' · rappel demandé' : ''}${d.reponseDevis.motif ? ` : « ${d.reponseDevis.motif} »` : ''} · proposez un autre prix ou annulez`,
+      })
+    else if (d.statut === 'diagnostic' && d.tarif && !d.reponseDevis && maintenant - derniereActivite(d) > DEUX_JOURS)
       liste.push({ d, raison: `Prix communiqué (${fcfa(d.tarif)}) sans suite depuis plus de 2 jours`, modele: 'relancePrix' })
     if (d.statut === 'terminee' && (d.mode === 'depot' || d.mode === 'livraison') && !d.restitue)
       liste.push({ d, raison: d.mode === 'depot' ? 'Appareil prêt, pas encore récupéré à l’atelier' : 'Appareil prêt, à rapporter par le livreur', modele: 'pret' })
@@ -57,6 +63,24 @@ export function autresRelances(contrats: Contrat[], pieces: Piece[]): AutreRelan
       const aFixer = c.visites.filter((v) => v.mois === mois && v.statut === 'a_planifier').length
       if (aFixer)
         liste.push({ cle: `planifier ${c.id}`, titre: c.entreprise, raison: `${aFixer} visite${aFixer > 1 ? 's' : ''} d’entretien à planifier ce mois-ci`, vers, ouvrir: 'Planifier' })
+      // Migration 0028 : renouvellement annuel à proposer 30 jours avant l'échéance.
+      const echeance = !c.finLe ? echeanceContrat(c) : undefined
+      const reste = echeance ? joursAvant(echeance) : Infinity
+      if (echeance && reste <= 30) {
+        const le = echeance.split('-').reverse().join('/')
+        liste.push({
+          cle: `renouveler ${c.id}`,
+          titre: c.entreprise,
+          raison: `Contrat à renouveler le ${le} (${reste <= 0 ? 'aujourd’hui' : `dans ${reste} jour${reste > 1 ? 's' : ''}`}) · notez la réponse sur la fiche`,
+          vers,
+          ouvrir: 'Ouvrir le contrat',
+          telephone: c.telephone,
+          message: {
+            titre: 'Proposer le renouvellement',
+            texte: `Bonjour ${c.nom}, c’est Hud Hud Business Services. Votre contrat d’entretien arrive à son terme le ${le}. Souhaitez-vous le renouveler pour une année de plus, aux mêmes conditions ? Répondez simplement à ce message. Merci de votre confiance !`,
+          },
+        })
+      }
     }
     for (const f of c.factures)
       if (factureEnRetard(f))

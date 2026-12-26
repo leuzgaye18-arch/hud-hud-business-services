@@ -7,9 +7,9 @@ import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../.
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
 import { lienWhatsapp } from '../../mise-en-page/contact'
-import { dossiers, libelleRemise, phraseSignature, type Dossier } from '../../donnees/dossiers'
+import { dossiers, libelleRemise, phraseSignature, type Dossier, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
-import { consulterDossier, ErreurEnvoi, noterDossierServeur, serveurActif, signalerGarantie } from '../../serveur'
+import { consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
 import styles from './Suivi.module.css'
 
@@ -183,6 +183,10 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
           <p>{dossier.code}</p>
         </div>
       </Carte>
+
+      {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.retourGarantie && (
+        <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
+      )}
 
       <Carte className={styles.progression} titre={nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}>
         {nouveau && (
@@ -444,6 +448,90 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
           {envoi ? 'Envoi…' : 'Envoyer mon avis'}
         </Bouton>
       </form>
+    </Carte>
+  )
+}
+
+/** Migration 0028 : le client accepte ou refuse le prix confirmé ; en cas de refus, il peut demander à être rappelé. */
+function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis: ReponseDevis; estServeur: boolean }) {
+  const [etat, setEtat] = useState(devis)
+  const [refus, setRefus] = useState(false)
+  const [motif, setMotif] = useState('')
+  const [rappel, setRappel] = useState(true)
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
+
+  async function repondre(reponse: 'acceptee' | 'refusee') {
+    setErreur('')
+    if (estServeur) {
+      setEnvoi(true)
+      try {
+        await repondreDevis(dossier.code, reponse, reponse === 'refusee' ? motif.trim() : '', reponse === 'refusee' && rappel)
+      } catch (e) {
+        setEnvoi(false)
+        return setErreur(e instanceof ErreurEnvoi ? e.message : 'Votre réponse n’est pas partie. Vérifiez votre connexion et réessayez.')
+      }
+      setEnvoi(false)
+    }
+    setEtat({ ...etat, reponse, le: new Date().toISOString(), rappel: reponse === 'refusee' && rappel })
+  }
+
+  if (etat.reponse)
+    return (
+      <Carte titre="Votre devis">
+        <p className={etat.reponse === 'acceptee' ? styles.devisAccepte : styles.devisRefuse} role="status">
+          {etat.reponse === 'acceptee'
+            ? `Devis accepté${etat.le ? ` le ${dateFr(etat.le)}` : ''} · ${fcfa(etat.montant)}. La réparation peut commencer.`
+            : `Devis refusé${etat.le ? ` le ${dateFr(etat.le)}` : ''}.${etat.rappel ? ' Notre équipe vous rappelle pour en discuter.' : ''}`}
+        </p>
+      </Carte>
+    )
+
+  return (
+    <Carte titre="Votre devis à valider">
+      <div className={styles.devisEnLigne}>
+        <p>
+          Prix confirmé par notre équipe après examen de votre appareil : <b>{fcfa(etat.montant)}</b>
+          {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`}. Main-d’œuvre et pièces comprises,
+          intervention garantie.
+        </p>
+        {!refus ? (
+          <div className={styles.boutonsDevis}>
+            <Bouton variante="succes" taille="large" disabled={envoi} onClick={() => void repondre('acceptee')}>
+              J’accepte le devis
+            </Bouton>
+            <Bouton variante="contour" taille="large" disabled={envoi} onClick={() => setRefus(true)}>
+              Je refuse
+            </Bouton>
+          </div>
+        ) : (
+          <>
+            <Zone
+              label="Pourquoi refusez-vous ? (facultatif)"
+              value={motif}
+              maxLength={300}
+              onChange={(e) => setMotif(e.target.value)}
+              placeholder="Trop cher, je préfère attendre…"
+            />
+            <Case checked={rappel} onChange={(e) => setRappel(e.target.checked)}>
+              Rappelez-moi pour en discuter
+            </Case>
+            <div className={styles.boutonsDevis}>
+              <Bouton variante="marine" taille="large" disabled={envoi} onClick={() => void repondre('refusee')}>
+                Envoyer mon refus
+              </Bouton>
+              <Bouton variante="contour" taille="large" disabled={envoi} onClick={() => setRefus(false)}>
+                Retour
+              </Bouton>
+            </div>
+          </>
+        )}
+        {erreur && (
+          <p className={styles.erreurDevis} role="alert">
+            {erreur}
+          </p>
+        )}
+      </div>
     </Carte>
   )
 }

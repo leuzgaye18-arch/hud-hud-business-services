@@ -4,6 +4,8 @@ import { Encart } from '../../components/ui'
 import { experience, useConsole, type DossierConsole } from '../../donnees/console'
 import { useEspacePrestataire, type VisiteTechnicien } from '../../donnees/espacePrestataire'
 import type { PieceAtelier } from '../../donnees/stock'
+import { progression, type ObjectifTechnicien } from '../../donnees/objectifs'
+import { jourIso } from '../../donnees/dates'
 
 /** Compte de démonstration (identifiant et mot de passe) : Moussa Diop et ses missions d'exemple. */
 export const MOI = 'moussa'
@@ -15,7 +17,7 @@ export const MOI = 'moussa'
 export function useMoi() {
   const etat = useConsole()
   const reel = useEspacePrestataire()
-  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, reel }
+  if (reel) return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, objectif: reel.objectif, reel }
   const trouve = etat.prestataires.find((p) => p.id === MOI)!
   const missions = etat.dossiers.filter((d) => d.prestataire === MOI)
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
@@ -46,7 +48,11 @@ export function useMoi() {
         note: c.note,
       })),
   )
-  return { ...etat, moi, missions, pieces, visites, reel: null }
+  // Migration 0028 : l'objectif du mois et la progression, calculés comme le serveur.
+  const mois = jourIso().slice(0, 7)
+  const fixe = (etat.objectifs ?? []).find((o) => o.prestataire === MOI && o.mois.startsWith(mois))
+  const objectif: ObjectifTechnicien | undefined = fixe && { ...fixe, ...progression(etat.dossiers, MOI, mois) }
+  return { ...etat, moi, missions, pieces, visites, objectif, reel: null }
 }
 
 /** « Zone (adresse) » quand l'adresse est connue ; les vraies missions ne donnent que la zone. */

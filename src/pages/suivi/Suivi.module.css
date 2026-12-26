@@ -433,3 +433,38 @@
   color: var(--texte-succes);
   font: var(--texte-legende);
 }
+
+/* Migration 0028 : devis à valider en ligne. */
+.devisEnLigne {
+  display: grid;
+  gap: 16px;
+}
+
+.boutonsDevis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.devisAccepte,
+.devisRefuse {
+  padding: 12px 16px;
+  border-radius: var(--rayon-puce);
+  font: var(--texte-legende);
+}
+
+.devisAccepte {
+  border: 1px solid var(--bordure-succes);
+  background: var(--fond-succes);
+  color: var(--texte-succes);
+}
+
+.devisRefuse {
+  border: 1px solid var(--bordure-defaut);
+  color: var(--texte-secondaire);
+}
+
+.erreurDevis {
+  color: var(--texte-erreur);
+  font: var(--texte-legende);
+}

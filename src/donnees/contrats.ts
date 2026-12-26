@@ -50,7 +50,37 @@ export type Contrat = {
   note: string
   visites: VisiteContrat[]
   factures: FactureContrat[]
+  /** Migration 0028 : renouvellement annuel décidé jusqu'à cette date, ou fin du contrat (non renouvelé). */
+  renouveleJusquAu?: string
+  finLe?: string
 }
+
+/**
+ * Prochaine échéance annuelle (AAAA-MM-JJ) : la date de renouvellement décidée, sinon le prochain anniversaire du début.
+ * Même calcul que echeance_contrat (0028).
+ */
+export function echeanceContrat(c: Pick<Contrat, 'debut' | 'renouveleJusquAu'>, aujourdhui = jourIsoLocal()) {
+  if (!c.debut) return undefined
+  if (c.renouveleJusquAu && c.renouveleJusquAu >= aujourdhui) return c.renouveleJusquAu
+  const [a, m, j] = c.debut.split('-').map(Number)
+  let annee = a + 1
+  const date = (y: number) => {
+    // 29 février : comme Postgres, le 28 les années non bissextiles.
+    const jour = Math.min(j, new Date(y, m, 0).getDate())
+    return `${y}-${String(m).padStart(2, '0')}-${String(jour).padStart(2, '0')}`
+  }
+  while (date(annee) < aujourdhui) annee++
+  return date(annee)
+}
+
+const jourIsoLocal = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/** Jours restants avant l'échéance ; l'alerte de renouvellement apparaît à 30 jours. */
+export const joursAvant = (iso: string, aujourdhui = jourIsoLocal()) =>
+  Math.round((new Date(`${iso}T12:00:00`).getTime() - new Date(`${aujourdhui}T12:00:00`).getTime()) / 864e5)
 
 /** Mêmes formules que la page Abonnements et que prix_formule / visites_formule (0024). */
 export const formulesContrat: Record<string, { prix: number; visites: number; court: string }> = {

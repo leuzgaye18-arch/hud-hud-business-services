@@ -1,4 +1,4 @@
-import { Building2, CalendarClock, MessageCircle, Receipt } from 'lucide-react'
+import { Building2, CalendarClock, MessageCircle, Receipt, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -7,6 +7,7 @@ import styles from '../../components/espaces.module.css'
 import { Badge, Carte, Champ, EtatVide, Filtres, Liste, Zone, type Ton } from '../../components/ui'
 import {
   agirVisite,
+  deciderRenouvellement,
   encaisserFactureContrat,
   lienWhatsappVers,
   preparerContratsDemo,
@@ -15,8 +16,10 @@ import {
   type ActionVisite,
 } from '../../donnees/administration'
 import {
+  echeanceContrat,
   factureEnRetard,
   formulesContrat,
+  joursAvant,
   moisFr,
   montantEcheance,
   moyensContrat,
@@ -273,9 +276,53 @@ function FicheContrat({ c, onOuvrir }: { c: Contrat; onOuvrir: () => void }) {
           </div>
         </div>
       </Carte>
+      {c.statut === 'actif' && c.debut && <RenouvellementContrat c={c} onOuvrir={onOuvrir} />}
       {c.statut !== 'demande' && <VisitesContrat c={c} />}
       {c.factures.length > 0 && <FacturesContrat c={c} />}
     </div>
+  )
+}
+
+/** Migration 0028 : renouvellement annuel à la date anniversaire, décidé par l'équipe. */
+function RenouvellementContrat({ c, onOuvrir }: { c: Contrat; onOuvrir: () => void }) {
+  const essai = useEssai()
+  const echeance = echeanceContrat(c)!
+  const reste = joursAvant(echeance)
+  const le = (iso: string) => dateFr(iso, false).toLowerCase()
+  const decider = (renouvele: boolean) => {
+    onOuvrir()
+    void essai(
+      () => deciderRenouvellement(c, renouvele),
+      renouvele ? 'Contrat renouvelé' : 'Fin du contrat notée',
+      renouvele ? 'Une année de plus après l’échéance.' : `Le contrat s’arrête le ${le(echeance)}. Résiliez-le ce jour-là.`,
+    )
+  }
+  return (
+    <Carte>
+      <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+        <RefreshCw size={16} aria-hidden="true" /> Renouvellement
+      </h2>
+      {c.finLe ? (
+        <p className={styles.orange}>
+          Le client ne renouvelle pas : le contrat se termine le {le(c.finLe)}. Pensez à le résilier ce jour-là.
+        </p>
+      ) : (
+        <p className={reste <= 30 ? styles.orange : styles.discret}>
+          {c.renouveleJusquAu ? `Renouvelé jusqu’au ${le(c.renouveleJusquAu)}.` : `Prochaine échéance annuelle : ${le(echeance)}`}
+          {reste <= 30 && ` · dans ${Math.max(0, reste)} jour${reste > 1 ? 's' : ''} : demandez au client s’il continue.`}
+        </p>
+      )}
+      <div className={styles.rangee}>
+        {!c.finLe && (
+          <Bouton variante="succes" onClick={() => decider(true)}>
+            Renouvelé
+          </Bouton>
+        )}
+        <Bouton variante="contour" onClick={() => decider(!!c.finLe)}>
+          {c.finLe ? 'Finalement, il renouvelle' : 'Ne renouvelle pas'}
+        </Bouton>
+      </div>
+    </Carte>
   )
 }
 

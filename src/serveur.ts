@@ -1,4 +1,4 @@
-import type { Dossier, RecuDossier, RemiseDossier, SignatureDossier } from './donnees/dossiers'
+import type { Dossier, RecuDossier, RemiseDossier, ReponseDevis, SignatureDossier } from './donnees/dossiers'
 import { fcfa } from './donnees/format'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
@@ -120,6 +120,8 @@ type DossierServeur = {
   remise?: RemiseDossier | null
   /** Migration 0027. */
   signature?: SignatureDossier | null
+  /** Migration 0028. */
+  devis?: ReponseDevis | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -170,9 +172,23 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       retourOuvert: d.retour_ouvert ?? undefined,
       remise: d.remise ?? undefined,
       signature: d.signature ?? undefined,
+      reponseDevis: d.devis ?? undefined,
     },
     note: d.note,
   }
+}
+
+const refusDevis: Record<string, string> = {
+  devis_deja_repondu: 'Vous avez déjà répondu à ce devis. Rechargez la page.',
+  devis_clos: 'Ce dossier est terminé ou annulé : le devis ne peut plus changer.',
+  pas_de_devis: 'Le prix n’est pas encore confirmé par notre équipe.',
+}
+
+/** Migration 0028 : le client accepte ou refuse le prix confirmé, depuis son suivi. */
+export async function repondreDevis(code: string, reponse: 'acceptee' | 'refusee', motif = '', rappel = false) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('repondre_devis', { p_code: code, p_reponse: reponse, p_motif: motif, p_rappel: rappel })
+  if (error) throw new ErreurEnvoi(refusDevis[error.message] ?? 'Votre réponse n’est pas partie. Vérifiez votre connexion et réessayez.')
 }
 
 const refusGarantie: Record<string, string> = {

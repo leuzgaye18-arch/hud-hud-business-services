@@ -3,13 +3,15 @@ import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
 import { moyensFrais, type MoyenFrais } from './console'
 import { dateHeure, fcfa } from './format'
-import { formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
+import { echeanceContrat, formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
 import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
 import { messagesCode, type CodePromo, type ReductionDossier } from './promo'
 import { categoriesDepense, messagesDepense, type Depense } from './depenses'
 import { messagesEquipe, roles, type Membre, type RoleAdmin } from './equipe'
 import { messageCommande, type CommandeFournisseur, type Fournisseur, type StatutCommandeF } from './fournisseurs'
+import { messagesCaisse, type Caisse, type MontantsCaisse } from './caisse'
+import { messagesObjectif, type Objectif } from './objectifs'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -78,6 +80,8 @@ const vide: Etat = {
   rappels: [],
   fournisseurs: [],
   commandesFournisseurs: [],
+  caisses: [],
+  objectifs: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -192,6 +196,12 @@ type Reponse = {
     taches?: [string, boolean][]
     rapport?: DossierConsole['rapport'] | null
     rapport_le?: string | null
+    /** Migration 0028. */
+    devis_reponse?: 'acceptee' | 'refusee' | null
+    devis_repondu_le?: string | null
+    devis_motif?: string
+    devis_rappel?: boolean
+    devis_montant?: number | null
     /** Migration 0024. */
     pieces?: { piece: string; nom: string; quantite: number; prix_achat?: number; par: string }[]
     /** Migration 0026. */
@@ -253,6 +263,9 @@ type Reponse = {
     utilisees: number
     fournisseur_id?: string | null
   }[]
+  /** Migration 0028 : clôtures de caisse et objectifs des techniciens (gérant). */
+  caisses?: { jour: string; attendu: MontantsCaisse; compte: MontantsCaisse; ecart: number; note: string; cloture_par: string; cloture_le: string }[]
+  objectifs?: { prestataire_id: string; mois: string; missions: number; note_min: number | string | null; retours_max: number | null }[]
   /** Migration 0027 : rappels faits (tous) ; fournisseurs et commandes (gérant). */
   rappels?: string[]
   fournisseurs?: { id: string; nom: string; whatsapp: string; note: string; actif: boolean }[]
@@ -289,6 +302,9 @@ type Reponse = {
     referent_id: string | null
     adresse: string
     note_contrat: string
+    /** Migration 0028. */
+    renouvele_jusqu_au?: string | null
+    fin_le?: string | null
     visites: {
       id: string
       mois: string
@@ -376,6 +392,11 @@ function traduire(r: Reponse) {
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
+    rapportLe: d.rapport_le ?? undefined,
+    reponseDevis:
+      d.devis_reponse && d.devis_repondu_le
+        ? { reponse: d.devis_reponse, le: d.devis_repondu_le, motif: d.devis_motif ?? '', rappel: Boolean(d.devis_rappel), montant: d.devis_montant ?? undefined }
+        : undefined,
     signature:
       d.signature_le || d.signature_refus
         ? { le: d.signature_le ?? undefined, nom: d.signature_nom ?? undefined, refus: d.signature_refus ?? undefined }
@@ -492,6 +513,8 @@ function traduire(r: Reponse) {
     referent: c.referent_id ?? undefined,
     adresse: c.adresse,
     note: c.note_contrat,
+    renouveleJusquAu: c.renouvele_jusqu_au ?? undefined,
+    finLe: c.fin_le ?? undefined,
     visites: c.visites.map((v) => ({
       id: v.id,
       mois: v.mois,
@@ -569,6 +592,14 @@ function traduire(r: Reponse) {
     rappels: r.rappels ?? [],
     fournisseurs,
     commandesFournisseurs,
+    caisses: (r.caisses ?? []).map((c): Caisse => ({ jour: c.jour, attendu: c.attendu, compte: c.compte, ecart: c.ecart, note: c.note, par: c.cloture_par, le: c.cloture_le })),
+    objectifs: (r.objectifs ?? []).map((o): Objectif => ({
+      prestataire: o.prestataire_id,
+      mois: o.mois,
+      missions: o.missions,
+      noteMin: o.note_min === null ? undefined : Number(o.note_min),
+      retoursMax: o.retours_max ?? undefined,
+    })),
   }
 }
 
@@ -1453,3 +1484,62 @@ export const annulerCommande = (c: CommandeFournisseur) =>
     demo.ecrire({ commandesFournisseurs: commandesFournisseurs.map((x) => (x.id === c.id ? { ...x, statut: 'annulee' } : x)) })
     demo.journaliser('FOURNISSEUR', c.numero, 'Commande annulée.')
   }, messagesFournisseur)
+
+/* ---------- Caisse du jour, renouvellement des contrats, objectifs (migration 0028) ---------- */
+
+export const cloturerCaisse = (jour: string, attendu: MontantsCaisse, compte: MontantsCaisse, note: string) =>
+  essayer(() => {
+    if (Object.values(compte).some((n) => !Number.isInteger(n) || n < 0)) return 'caisse_invalide'
+    if (serveurActif) return agir('admin_cloturer_caisse', { p_jour: jour, p_attendu: attendu, p_compte: compte, p_note: note.trim().slice(0, 300) })
+    const { caisses } = demo.etatConsole()
+    if (caisses.some((c) => c.jour === jour)) return 'caisse_deja_cloturee'
+    const ecart = (Object.keys(compte) as (keyof MontantsCaisse)[]).reduce((s, k) => s + compte[k] - attendu[k], 0)
+    demo.ecrire({
+      caisses: [{ jour, attendu, compte, ecart, note: note.trim().slice(0, 300), par: 'Administration Hud Hud', le: new Date().toISOString() }, ...caisses].sort((a, b) =>
+        b.jour.localeCompare(a.jour),
+      ),
+    })
+    demo.journaliser('CAISSE', jour.split('-').reverse().join('/'), `Caisse clôturée, écart : ${ecart > 0 ? '+' : ''}${fcfa(ecart)}.`)
+  }, messagesCaisse)
+
+const messagesRenouvellement: Record<string, string> = {
+  ...messagesContrat,
+  contrat_introuvable: 'Ce contrat n’existe plus.',
+  contrat_inactif: 'Seul un contrat actif peut être renouvelé.',
+}
+
+/** Renouvelé : une année de plus après l'échéance. Non : le contrat s'arrête à l'échéance. */
+export const deciderRenouvellement = (c: Contrat, renouvele: boolean) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_renouvellement', { p_id: c.id, p_renouvele: renouvele })
+    if (c.statut !== 'actif' || !c.debut) return 'contrat_inactif'
+    const echeance = echeanceContrat(c)!
+    const [a, m, j] = echeance.split('-')
+    const plusUn = `${Number(a) + 1}-${m}-${j}`
+    demo.ecrire({
+      contrats: demo
+        .etatConsole()
+        .contrats.map((x) => (x.id === c.id ? (renouvele ? { ...x, renouveleJusquAu: plusUn, finLe: undefined } : { ...x, finLe: echeance }) : x)),
+    })
+    demo.journaliser(
+      'CONTRAT',
+      c.entreprise,
+      renouvele ? `Contrat renouvelé jusqu’au ${plusUn.split('-').reverse().join('/')}.` : `Le contrat ne sera pas renouvelé : fin le ${echeance.split('-').reverse().join('/')}.`,
+    )
+  }, messagesRenouvellement)
+
+export type ValeursObjectif = { missions: number; noteMin?: number; retoursMax?: number }
+
+/** Objectif du mois (mois = AAAA-MM-01) ; tout à zéro ou vide le retire. */
+export const enregistrerObjectif = (prestataire: string, mois: string, v: ValeursObjectif) =>
+  essayer(() => {
+    if ([v.missions, v.noteMin ?? 1, v.retoursMax ?? 0].some((n) => !Number.isFinite(n)) || !Number.isInteger(v.missions) || v.missions < 0 || v.missions > 200 || (v.noteMin !== undefined && (v.noteMin < 1 || v.noteMin > 5)) || (v.retoursMax !== undefined && (v.retoursMax < 0 || v.retoursMax > 50)))
+      return 'objectif_invalide'
+    if (serveurActif)
+      return agir('admin_objectif', { p_prestataire: prestataire, p_mois: mois, p_valeurs: { missions: v.missions, note_min: v.noteMin ?? '', retours_max: v.retoursMax ?? '' } })
+    const { objectifs } = demo.etatConsole()
+    const autres = objectifs.filter((o) => !(o.prestataire === prestataire && o.mois === mois))
+    const vide = !v.missions && v.noteMin === undefined && v.retoursMax === undefined
+    demo.ecrire({ objectifs: vide ? autres : [...autres, { prestataire, mois, ...v }] })
+    demo.journaliser('OBJECTIF', prestataire, vide ? 'Objectif retiré.' : `Objectif : ${v.missions} mission(s).`)
+  }, messagesObjectif)

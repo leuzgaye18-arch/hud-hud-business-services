@@ -72,3 +72,39 @@ export function rappelsDemain(dossiers: DossierConsole[], contrats: Contrat[], n
   }
   return liste.sort((a, b) => a.quand.localeCompare(b.quand))
 }
+
+/** Migration 0028 : six mois après une intervention, proposer un entretien (fenêtre de 30 jours, clé « entretien:CODE »). */
+export const MOIS_ENTRETIEN = 6
+
+export function entretiensAProposer(dossiers: DossierConsole[], maintenant = new Date()): Rappel[] {
+  const liste: Rappel[] = []
+  const finDe = (d: DossierConsole) => d.rapportLe ?? d.paiement?.iso ?? (d.garantie ? `${d.garantie.debut}T12:00:00` : undefined)
+  for (const d of dossiers) {
+    if (d.statut !== 'terminee' || d.retourDe || !d.telephone) continue
+    const fin = finDe(d)
+    if (!fin) continue
+    const echeance = new Date(fin)
+    echeance.setMonth(echeance.getMonth() + MOIS_ENTRETIEN)
+    const retard = maintenant.getTime() - echeance.getTime()
+    if (retard < 0 || retard > 30 * 864e5) continue
+    // Déjà revenu depuis pour le même appareil : pas besoin de rappel.
+    if (dossiers.some((x) => x.code !== d.code && x.telephone === d.telephone && x.appareil === d.appareil && (x.creeLe ?? '') > fin)) continue
+    liste.push({
+      cle: `entretien:${d.code}`,
+      titre: `${d.code} · ${d.client}`,
+      quand: echeance.toISOString(),
+      detail: `Entretien conseillé · ${minuscule(d.appareil)} réparé le ${dateFr(fin, false).toLowerCase()}`,
+      telephone: d.telephone,
+      message: [
+        `Bonjour ${prenom(d.client)},`,
+        `il y a six mois, Hud Hud est intervenu sur votre ${minuscule(d.appareil)} (dossier *${d.code}*).`,
+        'Un petit entretien (nettoyage, contrôle, mises à jour) le garde en forme plus longtemps. Voulez-vous fixer un rendez-vous ?',
+        `Demandez votre devis ici : ${location.origin}/client/devis`,
+        '',
+        signature,
+      ].join('\n'),
+      vers: `/admin/dossiers?dossier=${d.code}`,
+    })
+  }
+  return liste
+}

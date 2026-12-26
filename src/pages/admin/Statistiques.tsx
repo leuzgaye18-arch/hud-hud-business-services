@@ -15,6 +15,7 @@ import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
 import { encaissementsDe, type Encaissement } from './Encaissements'
 import { BilanMois } from './BilanMois'
+import { ObjectifsTechniciens } from './ObjectifsTechniciens'
 import { compteDansBenefice } from '../../donnees/depenses'
 
 type Periode = 'mois' | 'trimestre' | 'annee'
@@ -183,6 +184,7 @@ export function Statistiques() {
         </p>
       </Carte>
       <BilanMois />
+      <ObjectifsTechniciens />
       <div className={styles.stats} data-n="4">
         <p className={styles.stat} data-ton="succes">
           Chiffre d’affaires encaissé

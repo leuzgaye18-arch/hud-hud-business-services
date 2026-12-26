@@ -89,7 +89,9 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
         `le diagnostic de votre ${appareil} (dossier *${d.code}*) est en cours.`,
         `Prix annoncé : ${prix}. Aucune réparation ne commence sans votre accord.`,
         '',
-        'Répondez *OUI* à ce message pour valider, ou posez-nous vos questions.',
+        d.tarif
+          ? `Acceptez ou refusez le devis en un clic ici : ${lienSuivi(d.code)}`
+          : 'Répondez *OUI* à ce message pour valider, ou posez-nous vos questions.',
         '',
         signature,
       ].join('\n'),
@@ -173,9 +175,9 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
       texte: [
         bonjour,
         `nous vous avons communiqué le prix de la réparation de votre ${appareil} (dossier *${d.code}*) : ${prix}.`,
-        'Pouvons-nous lancer la réparation ? Répondez *OUI* pour confirmer, ou posez-nous vos questions ici.',
+        'Pouvons-nous lancer la réparation ? Acceptez ou refusez le devis en un clic sur votre suivi, ou posez-nous vos questions ici.',
         '',
-        suivi,
+        lienSuivi(d.code),
         '',
         signature,
       ].join('\n'),

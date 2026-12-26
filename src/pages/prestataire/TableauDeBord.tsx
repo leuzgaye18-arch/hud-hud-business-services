@@ -1,14 +1,15 @@
-import { ArrowRight, FileCheck, Inbox, Navigation, Wrench } from 'lucide-react'
+import { ArrowRight, FileCheck, Inbox, Navigation, Target, Wrench } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
-import { Carte, PastilleIcone } from '../../components/ui'
+import { Badge, Carte, PastilleIcone } from '../../components/ui'
 import { estActive, moyensFrais } from '../../donnees/console'
 import { dateFr } from '../../donnees/dates'
 import { dateLongue, fcfa } from '../../donnees/format'
 import { EnTeteProfil, useMoi } from './moi'
 import { VisitesEntretien } from './Visites'
+import { atteint, type ObjectifTechnicien } from '../../donnees/objectifs'
 
 const etapes = [
   [Inbox, '1. Recevoir & accepter', 'Consultez la demande et acceptez la mission'],
@@ -17,9 +18,48 @@ const etapes = [
   [FileCheck, '4. Rapport technique final', 'Clôturez et envoyez au Super Administrateur'],
 ] as const
 
+/** Migration 0028 : l'objectif du mois fixé par le gérant, et où en est le technicien. Lui seul voit le sien. */
+function MonObjectif({ o }: { o: ObjectifTechnicien }) {
+  const mois = new Date(`${o.mois.slice(0, 7)}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long' })
+  const part = o.missions ? Math.min(100, Math.round((o.faites / o.missions) * 100)) : 100
+  const ok = atteint(o, o)
+  return (
+    <Carte>
+      <div className={styles.entre}>
+        <h2 className={`${styles.fort} ${styles.avecIcone}`}>
+          <Target size={18} aria-hidden="true" /> Mon objectif de {mois}
+        </h2>
+        {ok && <Badge ton="succes">Objectif atteint, bravo !</Badge>}
+      </div>
+      {o.missions > 0 && (
+        <>
+          <p className={styles.moyen}>
+            Missions terminées : <b>{o.faites}</b> sur {o.missions}
+          </p>
+          <div className={styles.jauge} role="progressbar" aria-valuenow={part} aria-valuemin={0} aria-valuemax={100} aria-label="Missions terminées">
+            <i style={{ width: `${part}%` }} />
+          </div>
+        </>
+      )}
+      <ul className={styles.puces}>
+        {o.noteMin !== undefined && (
+          <li>
+            Note moyenne : <b>{o.note !== undefined ? `${o.note.toLocaleString('fr-FR')}/5` : 'pas encore d’avis'}</b> (objectif : {o.noteMin.toLocaleString('fr-FR')} ou plus)
+          </li>
+        )}
+        {o.retoursMax !== undefined && (
+          <li>
+            Retours sous garantie : <b>{o.retours}</b> (au plus {o.retoursMax})
+          </li>
+        )}
+      </ul>
+    </Carte>
+  )
+}
+
 /** Figma : « Prestataire Tableau de bord » (1325:171165). */
 export function TableauDeBord() {
-  const { moi, missions } = useMoi()
+  const { moi, missions, objectif } = useMoi()
   const combien = (...statuts: string[]) => missions.filter((d) => statuts.includes(d.statut)).length
   const actives = missions.filter(estActive)
   const stats = [
@@ -59,6 +99,7 @@ export function TableauDeBord() {
           </p>
         ))}
       </div>
+      {objectif && <MonObjectif o={objectif} />}
       <MonPlanning />
       {moi.gagne !== undefined && <MesGains />}
       <VisitesEntretien />

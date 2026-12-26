@@ -1,13 +1,21 @@
-import { Briefcase, Calendar, History, LayoutDashboard, MessageSquare, UserPlus } from 'lucide-react'
-import { useEffect } from 'react'
+import { Briefcase, Calendar, History, LayoutDashboard, MessageSquare, RefreshCw, UserPlus, WifiOff } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Chargement } from '../../components/Chargement'
 import { Console } from '../../components/Console'
 import { PageConsole } from '../../components/espaces'
+import styles from '../../components/espaces.module.css'
 import { Encart } from '../../components/ui'
 import { ecrire, estActive } from '../../donnees/console'
-import { oublierMissions, rechargerMissions } from '../../donnees/espacePrestataire'
+import {
+  envoyerRapportsEnAttente,
+  oublierMissions,
+  oublierRapport,
+  rechargerMissions,
+  useRapportsEnAttente,
+  type RapportEnAttente,
+} from '../../donnees/espacePrestataire'
 import { useNonLusPrestataire } from '../../donnees/messagerie'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte, serveurActif } from '../../serveur'
@@ -33,6 +41,15 @@ export function MiseEnPagePrestataire() {
     const relire = () => document.visibilityState === 'visible' && void rechargerMissions()
     document.addEventListener('visibilitychange', relire)
     return () => document.removeEventListener('visibilitychange', relire)
+  }, [actif])
+  // Migration 0028 : les rapports gardés sans réseau repartent seuls au retour du réseau.
+  const enAttente = useRapportsEnAttente()
+  useEffect(() => {
+    if (!actif) return
+    const renvoyer = () => void envoyerRapportsEnAttente()
+    renvoyer()
+    window.addEventListener('online', renvoyer)
+    return () => window.removeEventListener('online', renvoyer)
   }, [actif])
 
   const quitter = () => {
@@ -84,6 +101,7 @@ export function MiseEnPagePrestataire() {
           : undefined
       }
     >
+      {actif && enAttente.length > 0 && <RapportsEnAttente liste={enAttente} />}
       {!reel || publique || reel.etat === 'pret' ? (
         <Outlet />
       ) : reel.etat === 'chargement' ? (
@@ -108,5 +126,42 @@ export function MiseEnPagePrestataire() {
         </PageConsole>
       )}
     </Console>
+  )
+}
+
+/** Bandeau des rapports gardés sur le téléphone en attendant le réseau. */
+function RapportsEnAttente({ liste }: { liste: RapportEnAttente[] }) {
+  const [essai, setEssai] = useState(false)
+  const bloques = liste.filter((r) => r.erreur)
+  const attente = liste.length - bloques.length
+  const reessayer = async () => {
+    setEssai(true)
+    await envoyerRapportsEnAttente()
+    setEssai(false)
+  }
+  return (
+    <div className={`${styles.envoi} ${styles.bandeauReseau}`} role="status">
+      {attente > 0 && (
+        <Encart ton="attente" rond={false}>
+          <WifiOff size={16} aria-hidden="true" /> En attente de réseau : {attente} rapport{attente > 1 ? 's' : ''} gardé{attente > 1 ? 's' : ''} sur ce
+          téléphone ({liste.filter((r) => !r.erreur).map((r) => r.code).join(', ')}). Envoi automatique dès le retour du réseau.
+        </Encart>
+      )}
+      {bloques.map((r) => (
+        <Encart key={r.code} ton="erreur" rond={false}>
+          Rapport {r.code} non envoyé : {r.erreur}{' '}
+          <Bouton variante="contour" taille="petit" onClick={() => oublierRapport(r.code)}>
+            Le refaire depuis la mission
+          </Bouton>
+        </Encart>
+      ))}
+      {attente > 0 && (
+        <div>
+          <Bouton variante="contour" disabled={essai} onClick={() => void reessayer()}>
+            <RefreshCw size={14} aria-hidden="true" /> {essai ? 'Envoi…' : 'Réessayer'}
+          </Bouton>
+        </div>
+      )}
+    </div>
   )
 }

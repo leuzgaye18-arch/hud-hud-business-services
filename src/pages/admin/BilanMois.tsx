@@ -4,6 +4,7 @@ import { Bouton } from '../../components/Bouton'
 import styles from '../../components/espaces.module.css'
 import { Carte, Liste } from '../../components/ui'
 import { useAdmin } from '../../donnees/administration'
+import { moyensCaisse } from '../../donnees/caisse'
 import { moyensContrat } from '../../donnees/contrats'
 import { jourIso } from '../../donnees/dates'
 import { categoriesDepense, compteDansBenefice } from '../../donnees/depenses'
@@ -39,7 +40,7 @@ const jour = (iso: string) => {
  * encaissements, remises, parts des techniciens, versements, dépenses, achats de pièces, totaux et bénéfice.
  */
 export function BilanMois() {
-  const { dossiers, commandes, contrats = [], depenses = [], versements, prestataires, commandesFournisseurs = [], fournisseurs = [] } = useAdmin()
+  const { dossiers, commandes, contrats = [], depenses = [], versements, prestataires, commandesFournisseurs = [], fournisseurs = [], caisses = [] } = useAdmin()
   const mois = derniersMois()
   const [choisi, setChoisi] = useState(mois[0])
   const dans = (iso?: string) => Boolean(iso && jourIso(0, new Date(iso.length === 10 ? `${iso}T12:00:00` : iso)).startsWith(choisi))
@@ -57,6 +58,8 @@ export function BilanMois() {
   const depensesComptees = depensesMois.filter(compteDansBenefice).reduce((s, d) => s + d.montant, 0)
   const versementsMois = versements.filter((v) => dans(v.le))
   const achats = commandesFournisseurs.filter((c) => c.statut === 'recue' && dans(c.recueLe))
+  // Migration 0028 : clôtures de caisse du mois.
+  const caissesMois = caisses.filter((c) => c.jour.startsWith(choisi)).sort((a, b) => a.jour.localeCompare(b.jour))
   const benefice = total - parts - piecesPosees - depensesComptees
   const nomTech = (id: string) => prestataires.find((p) => p.id === id)?.nom ?? 'Technicien retiré'
 
@@ -77,6 +80,7 @@ export function BilanMois() {
       ['Bénéfice du mois', benefice],
       ['Versés aux techniciens ce mois', versementsMois.reduce((s, v) => s + v.montant, 0)],
       ['Achats de pièces reçus ce mois', achats.reduce((s, c) => s + c.total, 0)],
+      ['Écart de caisse cumulé (journées clôturées)', caissesMois.reduce((s, c) => s + c.ecart, 0)],
       [],
       ['ENCAISSEMENTS'],
       ['Date', 'Type', 'Référence', 'Client', 'Moyen', 'Montant', 'Part du technicien', 'Pièces (achat)'],
@@ -105,6 +109,10 @@ export function BilanMois() {
         c.lignes.filter((l) => l.quantiteRecue).map((l) => `${l.quantiteRecue} × ${l.nom} à ${l.prixAchat}`).join(' ; '),
         c.total,
       ]),
+      [],
+      ['CLÔTURES DE CAISSE'],
+      ['Jour', ...moyensCaisse.flatMap((k) => [`${moyensContrat[k]} attendu`, `${moyensContrat[k]} compté`]), 'Écart', 'Note', 'Clôturé par'],
+      ...caissesMois.map((c) => [jour(c.jour), ...moyensCaisse.flatMap((k) => [c.attendu[k], c.compte[k]]), c.ecart, c.note, c.par]),
     ]
     const csv = '\ufeff' + lignes.map((l) => l.map(cellule).join(';')).join('\r\n')
     const lien = document.createElement('a')
@@ -122,7 +130,7 @@ export function BilanMois() {
       </h2>
       <p className={styles.discret}>
         Un fichier Excel avec les encaissements, les remises, les parts des techniciens, les versements, les dépenses, les achats de
-        pièces, les totaux et le bénéfice du mois choisi.
+        pièces, les clôtures de caisse, les totaux et le bénéfice du mois choisi.
       </p>
       <div className={styles.entre}>
         <Liste label="Mois" value={choisi} onChange={(e) => setChoisi(e.target.value)}>

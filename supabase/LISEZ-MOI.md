@@ -225,6 +225,32 @@ Tant que 0026 n'est pas exécutée, le site marche comme avant : les codes sont 
 Tant que 0027 n'est pas exécutée, le technicien fait signer mais la signature n'est pas gardée (l'ancien serveur
 clôture sans elle), et les boutons « Prévenu » et les fournisseurs affichent une erreur. Exécuter 0027 juste après la mise en ligne.
 
+## 0028 : devis en ligne, carnet de l'appareil, caisse du jour, renouvellement, objectifs
+
+À exécuter après 0027 (SQL Editor → New query → coller `0028_devis_carnet_caisse_objectifs.sql` → Run).
+
+- **Devis en ligne** : le message WhatsApp du prix donne le lien du suivi. Le client y clique « J'accepte le devis » ou
+  « Je refuse » (motif facultatif, case « Rappelez-moi »), sans compte (`repondre_devis`). La page ne montre ni le nom ni
+  le téléphone, ni le motif. Un refus apparaît dans « À relancer » ; un nouveau prix ouvre un nouveau devis.
+  Le technicien voit « Accepté par le client » ou « Refusé » sur sa mission.
+- **Carnet de l'appareil** : Mon espace → « Carnet de mes appareils » (réparations, pièces sans prix d'achat, garanties,
+  bons signés). Six mois après une intervention, la carte « À prévenir » propose un WhatsApp d'entretien et le bouton
+  « Prévenu » (clé `entretien:CODE` dans `rappels_rdv`).
+- **Caisse du jour** (gérant) : table `caisses_jours`. Attendu par moyen de paiement (paiements du jour moins versements
+  aux techniciens), compté, écart, note. Une clôture ne se modifie plus. Le bilan du mois reprend les clôtures.
+- **Renouvellement des contrats** : colonnes `renouvele_jusqu_au` et `fin_le` des abonnements. Alerte 30 jours avant la
+  date anniversaire dans « À relancer » avec un WhatsApp prêt ; boutons « Renouvelé » ou « Ne renouvelle pas » sur la fiche.
+  « Ne renouvelle pas » note seulement la date de fin : le contrat est à résilier ce jour-là.
+- **Objectifs des techniciens** (gérant) : table `objectifs_techniciens`, réglage et classement dans Statistiques.
+  Chaque technicien voit seulement son objectif et sa progression sur son tableau de bord.
+- **Rapport sans réseau** : rien en base. Sans réseau, le rapport, la signature et les pièces restent sur le téléphone
+  (« En attente de réseau ») et partent seuls au retour du réseau, ou avec « Réessayer ». Les photos ne sont pas gardées
+  ainsi : elles s'envoient seulement avec du réseau.
+
+Tant que 0028 n'est pas exécutée, le suivi n'affiche pas les boutons du devis, le carnet montre moins de détails, et la
+caisse, les objectifs, le renouvellement et le bouton « Prévenu » de l'entretien affichent une erreur. Exécuter 0028 juste
+après la mise en ligne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

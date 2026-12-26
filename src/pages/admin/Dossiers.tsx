@@ -487,6 +487,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             <p className={styles.orange}>
               {d.retourDe ? 'Sans frais : intervention sous garantie' : d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}
             </p>
+            {d.tarif && !d.retourDe && <ReponseDevisAdmin d={d} />}
           </div>
           <div className={styles.gris}>
             <p>Prestataire & Disponibilité</p>
@@ -843,5 +844,20 @@ function SignatureClient({ d }: { d: DossierConsole }) {
         </p>
       )}
     </Carte>
+  )
+}
+
+/** Migration 0028 : réponse du client au devis, donnée en ligne depuis son suivi. */
+function ReponseDevisAdmin({ d }: { d: DossierConsole }) {
+  const r = d.reponseDevis
+  if (!r) return <p className={styles.discret}>Devis en attente de la réponse du client (bouton sur son suivi).</p>
+  return r.reponse === 'acceptee' ? (
+    <p className={styles.vert}>Devis accepté en ligne le {dateFr(r.le)}.</p>
+  ) : (
+    <p className={styles.orange} role="status">
+      Devis refusé en ligne le {dateFr(r.le)}
+      {r.rappel ? ' · le client demande à être rappelé' : ''}
+      {r.motif ? ` · « ${r.motif} »` : ''}. Un nouveau prix envoie un nouveau devis.
+    </p>
   )
 }

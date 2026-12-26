@@ -71,6 +71,10 @@ export function Espace() {
       <EnTetePage
         titre="Mon espace client & historique"
         actions={
+          <>
+          <Bouton variante="contour" taille="large" to="/client/carnet">
+            Carnet de mes appareils
+          </Bouton>
           <Bouton variante="contour" taille="large" onClick={() => {
             connecter(null)
             oublierEspace()
@@ -78,6 +82,7 @@ export function Espace() {
           }}>
             Se déconnecter
           </Bouton>
+          </>
         }
       >
         <span className={styles.compte}>

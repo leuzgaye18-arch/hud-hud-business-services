@@ -30,7 +30,11 @@ export type Dossier = {
   remise?: RemiseDossier
   /** Migration 0027 : bon d'intervention signé par le client (date, nom), ou non signé. Jamais l'image. */
   signature?: SignatureDossier
+  /** Migration 0028 : devis à accepter ou refuser en ligne (prix confirmé par l'équipe). */
+  reponseDevis?: ReponseDevis
 }
+
+export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean }
 
 export type SignatureDossier = { le: string | null; nom: string | null; refus: boolean }
 
@@ -95,6 +99,7 @@ export const dossiers: Dossier[] = [
     objet: 'Caméras de surveillance · Caméra IP / NVR',
     devis: '37 000 FCFA – 50 000 FCFA',
     confirme: '45 000 FCFA',
+    reponseDevis: { montant: 45000, reponse: null, le: null, rappel: false },
     remise: { code: 'BIENVENUE', type: 'montant', valeur: 3000, parrainage: false, avoir: 0, montant: 3000 },
     etape: 3,
     resume: 'Almadies - Ngor · Montant confirmé 45 000 FCFA',

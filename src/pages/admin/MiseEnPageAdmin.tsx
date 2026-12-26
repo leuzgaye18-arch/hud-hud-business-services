@@ -20,6 +20,7 @@ import {
   Users,
   Wallet,
   Wrench,
+  Calculator,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -51,6 +52,7 @@ const liens = [
   { vers: '/admin/clients', icone: Users, nom: 'Clients & factures' },
   { vers: '/admin/contrats', icone: Building2, nom: 'Contrats entreprises' },
   { vers: '/admin/encaissements', icone: Wallet, nom: 'Encaissements' },
+  { vers: '/admin/caisse', icone: Calculator, nom: 'Caisse du jour' },
   { vers: '/admin/statistiques', icone: BarChart3, nom: 'Statistiques' },
   { vers: '/admin/paiements', icone: HandCoins, nom: 'Paiements prestataires' },
   { vers: '/admin/depenses', icone: Receipt, nom: 'Dépenses' },

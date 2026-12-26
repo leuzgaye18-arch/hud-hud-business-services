@@ -1645,3 +1645,8 @@ tr > td.celluleLarge {
 .quantite {
   width: 110px;
 }
+
+/* Migration 0028 : rapports gardés sur le téléphone en attendant le réseau. */
+.bandeauReseau {
+  padding: 16px 16px 0;
+}

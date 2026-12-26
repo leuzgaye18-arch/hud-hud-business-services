@@ -13,6 +13,8 @@ import { piecesMaquette, type Piece, type PieceDossier } from './stock'
 import { codesMaquette, type CodePromo, type ReductionDossier } from './promo'
 import { depensesMaquette, type Depense } from './depenses'
 import { equipeMaquette, type Membre, type RoleAdmin } from './equipe'
+import { caissesMaquette, type Caisse } from './caisse'
+import { objectifsMaquette, type Objectif } from './objectifs'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
 /**
@@ -79,6 +81,8 @@ export type DossierConsole = {
   description: string
   estimation: string
   tarif?: number
+  /** Migration 0028 : réponse du client au devis (en ligne). */
+  reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
   prestataire?: string
   /** Prestataire supprimé depuis (migration 0019) : son nom reste sur le dossier. */
@@ -117,6 +121,8 @@ export type DossierConsole = {
   taches: [string, boolean][]
   rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
   rapportEnvoye?: boolean
+  /** Date d'envoi du rapport (fin de mission), pour les objectifs des techniciens (migration 0028). */
+  rapportLe?: string
   /** Migration 0027 : signature du client à la clôture, ou raison de son absence. L'image n'est lue qu'à la demande. */
   signature?: { le?: string; nom?: string; refus?: string; image?: string }
   telephoneAutorise?: boolean
@@ -346,6 +352,38 @@ dossiersMaquette.push({
     { date: '19/11/2026 18:05:00', acteur: 'Khady Diallo (Client)', texte: 'Demande reçue depuis le site.' },
     { date: '20/11/2026 11:40:00', acteur: 'Moussa Diop', texte: 'Intervention terminée : clavier et batterie remplacés.' },
   ],
+})
+
+/** Migration 0028 : intervention d'il y a un peu plus de six mois, pour montrer le rappel d'entretien. */
+const finEntretien = (() => {
+  const d = new Date()
+  d.setMonth(d.getMonth() - 6)
+  d.setDate(d.getDate() - 3)
+  d.setHours(15, 30, 0, 0)
+  return d.toISOString()
+})()
+dossiersMaquette.push({
+  code: 'HH-2026-0008',
+  client: 'Ousmane Ba',
+  telephone: '+221 77 301 22 18',
+  service: 'Réparation téléphone',
+  appareil: 'Samsung Galaxy A15',
+  zone: 'Plateau',
+  adresse: 'Rue Carnot, immeuble Kébé',
+  creneau: 'Après-midi · 14h – 17h',
+  description: 'Écran fissuré.',
+  estimation: '20 000 FCFA – 30 000 FCFA',
+  tarif: 27000,
+  prestataire: 'moussa',
+  statut: 'terminee',
+  restitue: true,
+  paiement: { moyen: 'wave', le: 'il y a six mois', iso: finEntretien },
+  partPrestataire: 7700,
+  garantie: { debut: finEntretien.slice(0, 10), mois: 3 },
+  rapportEnvoye: true,
+  rapportLe: finEntretien,
+  taches: [],
+  historique: [{ date: '—', acteur: 'Moussa Diop', texte: 'Écran remplacé, intervention terminée.' }],
 })
 
 const prestatairesMaquette: Prestataire[] = [
@@ -583,6 +621,9 @@ const initial = {
   rappels: [] as string[],
   fournisseurs: fournisseursMaquette as Fournisseur[],
   commandesFournisseurs: commandesFournisseursMaquette() as CommandeFournisseur[],
+  /** Migration 0028 : clôtures de caisse et objectifs des techniciens (gérant). */
+  caisses: caissesMaquette() as Caisse[],
+  objectifs: objectifsMaquette() as Objectif[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
@@ -669,6 +710,8 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
               !d.garantie &&
               !d.retourDe && { garantie: { debut: jourIso(0), mois: moisGarantie(d.service, etat.services) } }),
             ...changement,
+            // Comme le serveur (0028) : un nouveau prix est un nouveau devis, la réponse précédente s'efface.
+            ...(changement.tarif !== undefined && changement.tarif !== d.tarif && { reponseDevis: undefined }),
             historique: texte ? [...d.historique, { date: horodatage(), acteur, texte }] : d.historique,
           }
         : d,

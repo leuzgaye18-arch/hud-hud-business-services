@@ -223,3 +223,51 @@
   color: var(--texte-secondaire);
   font: var(--texte-legende);
 }
+
+/* Migration 0028 : carnet de l'appareil. */
+.entretien {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-secondaire);
+}
+
+.carnet {
+  display: grid;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carnet > li {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0 14px 16px;
+  border-left: 2px solid var(--bordure-forte);
+}
+
+.carnet > li + li {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.carnetTitre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.carnetDetails {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.carnetDetails > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
