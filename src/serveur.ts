@@ -176,6 +176,11 @@ type DossierServeur = {
   acompte?: { montant: number; le: string | null; moyen: RecuDossier['moyen'] | null } | null
   depot?: { le: string; etat: string; accessoires: string[] } | null
   attente_piece?: { depuis: string; arrivee: string | null } | null
+  /** Migration 0031. */
+  devis_options?: { libelle: string; montant: number; lignes?: LigneDevis[] }[] | null
+  devis_choix?: number | null
+  controle?: { point: string; etat: 'ok' | 'nv'; note: string }[] | null
+  restitution?: { le: string; nom: string | null; refus: boolean; accessoires: string[] } | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -231,12 +236,19 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       acompte: d.acompte ? { montant: d.acompte.montant, le: d.acompte.le ?? undefined, moyen: d.acompte.moyen ?? undefined } : undefined,
       depot: d.depot ?? undefined,
       attentePiece: d.attente_piece ? { depuis: d.attente_piece.depuis, arrivee: d.attente_piece.arrivee ?? undefined } : undefined,
+      devisOptions: d.devis_options ?? undefined,
+      devisChoix: d.devis_choix ?? undefined,
+      controle: d.controle ?? undefined,
+      restitution: d.restitution ?? undefined,
     },
     note: d.note,
   }
 }
 
 const refusDevis: Record<string, string> = {
+  choix_requis: 'Choisissez une des options proposées.',
+  choix_invalide: 'Cette option n’existe plus. Rechargez la page.',
+  pas_d_options: 'Les options ont été retirées. Rechargez la page.',
   devis_deja_repondu: 'Vous avez déjà répondu à ce devis. Rechargez la page.',
   devis_clos: 'Ce dossier est terminé ou annulé : le devis ne peut plus changer.',
   pas_de_devis: 'Le prix n’est pas encore confirmé par notre équipe.',
@@ -247,6 +259,13 @@ export async function repondreDevis(code: string, reponse: 'acceptee' | 'refusee
   const supabase = await client()
   const { error } = await supabase.rpc('repondre_devis', { p_code: code, p_reponse: reponse, p_motif: motif, p_rappel: rappel })
   if (error) throw new ErreurEnvoi(refusDevis[error.message] ?? 'Votre réponse n’est pas partie. Vérifiez votre connexion et réessayez.')
+}
+
+/** Migration 0031 : le client choisit une option (1 à 3) ; le devis est accepté à ce prix. */
+export async function choisirDevis(code: string, choix: number) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('choisir_devis', { p_code: code, p_choix: choix })
+  if (error) throw new ErreurEnvoi(refusDevis[error.message] ?? 'Votre choix n’est pas parti. Vérifiez votre connexion et réessayez.')
 }
 
 const refusGarantie: Record<string, string> = {

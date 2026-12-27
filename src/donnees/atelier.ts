@@ -32,10 +32,16 @@ export type Acompte = { montant: number; moyen: MoyenFrais; le: string }
 
 /** Acompte demandé pour ce dossier : celui du serveur, ou calculé en démonstration (entreprises à facture mensuelle exclues). */
 export const acompteDuDossier = (
-  d: { tarif?: number; retourDe?: string; telephone: string; acompteDu?: number },
+  d: { tarif?: number; retourDe?: string; telephone: string; acompteDu?: number; devisOptions?: unknown[]; devisChoix?: number },
   mensuels: ClientMensuel[],
   serveur: boolean,
-) => (serveur ? (d.acompteDu ?? 0) : acompteCalcule(d.tarif, Boolean(d.retourDe), mensuels.some((c) => c.actif && c.telephone === d.telephone)))
+) =>
+  serveur
+    ? (d.acompteDu ?? 0)
+    : // Migration 0031 : pas d'acompte tant que le client n'a pas choisi son option.
+      d.devisOptions?.length && !d.devisChoix
+      ? 0
+      : acompteCalcule(d.tarif, Boolean(d.retourDe), mensuels.some((c) => c.actif && c.telephone === d.telephone))
 
 /** Acompte demandé mais pas encore reçu : la réparation attend. */
 export const acompteEnAttente = (d: { statut: string; acompte?: Acompte }, du: number) =>

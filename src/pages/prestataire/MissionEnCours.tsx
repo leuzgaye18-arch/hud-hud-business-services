@@ -15,6 +15,7 @@ import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 import { PadSignature } from '../../components/PadSignature'
 import { AtelierMission } from './AtelierMission'
+import { controlesPour, type PointControle } from '../../donnees/restitution'
 
 const minutes = (h: string) => {
   const [heures = 0, min = 0] = h.split(' h ').map(Number)
@@ -148,6 +149,10 @@ export function Rapport() {
   const [signataire, setSignataire] = useState('')
   const [sansSignature, setSansSignature] = useState(false)
   const [raison, setRaison] = useState('')
+  // Migration 0031 : contrôle avant restitution, obligatoire pour terminer.
+  const [controle, setControle] = useState<(Omit<PointControle, 'etat'> & { etat: PointControle['etat'] | '' })[]>(() =>
+    'd' in mission ? controlesPour(mission.d.appareil).map((point) => ({ point, etat: '', note: '' })) : [],
+  )
   const [pieces, setPieces] = useState<ChoixPiece[]>(() =>
     'd' in mission ? (mission.d.pieces ?? []).map((p) => ({ piece: p.piece, quantite: p.quantite })) : [],
   )
@@ -176,8 +181,12 @@ export function Rapport() {
     }
     if (!brouillon && !sansSignature && !signature) return setErreur('Faites signer le client dans le cadre, ou cochez « Client absent ou refus ».')
     if (!brouillon && sansSignature && raison.trim().length < 5) return setErreur('Écrivez pourquoi le client n’a pas signé (5 caractères au moins).')
+    if (!brouillon && controle.some((c) => !c.etat)) return setErreur('Cochez chaque point de la liste de contrôle : « Vérifié » ou « Non vérifiable ».')
+    if (!brouillon && controle.some((c) => c.etat === 'nv' && c.note.trim().length < 3))
+      return setErreur('Pour chaque point non vérifiable, écrivez pourquoi (3 caractères au moins).')
+    const verifie = controle.map((c) => ({ point: c.point, etat: c.etat as PointControle['etat'], note: c.etat === 'nv' ? c.note.trim() : '' }))
     if (!choixValides(pieces)) return setErreur('Indiquez une quantité pour chaque pièce, ou retirez la ligne.')
-    const signe = sansSignature ? { sans_signature: raison.trim() } : { signature, signataire: signataire.trim() }
+    const signe = { ...(sansSignature ? { sans_signature: raison.trim() } : { signature, signataire: signataire.trim() }), controle: verifie }
     // Migration 0028 : vraie mission clôturée → pièces puis clôture, gardées sur le téléphone si le réseau manque.
     if (reel && !brouillon) {
       setEnvoi(true)
@@ -218,6 +227,7 @@ export function Rapport() {
         depart,
         rapportEnvoye: true,
         statut: 'terminee',
+        controle: verifie,
         signature: sansSignature
           ? { refus: raison.trim() }
           : { le: new Date().toISOString(), nom: signataire.trim() || undefined, image: signature },
@@ -288,6 +298,37 @@ export function Rapport() {
                 placeholder="Client absent, appareil remis à son voisin Moussa."
               />
             )}
+          </Carte>
+          <Carte titre="Contrôle avant restitution">
+            <p className={styles.discret}>Obligatoire : vérifiez chaque point devant l’appareil. Le client voit la liste dans son rapport.</p>
+            {controle.map((c, i) => (
+              <div key={c.point} className={styles.cadre}>
+                <div className={styles.pointControle}>
+                  <span className={styles.fort}>{c.point}</span>
+                  <div className={styles.puces} role="group" aria-label={`Contrôle : ${c.point}`}>
+                    {(['ok', 'nv'] as const).map((e) => (
+                      <button
+                        key={e}
+                        type="button"
+                        aria-pressed={c.etat === e}
+                        onClick={() => setControle((l) => l.map((x, j) => (j === i ? { ...x, etat: e } : x)))}
+                      >
+                        {e === 'ok' ? 'Vérifié' : 'Non vérifiable'}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {c.etat === 'nv' && (
+                  <Champ
+                    label={`Pourquoi « ${c.point} » n’est pas vérifiable`}
+                    maxLength={120}
+                    value={c.note}
+                    onChange={(e) => { const note = e.target.value; setControle((l) => l.map((x, j) => (j === i ? { ...x, note } : x))) }}
+                    placeholder="Chargeur du client absent"
+                  />
+                )}
+              </div>
+            ))}
           </Carte>
           <Carte titre="Pièces du stock utilisées">
             <p className={styles.discret}>Notez les pièces prises à l’atelier : le stock est mis à jour tout seul.</p>

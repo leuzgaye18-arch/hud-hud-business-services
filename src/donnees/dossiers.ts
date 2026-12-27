@@ -1,4 +1,5 @@
 import cameras from '../assets/suivi/cameras.webp'
+import type { OptionDevis, PointControle } from './restitution'
 
 export type Dossier = {
   code: string
@@ -38,6 +39,11 @@ export type Dossier = {
   acompte?: { montant: number; le?: string; moyen?: MoyenRecu }
   depot?: { le: string; etat: string; accessoires: string[] }
   attentePiece?: { depuis: string; arrivee?: string }
+  /** Migration 0031 : options du devis (le client en choisit une), contrôle avant restitution, bon de restitution (sans l'image ni la raison). */
+  devisOptions?: OptionDevis[]
+  devisChoix?: number
+  controle?: PointControle[]
+  restitution?: { le: string; nom?: string | null; refus: boolean; accessoires: string[] }
 }
 
 export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean; lignes?: LigneDevis[] }
@@ -109,6 +115,29 @@ const recue = {
 
 /** Dossiers de démonstration de la maquette « Suivi et avis ». */
 export const dossiers: Dossier[] = [
+  {
+    code: 'HH-2026-0044',
+    statut: 'cours',
+    badge: 'Diagnostic',
+    lieu: 'Médina · Dépôt à l’atelier',
+    objet: 'Réparation téléphone · Smartphone',
+    devis: '25 000 FCFA – 80 000 FCFA',
+    confirme: '32 000 FCFA',
+    mode: 'depot',
+    reponseDevis: { montant: 32000, reponse: null, le: null, rappel: false },
+    devisOptions: [
+      { libelle: 'Écran compatible', montant: 32000 },
+      { libelle: 'Écran d’origine', montant: 58000 },
+      { libelle: 'Écran d’origine + batterie neuve', montant: 74000 },
+    ],
+    depot: { le: '2026-12-24T11:05:00Z', etat: 'Écran cassé, tactile ne répond plus, s’allume.', accessoires: ['Coque'] },
+    etape: 2,
+    resume: 'Médina · 3 options de devis à choisir',
+    journal: [
+      { date: '24/12/2026 11:05:00', etape: 1, texte: 'Smartphone déposé à l’atelier : fiche de dépôt remise au client.' },
+      { date: '26/12/2026 15:20:00', etape: 2, texte: 'Diagnostic terminé : 3 options de réparation proposées, à choisir ci-dessous.' },
+    ],
+  },
   {
     code: 'HH-2026-0043',
     statut: 'cours',

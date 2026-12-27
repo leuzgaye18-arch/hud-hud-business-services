@@ -12,6 +12,7 @@ import { AlertesTelephone } from './AlertesTelephone'
 import { EnTeteAdmin, useAlertes } from './commun'
 import { PrevenirDemain } from './PrevenirDemain'
 import { AtelierDuJour } from './AtelierDuJour'
+import { Impayes } from './Restitution'
 import { RelancesDuJour } from './Relances'
 
 const semainesFictives: [string, number][] = [
@@ -113,6 +114,7 @@ export function TableauDeBordAdmin() {
         ))}
       </div>
       <AtelierDuJour />
+      <Impayes compact />
       <DossiersBloques />
       <PrevenirDemain />
       <RelancesDuJour />

@@ -526,3 +526,43 @@
   background: var(--fond-orange-doux);
   color: var(--texte-courant);
 }
+
+/* Migration 0031 : options du devis et contrôle avant restitution. */
+.optionsDevis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.optionsDevis li {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 12px;
+}
+
+.optionsDevis li > span {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}
+
+.optionsDevis strong {
+  font-size: 1.25rem;
+}
+
+.controle {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.controle li[data-etat='nv'] {
+  opacity: 0.8;
+}

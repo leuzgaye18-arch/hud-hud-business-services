@@ -8,6 +8,7 @@ import type { ObjectifTechnicien } from './objectifs'
 import { messagesConge, type Conge } from './conges'
 import { envoyerPhotosEnAttente } from './photosEnAttente'
 import { messagesAcompte, messagesNote, type NoteDossier, type RoleNote } from './atelier'
+import { messagesControle, type PointControle } from './restitution'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -106,6 +107,10 @@ type Reponse = {
     attente_piece?: { depuis: string; arrivee: string | null; note: string } | null
     acompte_attendu?: boolean
     notes?: { id: string; auteur: string; role: RoleNote; texte: string; le: string; moi: boolean }[]
+    /** Migration 0031 : option du devis choisie par le client, options encore sans réponse, contrôle déjà envoyé. */
+    option_choisie?: string | null
+    options_en_attente?: boolean
+    controle?: PointControle[] | null
   }[]
 }
 
@@ -206,6 +211,9 @@ function traduire(r: Reponse): Contenu {
     attentePiece: m.attente_piece ? { depuis: m.attente_piece.depuis, arrivee: m.attente_piece.arrivee ?? undefined, note: m.attente_piece.note } : undefined,
     acompteAttendu: m.acompte_attendu || undefined,
     notes: (m.notes ?? []).map((n): NoteDossier => ({ ...n, code: m.code })),
+    optionChoisie: m.option_choisie ?? undefined,
+    optionsEnAttente: m.options_en_attente || undefined,
+    controle: m.controle ?? undefined,
     historique: [],
   }))
   const visites: VisiteTechnicien[] = (r.visites ?? []).map((v) => ({
@@ -287,6 +295,7 @@ function modifier(code: string, changement: Partial<DossierConsole>) {
 
 const messages: Record<string, string> = {
   ...messagesNote,
+  ...messagesControle,
   acompte_requis: messagesAcompte.acompte_requis,
   etape_invalide: 'Cette mission a changé entre-temps. Elle vient d’être mise à jour.',
   mission_introuvable: 'Cette mission ne vous est plus confiée.',

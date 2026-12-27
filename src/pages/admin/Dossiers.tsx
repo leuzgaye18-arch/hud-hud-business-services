@@ -34,6 +34,8 @@ import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } from './commun'
 import { MessageWhatsapp } from './MessageWhatsapp'
 import { AcompteAdmin, AttentePieceAdmin, DepotAdmin, NotesDossier } from './Atelier'
+import { BonRestitution, ControleAdmin, OptionsDevisAdmin } from './Restitution'
+import { bonRestitutionRequis } from '../../donnees/restitution'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
 const cles = Object.keys(statutsDossier) as StatutDossier[]
@@ -534,7 +536,10 @@ function Fiche({ d }: { d: DossierConsole }) {
             )}
           </div>
         </div>
-        {!d.retourDe && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
+        {!d.retourDe && <OptionsDevisAdmin key={`options-${d.code}-${d.tarif}-${d.devisOptions?.length ?? 0}`} d={d} />}
+        {!d.retourDe && !d.devisOptions?.length && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
+        <ControleAdmin d={d} />
+        <BonRestitution key={`restitution-${d.code}`} d={d} />
         <div className={styles.section}>
           <p className={`${styles.etiquette} ${styles.avecIcone}`}>
             <ShieldCheck size={16} aria-hidden="true" />
@@ -604,6 +609,8 @@ function Fiche({ d }: { d: DossierConsole }) {
                 {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
               </Bouton>
             )}
+            {/* Migration 0031 : appareil déposé ou livré, rendu avec le bon de restitution (plus haut). */}
+            {!bonRestitutionRequis(d) && (
             <Bouton
               variante="succes"
               disabled={d.statut !== 'terminee' || d.restitue}
@@ -618,6 +625,7 @@ function Fiche({ d }: { d: DossierConsole }) {
                     ? 'Valider : appareil récupéré par le client'
                     : 'Valider restitution finale au client'}
             </Bouton>
+            )}
           </div>
         </div>
         <NotesDossier d={d} />

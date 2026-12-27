@@ -41,6 +41,13 @@ export function AtelierMission({ d }: { d: DossierConsole }) {
 
   return (
     <Carte titre="Infos de l’atelier et notes">
+      {/* Migration 0031 : devis à plusieurs choix. */}
+      {d.optionsEnAttente && (
+        <p className={styles.orange} role="status">
+          Le client n’a pas encore choisi parmi les options du devis : faites le diagnostic, mais ne commencez pas la réparation.
+        </p>
+      )}
+      {d.optionChoisie && <p className={styles.vert}>Option choisie par le client : {d.optionChoisie}</p>}
       {d.acompteAttendu && (
         <p className={`${styles.orange} ${styles.avecIcone}`} role="status">
           <HandCoins size={16} aria-hidden="true" />

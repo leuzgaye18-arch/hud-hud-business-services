@@ -1719,3 +1719,20 @@ tr > td.celluleLarge {
   cursor: wait;
   opacity: 0.6;
 }
+
+/* Migration 0031 : un point de la liste de contrôle (nom, puis les deux choix côte à côte). */
+.pointControle {
+  display: grid;
+  gap: 8px;
+}
+
+.pointControle .puces button {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
+.pointControle .puces {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}

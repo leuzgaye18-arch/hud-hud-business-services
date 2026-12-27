@@ -4,6 +4,7 @@ import { useNotifier } from '../../components/Notifications'
 import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
 import { messagesAcompte, messagesFactureMensuelle } from '../../donnees/atelier'
+import { messagesRestitution } from '../../donnees/restitution'
 import { useNonLusAdmin } from '../../donnees/messagerie'
 import { lirePhotosDossier, serveurActif, type PhotoIntervention } from '../../serveur'
 
@@ -109,7 +110,10 @@ export function useAction() {
     } catch (e) {
       // Migration 0030 : un refus attendu (acompte pas reçu, facture mensuelle) s'explique en clair.
       const code = (e as { message?: string }).message ?? ''
-      const connu = code === 'acompte_requis' || code === 'facture_mensuelle' ? { ...messagesAcompte, ...messagesFactureMensuelle }[code] : undefined
+      const connu =
+        code === 'acompte_requis' || code === 'facture_mensuelle' || code === 'restitution_requise'
+          ? { ...messagesAcompte, ...messagesFactureMensuelle, ...messagesRestitution }[code]
+          : undefined
       notifier('Action non enregistrée', connu ?? 'Vérifiez votre connexion, puis réessayez.', 'erreur')
       return false
     } finally {

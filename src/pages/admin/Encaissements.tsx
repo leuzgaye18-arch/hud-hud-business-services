@@ -13,6 +13,7 @@ import { netDe } from '../../donnees/promo'
 import { dateLongue, fcfa } from '../../donnees/format'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
+import { Impayes } from './Restitution'
 
 type Type = 'reparation' | 'acompte' | 'livraison' | 'boutique' | 'contrat'
 const types: Record<Type, string> = { reparation: 'Réparations', acompte: 'Acomptes', livraison: 'Frais de livraison', boutique: 'Boutique', contrat: 'Contrats entreprises' }
@@ -123,6 +124,7 @@ export function Encaissements() {
   return (
     <PageConsole>
       <EnTeteAdmin>Encaissements</EnTeteAdmin>
+      <Impayes />
       <Carte>
         <div className={styles.rangee}>
           <Liste label="Période" value={choix} onChange={(e) => setChoix(e.target.value)}>

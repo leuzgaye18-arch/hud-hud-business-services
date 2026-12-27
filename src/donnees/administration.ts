@@ -31,6 +31,7 @@ import {
   type NoteDossier,
   type RoleNote,
 } from './atelier'
+import { bonRestitutionRequis, MAX_OPTIONS, messagesOptions, messagesRelance, messagesRestitution, type OptionDevis, type PointControle, type RelanceImpaye, type Restitution } from './restitution'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -108,6 +109,7 @@ const vide: Etat = {
   inventaires: [],
   clientsMensuels: [],
   facturesMensuelles: [],
+  relancesImpayes: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -252,6 +254,15 @@ type Reponse = {
     attente_commande_id?: string | null
     piece_arrivee_le?: string | null
     facture_mensuelle_id?: string | null
+    /** Migration 0031. */
+    devis_options?: OptionDevis[] | null
+    devis_choix?: number | null
+    controle?: PointControle[] | null
+    restitution_le?: string | null
+    restitution_nom?: string | null
+    restitution_refus?: string | null
+    restitution_accessoires?: string[] | null
+    restitution_par?: string | null
     /** Migration 0027. */
     signature_le?: string | null
     signature_nom?: string | null
@@ -324,6 +335,8 @@ type Reponse = {
     note_decision: string
   }[]
   clients_mensuels?: ClientMensuel[]
+  /** Migration 0031 : relances des impayés (gérant). */
+  relances_impayes?: RelanceImpaye[]
   factures_mensuelles?: {
     id: string
     numero: string
@@ -473,6 +486,18 @@ function traduire(r: Reponse) {
       ? { depuis: d.attente_piece_le, arrivee: d.piece_arrivee_le ?? undefined, note: d.attente_piece_note ?? '', commande: d.attente_commande_id ?? undefined }
       : undefined,
     factureMensuelle: d.facture_mensuelle_id ?? undefined,
+    devisOptions: d.devis_options ?? undefined,
+    devisChoix: d.devis_choix ?? undefined,
+    controle: d.controle ?? undefined,
+    restitution: d.restitution_le
+      ? {
+          le: d.restitution_le,
+          nom: d.restitution_nom ?? undefined,
+          refus: d.restitution_refus ?? undefined,
+          accessoires: d.restitution_accessoires ?? [],
+          par: d.restitution_par ?? undefined,
+        }
+      : undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -703,6 +728,7 @@ function traduire(r: Reponse) {
       noteDecision: i.note_decision || undefined,
     })),
     clientsMensuels: (r.clients_mensuels ?? []).map((c) => ({ ...c, telephone: numero(c.telephone) })),
+    relancesImpayes: r.relances_impayes ?? [],
     facturesMensuelles: (r.factures_mensuelles ?? []).map((f): FactureMensuelle => ({
       id: f.id,
       numero: f.numero,
@@ -824,6 +850,12 @@ export async function quitter() {
 }
 
 /** Adresse de la photo, valable dix minutes. */
+/** Migration 0031 : image de la signature du bon de restitution. */
+export async function lireSignatureRestitution(code: string): Promise<string | null> {
+  const { data, error } = await (await clientAdmin()).rpc('admin_signature_restitution', { p_code: code })
+  return error ? null : ((data as string | null) ?? null)
+}
+
 /** Migration 0027 : image de la signature du client (lue seulement quand la fiche du dossier l'affiche). */
 export async function lireSignature(code: string): Promise<string | null> {
   const { data, error } = await (await clientAdmin()).rpc('admin_signature', { p_code: code })
@@ -854,6 +886,10 @@ export async function majDossier(code: string, ch: Partial<DossierConsole>, text
         throw new Error('acompte_requis')
       if (ch.statut === 'terminee' || ch.statut === 'annulee') ch = { ...ch, attentePiece: undefined }
     }
+    // Comme demandes_exiger_restitution et demandes_options_devis (0031).
+    if (d && ch.restitue && !d.restitue && bonRestitutionRequis(d) && !d.restitution && !ch.restitution) throw new Error('restitution_requise')
+    if (d && ch.tarif !== undefined && ch.tarif !== d.tarif && !('devisOptions' in ch) && !('devisChoix' in ch))
+      ch = { ...ch, devisOptions: undefined, devisChoix: undefined }
     return demo.majDossier(code, ch, texte)
   }
   await agir('admin_maj_demande', {
@@ -2016,3 +2052,62 @@ export const retirerInventaire = (i: Inventaire) =>
     demo.ecrire({ inventaires: etat.inventaires.filter((x) => x.id !== i.id) })
     demo.journaliser('INVENTAIRE', 'Stock', 'Comptage retiré.')
   }, messagesInventaire)
+
+/* ---------- Devis à plusieurs choix, bon de restitution, relance des impayés (migration 0031) ---------- */
+
+/** 2 ou 3 options ; le prix devient celui de la 1re en attendant le choix du client. Liste vide : options retirées. */
+export const proposerOptions = (d: DossierConsole, options: OptionDevis[]) =>
+  essayer(() => {
+    const propres = options.map((o) => ({ libelle: o.libelle.trim(), montant: o.montant, lignes: o.lignes?.length ? o.lignes : null }))
+    if (propres.length && (propres.length < 2 || propres.length > MAX_OPTIONS || propres.some((o) => o.libelle.length < 2 || o.libelle.length > 60 || !Number.isInteger(o.montant) || o.montant < 1)))
+      return 'options_invalides'
+    if (serveurActif) return agir('admin_devis_options', { p_code: d.code, p_options: propres })
+    if (d.statut === 'terminee' || d.statut === 'annulee' || d.paiement || d.retourDe) return 'devis_clos'
+    if (!propres.length) return demo.majDossier(d.code, { devisOptions: undefined, devisChoix: undefined }, 'Options du devis retirées.')
+    demo.majDossier(
+      d.code,
+      { devisOptions: propres.map((o) => ({ libelle: o.libelle, montant: o.montant, lignes: o.lignes ?? undefined })), devisChoix: undefined, tarif: propres[0].montant, lignes: propres[0].lignes ?? undefined, reponseDevis: undefined },
+      `Devis à ${propres.length} choix : ${propres.map((o) => `${o.libelle} ${fcfa(o.montant)}`).join(' · ')}.`,
+    )
+  }, messagesOptions)
+
+/** Bon de restitution : signature (ou refus écrit) et accessoires rendus ; l'appareil passe « rendu au client ». */
+export const restituer = (d: DossierConsole, v: { signature?: string; signataire?: string; sansSignature?: string; accessoires: string[] }) =>
+  essayer(() => {
+    if (!v.signature && (v.sansSignature ?? '').trim().length < 5) return 'signature_requise'
+    if (serveurActif)
+      return agir('admin_restitution', {
+        p_code: d.code,
+        p_valeurs: { signature: v.signature ?? '', signataire: v.signataire ?? '', sans_signature: v.sansSignature ?? '', accessoires: v.accessoires },
+      })
+    if (d.restitue) return 'deja_restitue'
+    if (d.statut !== 'terminee' && d.statut !== 'annulee') return 'pas_termine'
+    const restitution: Restitution = {
+      le: new Date().toISOString(),
+      nom: v.signature ? v.signataire?.trim() || undefined : undefined,
+      refus: v.signature ? undefined : v.sansSignature?.trim(),
+      accessoires: v.accessoires,
+      par: moiDemo().nom,
+      image: v.signature,
+    }
+    demo.majDossier(
+      d.code,
+      { restitue: true, restitution },
+      v.signature ? 'Appareil rendu au client, bon de restitution signé.' : `Appareil rendu sans signature : ${restitution.refus}`,
+    )
+  }, messagesRestitution)
+
+/** Gérant : note la relance d'un impayé (« dossier:CODE » ou « facture:FM-… »), ou l'efface. */
+export const relancerImpaye = (cle: string, relance = true) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_relance_impaye', { p_cle: cle, p_relance: relance })
+    const { relancesImpayes, role } = demo.etatConsole()
+    if (role === 'secretaire') return 'reserve_gerant'
+    const avant = relancesImpayes.find((r) => r.cle === cle)
+    demo.ecrire({
+      relancesImpayes: relance
+        ? [...relancesImpayes.filter((r) => r.cle !== cle), { cle, le: new Date().toISOString(), par: moiDemo().nom, fois: (avant?.fois ?? 0) + 1 }]
+        : relancesImpayes.filter((r) => r.cle !== cle),
+    })
+    if (relance) demo.journaliser('RELANCE', cle.split(':')[1], 'Client relancé pour un impayé.')
+  }, messagesRelance)

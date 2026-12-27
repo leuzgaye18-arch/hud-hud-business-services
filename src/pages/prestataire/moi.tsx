@@ -28,6 +28,9 @@ export function useMoi() {
       ...d,
       notes: (etat.notes ?? []).filter((n) => n.code === d.code).map((n) => ({ ...n, moi: n.role === 'technicien' && n.auteur === trouve.nom })),
       acompteAttendu: acompteEnAttente(d, acompteDuDossier(d, etat.clientsMensuels ?? [], false)) || undefined,
+      // Migration 0031 : comme mes_missions.
+      optionChoisie: d.devisChoix ? d.devisOptions?.[d.devisChoix - 1]?.libelle : undefined,
+      optionsEnAttente: Boolean(d.devisOptions?.length && !d.devisChoix) || undefined,
     }))
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
   const versementsRecus = (etat.versements ?? []).filter((v) => v.prestataire === MOI)

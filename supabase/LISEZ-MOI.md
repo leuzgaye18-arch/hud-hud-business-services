@@ -318,6 +318,31 @@ devis détaillé, points de fidélité, reprises, seuil de la boutique et congé
 Tant que 0030 n'est pas exécutée, le site fonctionne comme avant, mais les nouveautés affichent une erreur ou restent vides.
 Exécuter 0030 juste après la mise en ligne.
 
+## 0031 : devis à plusieurs choix, contrôle avant restitution, bon de restitution, relance des impayés
+
+À exécuter après 0030 (SQL Editor → New query → coller `0031_devis_options_controle_restitution_impayes.sql` → Run).
+
+- **Devis à plusieurs choix** : colonnes `devis_options` et `devis_choix`. Depuis la fiche dossier, l'équipe propose 2 ou
+  3 options (nom et prix, `admin_devis_options`). Le prix du dossier prend celui de la 1re option en attendant. Le client
+  choisit sur son suivi (`choisir_devis`) : le prix devient celui de son choix et le devis est accepté. Il peut aussi tout
+  refuser. Tant qu'il n'a pas choisi, aucun acompte n'est demandé ; ensuite l'acompte (30 % dès 50 000 FCFA) est calculé
+  sur l'option choisie. Changer le prix à la main retire les options.
+- **Contrôle avant restitution** : colonne `controle`. Pour terminer une mission, le technicien coche une liste de
+  points adaptée à l'appareil (« Vérifié » ou « Non vérifiable » avec une raison). Sans elle, la mission ne se termine pas
+  (erreurs `controle_requis`, `controle_invalide`, `controle_raison`). Le client et l'équipe voient la liste.
+- **Bon de restitution** : colonnes `restitution_*` et table `signatures_restitutions`. Un appareil déposé à l'atelier ou
+  livré ne passe « rendu au client » qu'avec ce bon (`admin_restitution`) : accessoires rendus cochés et signature du
+  client, ou refus de signer avec une raison écrite. Le client voit « Appareil rendu le … » ; la signature et la raison
+  restent à l'équipe. Intervention sur place : rien ne change.
+- **Relance des impayés** : table `relances_impayes`. Le gérant seul voit la carte « Impayés » (tableau de bord et
+  Encaissements) : réparations terminées et non payées depuis 7 jours ou plus, factures mensuelles non réglées 15 jours
+  après leur émission. Il relance sur WhatsApp et note la relance (`admin_relance_impaye`) : la date et le nombre de
+  relances s'affichent.
+
+Entre la mise en ligne et l'exécution de 0031, rendre un appareil déposé ou livré et proposer des options affichent une
+erreur. Après l'exécution, l'ancien site ne peut plus terminer de mission (le contrôle manque). Exécuter 0031 juste après
+la mise en ligne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

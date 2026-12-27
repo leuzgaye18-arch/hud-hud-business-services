@@ -19,6 +19,7 @@ import { reprisesMaquette, type Reprise } from './reprises'
 import type { LigneDevis } from './dossiers'
 import { notesMaquette, type Acompte, type AttentePiece, type ClientMensuel, type Depot, type FactureMensuelle, type Inventaire, type NoteDossier } from './atelier'
 import { objectifsMaquette, type Objectif } from './objectifs'
+import type { OptionDevis, PointControle, RelanceImpaye, Restitution } from './restitution'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
 /**
@@ -104,6 +105,14 @@ export type DossierConsole = {
   /** Espace du technicien : notes internes du dossier et acompte encore attendu. */
   notes?: NoteDossier[]
   acompteAttendu?: boolean
+  /** Migration 0031 : options du devis (2 ou 3) et rang choisi par le client ; espace technicien : option choisie. */
+  devisOptions?: OptionDevis[]
+  devisChoix?: number
+  optionChoisie?: string
+  optionsEnAttente?: boolean
+  /** Contrôle avant restitution coché par le technicien, et bon de restitution signé (dépôt, livraison). */
+  controle?: PointControle[]
+  restitution?: Restitution
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -268,6 +277,70 @@ const dossiersMaquette: DossierConsole[] = [
     historique: [
       { date: '01/12/2026 10:15:00', acteur: 'Administration Hud Hud', texte: 'Appareil déposé à l’atelier. Fiche de dépôt remplie.' },
       { date: '01/12/2026 16:40:00', acteur: 'Moussa Diop', texte: 'Diagnostic : carte mère oxydée, remplacement nécessaire.' },
+    ],
+  },
+  {
+    code: 'HH-2026-0044',
+    client: 'Mariama Sow',
+    telephone: '+221 76 305 71 22',
+    service: 'Réparation de téléphones',
+    appareil: 'Smartphone',
+    zone: 'Mermoz - Sacré-Cœur',
+    adresse: '',
+    creneau: 'Dépôt à l’atelier',
+    mode: 'depot',
+    priseEnCharge: '09 h 40',
+    description: 'Écran cassé après une chute, le tactile ne répond plus en bas.',
+    estimation: '25 000 FCFA – 70 000 FCFA',
+    tarif: 32000,
+    devisOptions: [
+      { libelle: 'Écran compatible', montant: 32000 },
+      { libelle: 'Écran d’origine', montant: 58000 },
+      { libelle: 'Écran d’origine + batterie neuve', montant: 74000 },
+    ],
+    prestataire: 'moussa',
+    statut: 'diagnostic',
+    statutLe: new Date(Date.now() - 6 * 3600e3).toISOString(),
+    taches: tachesDe('Smartphone'),
+    historique: [
+      { date: '02/12/2026 09:40:00', acteur: 'Administration Hud Hud', texte: 'Appareil déposé à l’atelier.' },
+      { date: '02/12/2026 11:10:00', acteur: 'Administration Hud Hud', texte: 'Devis à 3 choix envoyé à la cliente.' },
+    ],
+  },
+  {
+    code: 'HH-2026-0034',
+    client: 'Awa Mbaye',
+    telephone: '+221 77 410 33 90',
+    service: 'Réparation informatique',
+    appareil: 'Ordinateur portable',
+    zone: 'Plateau',
+    adresse: '',
+    creneau: 'Dépôt à l’atelier',
+    mode: 'depot',
+    priseEnCharge: '15 h 20',
+    description: 'Clavier qui ne répond plus sur plusieurs touches.',
+    estimation: '20 000 FCFA – 30 000 FCFA',
+    tarif: 25000,
+    depot: {
+      etat: 'Clavier abîmé, écran et coque en bon état.',
+      accessoires: ['Chargeur'],
+      le: new Date(Date.now() - 16 * 24 * 3600e3).toISOString(),
+      par: 'Khady Fall',
+    },
+    prestataire: 'moussa',
+    statut: 'terminee',
+    statutLe: new Date(Date.now() - 12 * 24 * 3600e3).toISOString(),
+    rapportEnvoye: true,
+    controle: [
+      { point: 'Allumage et démarrage', etat: 'ok', note: '' },
+      { point: 'Clavier et pavé tactile', etat: 'ok', note: '' },
+      { point: 'Charge de la batterie', etat: 'ok', note: '' },
+      { point: 'Données du client présentes', etat: 'nv', note: 'Session protégée par mot de passe' },
+    ],
+    taches: tachesDe('Ordinateur portable').map(([t]): [string, boolean] => [t, true]),
+    historique: [
+      { date: '11/12/2026 15:20:00', acteur: 'Administration Hud Hud', texte: 'Appareil déposé à l’atelier.' },
+      { date: '15/12/2026 17:05:00', acteur: 'Moussa Diop', texte: 'Clavier remplacé, contrôle avant restitution fait.' },
     ],
   },
   {
@@ -727,6 +800,8 @@ const initial = {
   inventaires: [] as Inventaire[],
   clientsMensuels: [{ telephone: '+221 77 892 14 55', entreprise: 'Pharmacie Océan Almadies', actif: true }] as ClientMensuel[],
   facturesMensuelles: [] as FactureMensuelle[],
+  /** Migration 0031 : relances des impayés (gérant). */
+  relancesImpayes: [] as RelanceImpaye[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }

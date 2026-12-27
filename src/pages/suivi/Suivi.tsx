@@ -9,7 +9,7 @@ import { fcfa } from '../../donnees/format'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
-import { consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
+import { choisirDevis, consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
 import styles from './Suivi.module.css'
 
@@ -256,6 +256,18 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                 </dl>
               </Carte>
             )}
+            {dossier.controle?.length ? (
+              <Carte titre="Contrôle avant restitution">
+                <ul className={styles.controle}>
+                  {dossier.controle.map((c) => (
+                    <li key={c.point} data-etat={c.etat}>
+                      {c.etat === 'ok' ? '✔' : '–'} {c.point}
+                      {c.etat === 'nv' && <span> : non vérifiable ({c.note})</span>}
+                    </li>
+                  ))}
+                </ul>
+              </Carte>
+            ) : null}
             {dossier.signature && (
               <p className={styles.signature} role="status">
                 <PenLine size={16} aria-hidden="true" /> Bon d’intervention · {phraseSignature(dossier.signature, (iso) => dateFr(iso))}
@@ -458,7 +470,7 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
 /** Migration 0029 : détail du prix (main-d'œuvre, pièces, déplacement), jamais les prix d'achat. */
 /** Migration 0030 : acompte à régler ou reçu, appareil déposé (état, accessoires), pièce commandée. */
 function AtelierSuivi({ dossier: d }: { dossier: Dossier }) {
-  if (!d.acompte && !d.depot && !d.attentePiece) return null
+  if (!d.acompte && !d.depot && !d.attentePiece && !d.restitution) return null
   const annule = d.badge === 'Annulée'
   const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
@@ -491,7 +503,14 @@ function AtelierSuivi({ dossier: d }: { dossier: Dossier }) {
               Une pièce a été commandée pour votre appareil le {jour(d.attentePiece.depuis)}. Nous vous prévenons dès son arrivée.
             </p>
           ))}
-        {d.depot && (
+        {d.restitution && (
+          <p className={styles.devisAccepte}>
+            Appareil rendu le {jour(d.restitution.le)}
+            {d.restitution.refus ? '' : ` · bon de restitution signé${d.restitution.nom ? ` par ${d.restitution.nom}` : ''}`}. Accessoires rendus :{' '}
+            {d.restitution.accessoires.length ? d.restitution.accessoires.join(', ') : 'aucun'}.
+          </p>
+        )}
+        {d.depot && !d.restitution && (
           <div>
             <p>
               Appareil déposé le <b>{jour(d.depot.le)}</b>. État noté à l’arrivée : {d.depot.etat}
@@ -535,6 +554,9 @@ function DetailPrix({ lignes }: { lignes?: LigneDevis[] }) {
 
 function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis: ReponseDevis; estServeur: boolean }) {
   const [etat, setEtat] = useState(devis)
+  // Migration 0031 : 2 ou 3 options ; choisir une option accepte le devis à ce prix.
+  const options = dossier.devisOptions ?? []
+  const [choix, setChoix] = useState(dossier.devisChoix)
   const [refus, setRefus] = useState(false)
   const [motif, setMotif] = useState('')
   const [rappel, setRappel] = useState(true)
@@ -556,12 +578,29 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
     setEtat({ ...etat, reponse, le: new Date().toISOString(), rappel: reponse === 'refusee' && rappel })
   }
 
+  async function choisir(n: number) {
+    setErreur('')
+    const o = options[n - 1]
+    if (estServeur) {
+      setEnvoi(true)
+      try {
+        await choisirDevis(dossier.code, n)
+      } catch (e) {
+        setEnvoi(false)
+        return setErreur(e instanceof ErreurEnvoi ? e.message : 'Votre choix n’est pas parti. Vérifiez votre connexion et réessayez.')
+      }
+      setEnvoi(false)
+    }
+    setChoix(n)
+    setEtat({ ...etat, montant: o.montant, lignes: o.lignes, reponse: 'acceptee', le: new Date().toISOString(), rappel: false })
+  }
+
   if (etat.reponse)
     return (
       <Carte titre="Votre devis">
         <p className={etat.reponse === 'acceptee' ? styles.devisAccepte : styles.devisRefuse} role="status">
           {etat.reponse === 'acceptee'
-            ? `Devis accepté${etat.le ? ` le ${dateFr(etat.le)}` : ''} · ${fcfa(etat.montant)}. La réparation peut commencer.`
+            ? `Devis accepté${etat.le ? ` le ${dateFr(etat.le)}` : ''}${choix && options[choix - 1] ? ` · option « ${options[choix - 1].libelle} »` : ''} · ${fcfa(etat.montant)}. La réparation peut commencer.`
             : `Devis refusé${etat.le ? ` le ${dateFr(etat.le)}` : ''}.${etat.rappel ? ' Notre équipe vous rappelle pour en discuter.' : ''}`}
         </p>
         <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
@@ -571,13 +610,46 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
   return (
     <Carte titre="Votre devis à valider">
       <div className={styles.devisEnLigne}>
-        <p>
-          Prix confirmé par notre équipe après examen de votre appareil : <b>{fcfa(etat.montant)}</b>
-          {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`}. Main-d’œuvre et pièces comprises,
-          intervention garantie.
-        </p>
-        <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
-        {!refus ? (
+        {options.length ? (
+          <>
+            <p>
+              Après examen de votre appareil, notre équipe vous propose {options.length} options. Choisissez celle qui vous convient
+              {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`} : main-d’œuvre et pièces comprises,
+              intervention garantie.
+            </p>
+            <ul className={styles.optionsDevis}>
+              {options.map((o, i) => (
+                <li key={i}>
+                  <span>Option {i + 1}</span>
+                  <b>{o.libelle}</b>
+                  <strong>{fcfa(o.montant)}</strong>
+                  <DetailPrix lignes={o.lignes} />
+                  {!refus && (
+                    <Bouton variante="succes" disabled={envoi} onClick={() => void choisir(i + 1)}>
+                      Je choisis cette option
+                    </Bouton>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <>
+            <p>
+              Prix confirmé par notre équipe après examen de votre appareil : <b>{fcfa(etat.montant)}</b>
+              {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`}. Main-d’œuvre et pièces comprises,
+              intervention garantie.
+            </p>
+            <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
+          </>
+        )}
+        {!refus && options.length ? (
+          <div className={styles.boutonsDevis}>
+            <Bouton variante="contour" taille="large" disabled={envoi} onClick={() => setRefus(true)}>
+              Aucune option ne me convient
+            </Bouton>
+          </div>
+        ) : !refus ? (
           <div className={styles.boutonsDevis}>
             <Bouton variante="succes" taille="large" disabled={envoi} onClick={() => void repondre('acceptee')}>
               J’accepte le devis
