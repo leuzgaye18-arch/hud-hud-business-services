@@ -172,6 +172,10 @@ type DossierServeur = {
   signature?: SignatureDossier | null
   /** Migration 0028. */
   devis?: ReponseDevis | null
+  /** Migration 0030. */
+  acompte?: { montant: number; le: string | null; moyen: RecuDossier['moyen'] | null } | null
+  depot?: { le: string; etat: string; accessoires: string[] } | null
+  attente_piece?: { depuis: string; arrivee: string | null } | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -224,6 +228,9 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       signature: d.signature ?? undefined,
       reponseDevis: d.devis ?? undefined,
       lignes: d.lignes ?? undefined,
+      acompte: d.acompte ? { montant: d.acompte.montant, le: d.acompte.le ?? undefined, moyen: d.acompte.moyen ?? undefined } : undefined,
+      depot: d.depot ?? undefined,
+      attentePiece: d.attente_piece ? { depuis: d.attente_piece.depuis, arrivee: d.attente_piece.arrivee ?? undefined } : undefined,
     },
     note: d.note,
   }
@@ -500,6 +507,12 @@ export async function envoyerCompteRendu(visite: string, texte: string) {
 
 export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
   const { error } = await (await clientCompte()).rpc('prestataire_disponibilite', { p_dispo: dispo, p_zones: zones })
+  if (error) throw error
+}
+
+/** Migration 0030 : note interne du technicien sur une de ses missions. */
+export async function prestataireNote(code: string, texte: string) {
+  const { error } = await (await clientCompte()).rpc('prestataire_note', { p_code: code, p_texte: texte })
   if (error) throw error
 }
 

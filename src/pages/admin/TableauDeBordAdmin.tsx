@@ -11,6 +11,7 @@ import listes from '../commande/listes.module.css'
 import { AlertesTelephone } from './AlertesTelephone'
 import { EnTeteAdmin, useAlertes } from './commun'
 import { PrevenirDemain } from './PrevenirDemain'
+import { AtelierDuJour } from './AtelierDuJour'
 import { RelancesDuJour } from './Relances'
 
 const semainesFictives: [string, number][] = [
@@ -111,6 +112,7 @@ export function TableauDeBordAdmin() {
           </p>
         ))}
       </div>
+      <AtelierDuJour />
       <DossiersBloques />
       <PrevenirDemain />
       <RelancesDuJour />

@@ -27,6 +27,7 @@ const periodes = [
 
 const nomsTypes: Record<Encaissement['type'], string> = {
   reparation: 'Réparations',
+  acompte: 'Acomptes',
   livraison: 'Livraisons',
   boutique: 'Boutique',
   contrat: 'Contrats',

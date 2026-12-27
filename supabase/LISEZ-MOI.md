@@ -283,6 +283,41 @@ après la mise en ligne.
 Tant que 0029 n'est pas exécutée, le site fonctionne comme avant, mais les nouveautés affichent une erreur ou restent vides :
 devis détaillé, points de fidélité, reprises, seuil de la boutique et congés. Exécuter 0029 juste après la mise en ligne.
 
+## 0030 : fiche de dépôt, acompte, facture mensuelle, attente de pièce, notes, inventaire
+
+À exécuter après 0029 (SQL Editor → New query → coller `0030_depot_acompte_factures_mensuelles_notes_inventaire.sql` → Run).
+
+- **Fiche de dépôt** : colonne `depot` des demandes, remplie par `admin_depot` (fiche dossier → « Fiche de dépôt à
+  l'atelier ») : état de l'appareil à l'arrivée, accessoires laissés, remarques internes. Elle s'imprime en deux
+  exemplaires avec une étiquette à code QR à coller sur l'appareil (`/admin/depot/CODE`). Le QR de l'étiquette ouvre le
+  dossier dans l'administration ; celui de la fiche client ouvre son suivi. Le client et le technicien voient l'état et les
+  accessoires ; les remarques internes restent à l'équipe et au technicien.
+- **Acompte** : colonnes `acompte`, `acompte_moyen`, `acompte_le`. Un devis confirmé de 50 000 FCFA ou plus demande un
+  acompte de 30 % (arrondi à la centaine supérieure), sauf retour sous garantie et entreprise à facture mensuelle. Tant
+  qu'il n'est pas noté (gérant seul, `admin_acompte`), le dossier ne peut pas passer « En cours » ni « Terminé » (erreur
+  `acompte_requis`). Le client voit le montant et comment payer (Wave, Orange Money, espèces) ; l'équipe confirme la
+  réception. Le paiement final ne compte plus que le reste. Dossier annulé : l'acompte apparaît « à rembourser ».
+  Attention : un dossier déjà en diagnostic ou suspendu de 50 000 FCFA ou plus demandera lui aussi son acompte avant de
+  reprendre.
+- **Facture mensuelle des entreprises** : tables `clients_mensuels`, `factures_mensuelles` et
+  `compteurs_factures_mensuelles`, colonne `facture_mensuelle_id`. Le gérant coche l'entreprise depuis sa fiche client.
+  Ses réparations terminées et non payées d'un mois écoulé sont regroupées dans une facture `FM-AAAA-NNNN`, préparée au
+  passage quotidien (`admin_preparer_contrats`). Le gérant la règle en une fois (« Clients & factures ») : chaque dossier
+  reçoit son reçu. Un dossier sur une facture ne s'encaisse plus seul.
+- **Attente de pièce** : colonnes `attente_piece_le`, `attente_piece_note`, `attente_commande_id`, `piece_arrivee_le`.
+  Le dossier en attente n'est pas compté comme bloqué. Le gérant peut le relier à un bon de commande fournisseur : quand le
+  bon est reçu, la pièce passe « arrivée » toute seule et le tableau de bord propose de prévenir le client sur WhatsApp.
+- **Notes internes** : table `notes_dossiers`. Le gérant, la secrétaire et le technicien de la mission écrivent des notes
+  sur le dossier ; le technicien ne voit que ses missions. Jamais montrées au client.
+- **Inventaire du stock** : table `inventaires`. La secrétaire (ou le gérant) compte les pièces et le matériel de la
+  boutique (page « Inventaire du stock ») ; un seul comptage en attente à la fois. Le gérant valide : chaque écart est
+  appliqué au stock actuel (jamais sous zéro) et noté au journal. Refuser ne change rien.
+- **Fiche client** : rien en base. Cliquer sur un nom dans « Clients & factures » ouvre tout l'historique du client
+  (dossiers, appareils, commandes, reprises, réclamations, points). Les montants ne sont montrés qu'au gérant.
+
+Tant que 0030 n'est pas exécutée, le site fonctionne comme avant, mais les nouveautés affichent une erreur ou restent vides.
+Exécuter 0030 juste après la mise en ligne.
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

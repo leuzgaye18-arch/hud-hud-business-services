@@ -95,6 +95,10 @@ const Depenses = lazy(() => import('./pages/admin/Depenses').then((m) => ({ defa
 const Caisse = lazy(() => import('./pages/admin/Caisse').then((m) => ({ default: m.Caisse })))
 const Reprises = lazy(() => import('./pages/admin/Reprises').then((m) => ({ default: m.Reprises })))
 const Fournisseurs = lazy(() => import('./pages/admin/Fournisseurs').then((m) => ({ default: m.Fournisseurs })))
+const FicheDepot = lazy(() => import('./pages/admin/FicheDepot').then((m) => ({ default: m.FicheDepot })))
+const Inventaire = lazy(() => import('./pages/admin/Inventaire').then((m) => ({ default: m.Inventaire })))
+const FicheClient = lazy(() => import('./pages/admin/FicheClient').then((m) => ({ default: m.FicheClient })))
+const FactureMensuelleAdmin = lazy(() => import('./pages/admin/FicheClient').then((m) => ({ default: m.FactureMensuelleAdmin })))
 const Equipe = lazy(() => import('./pages/admin/Equipe').then((m) => ({ default: m.Equipe })))
 const PaiementsPrestataires = lazy(() =>
   import('./pages/admin/PaiementsPrestataires').then((m) => ({ default: m.PaiementsPrestataires })),
@@ -210,6 +214,10 @@ const routeur = createBrowserRouter([
           { path: 'catalogue', element: charger(<Catalogue />) },
           { path: 'materiels', element: charger(<Materiels />) },
           { path: 'clients', element: charger(<Clients />) },
+          { path: 'clients/:telephone', element: charger(<FicheClient />) },
+          { path: 'factures-mensuelles/:numero', element: charger(<FactureMensuelleAdmin />) },
+          { path: 'depot/:code', element: charger(<FicheDepot />) },
+          { path: 'inventaire', element: charger(<Inventaire />) },
           { path: 'commandes', element: charger(<CommandesAdmin />) },
           { path: 'commandes/:numero', element: charger(<DetailCommandeAdmin />) },
           { path: 'factures/:numero', element: charger(<DetailFactureAdmin />) },

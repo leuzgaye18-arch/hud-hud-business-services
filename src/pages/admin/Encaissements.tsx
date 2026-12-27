@@ -14,9 +14,9 @@ import { dateLongue, fcfa } from '../../donnees/format'
 import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
 
-type Type = 'reparation' | 'livraison' | 'boutique' | 'contrat'
-const types: Record<Type, string> = { reparation: 'Réparations', livraison: 'Frais de livraison', boutique: 'Boutique', contrat: 'Contrats entreprises' }
-const typeSeul: Record<Type, string> = { reparation: 'Réparation', livraison: 'Livraison aller', boutique: 'Boutique', contrat: 'Contrat' }
+type Type = 'reparation' | 'acompte' | 'livraison' | 'boutique' | 'contrat'
+const types: Record<Type, string> = { reparation: 'Réparations', acompte: 'Acomptes', livraison: 'Frais de livraison', boutique: 'Boutique', contrat: 'Contrats entreprises' }
+const typeSeul: Record<Type, string> = { reparation: 'Réparation', acompte: 'Acompte', livraison: 'Livraison aller', boutique: 'Boutique', contrat: 'Contrat' }
 
 export type Encaissement = {
   iso: string
@@ -40,6 +40,10 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
   const liste: Encaissement[] = []
   for (const d of dossiers) {
     const lien = `/admin/dossiers?dossier=${d.code}`
+    // Migration 0030 : l'acompte est encaissé à sa date ; le paiement final n'en compte que le reste.
+    const acompte = d.acompte?.montant ?? 0
+    if (d.acompte)
+      liste.push({ iso: d.acompte.le, type: 'acompte', reference: d.code, client: d.client, moyen: d.acompte.moyen, montant: acompte, lien })
     if (d.paiement?.iso && d.tarif)
       liste.push({
         iso: d.paiement.iso,
@@ -48,7 +52,7 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
         client: d.client,
         moyen: d.paiement.moyen,
         // Migration 0026 : ce que le client a réellement payé, remise et avoir déduits.
-        montant: netDe(d),
+        montant: netDe(d) - acompte,
         lien,
         part: d.partPrestataire,
         pieces: coutPieces(d.pieces) || undefined,

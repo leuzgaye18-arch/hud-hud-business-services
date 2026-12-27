@@ -14,6 +14,8 @@ export type DossierBloque = { d: DossierConsole; etape: string; depuis: number }
 export function dossiersBloques(dossiers: DossierConsole[], maintenant = Date.now()): DossierBloque[] {
   const liste: DossierBloque[] = []
   for (const d of dossiers) {
+    // Migration 0030 : un dossier qui attend une pièce commandée n'est pas bloqué tant qu'elle n'est pas arrivée.
+    if (d.attentePiece && !d.attentePiece.arrivee) continue
     const regle = delaisBlocage.find((r) => r.statuts.includes(d.statut))
     const debut = d.statutLe ?? d.activiteLe ?? d.creeLe
     if (!regle || !debut) continue

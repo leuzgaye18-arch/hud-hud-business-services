@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
+import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, prestataireNote, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
@@ -7,6 +7,7 @@ import { messagesStock, type ChoixPiece, type PieceAtelier } from './stock'
 import type { ObjectifTechnicien } from './objectifs'
 import { messagesConge, type Conge } from './conges'
 import { envoyerPhotosEnAttente } from './photosEnAttente'
+import { messagesAcompte, messagesNote, type NoteDossier, type RoleNote } from './atelier'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -100,6 +101,11 @@ type Reponse = {
     note: number | null
     commentaire: string | null
     pieces?: { piece: string; nom: string; quantite: number }[]
+    /** Migration 0030 : fiche de dépôt, attente de pièce, acompte attendu, notes internes du dossier. */
+    depot?: { etat: string; accessoires: string[]; remarques?: string; le: string } | null
+    attente_piece?: { depuis: string; arrivee: string | null; note: string } | null
+    acompte_attendu?: boolean
+    notes?: { id: string; auteur: string; role: RoleNote; texte: string; le: string; moi: boolean }[]
   }[]
 }
 
@@ -196,6 +202,10 @@ function traduire(r: Reponse): Contenu {
     creeLe: m.creee_le,
     avis: m.note ? { note: m.note, commentaire: m.commentaire ?? '' } : undefined,
     pieces: m.pieces,
+    depot: m.depot ?? undefined,
+    attentePiece: m.attente_piece ? { depuis: m.attente_piece.depuis, arrivee: m.attente_piece.arrivee ?? undefined, note: m.attente_piece.note } : undefined,
+    acompteAttendu: m.acompte_attendu || undefined,
+    notes: (m.notes ?? []).map((n): NoteDossier => ({ ...n, code: m.code })),
     historique: [],
   }))
   const visites: VisiteTechnicien[] = (r.visites ?? []).map((v) => ({
@@ -276,6 +286,8 @@ function modifier(code: string, changement: Partial<DossierConsole>) {
 }
 
 const messages: Record<string, string> = {
+  ...messagesNote,
+  acompte_requis: messagesAcompte.acompte_requis,
   etape_invalide: 'Cette mission a changé entre-temps. Elle vient d’être mise à jour.',
   mission_introuvable: 'Cette mission ne vous est plus confiée.',
   motif_requis: 'Indiquez le motif de votre refus (5 caractères au moins).',
@@ -331,6 +343,18 @@ export async function changerDisponibilite(dispo: Disponibilite, zones: string[]
     return ''
   } catch {
     return 'Enregistrement impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
+/** Migration 0030 : note interne sur une de ses missions (vue par l'équipe, jamais par le client). Rend '' ou le message d'erreur. */
+export async function noteMission(code: string, texte: string) {
+  try {
+    await prestataireNote(code, texte.trim())
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    const c = (e as { message?: string }).message ?? ''
+    return messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
   }
 }
 

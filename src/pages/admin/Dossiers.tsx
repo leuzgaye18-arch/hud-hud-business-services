@@ -19,6 +19,7 @@ import {
   enregistrerLignesDevis,
   poserPoints,
   useAdmin,
+  acompteDemande,
 } from '../../donnees/administration'
 import { totalLignes, typesLigne, type LigneDevis, type TypeLigne } from '../../donnees/dossiers'
 import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } from '../../donnees/dates'
@@ -32,6 +33,7 @@ import { PageIntrouvable } from '../PageIntrouvable'
 import { serveurActif } from '../../serveur'
 import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } from './commun'
 import { MessageWhatsapp } from './MessageWhatsapp'
+import { AcompteAdmin, AttentePieceAdmin, DepotAdmin, NotesDossier } from './Atelier'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
 const cles = Object.keys(statutsDossier) as StatutDossier[]
@@ -337,6 +339,10 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
   const gerant = useAdmin().role !== 'secretaire'
   const reduction = reductionDe(d)
   const net = netDe(d)
+  // Migration 0030 : l'acompte déjà reçu est déduit de ce qui reste à encaisser.
+  const acompte = d.acompte?.montant ?? 0
+  const reste = net - acompte
+  const facture = useAdmin().facturesMensuelles?.find((f) => f.id === d.factureMensuelle)
   return (
     <div className={styles.section}>
       <p className={`${styles.etiquette} ${styles.avecIcone}`}>
@@ -345,9 +351,15 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
       </p>
       {!d.tarif ? (
         <p className={styles.orange}>Confirmez d’abord le tarif (« Fixer prix ») pour encaisser et créer le reçu.</p>
+      ) : d.factureMensuelle ? (
+        <p className={d.paiement ? styles.vert : styles.orange} role="status">
+          {d.paiement
+            ? `Réglé avec la facture mensuelle${facture ? ` ${facture.numero}` : ''} · ${moyensFrais[d.paiement.moyen]} · Reçu ${d.recu}`
+            : `${fcfa(net)} sur la facture mensuelle${facture ? ` ${facture.numero}` : ''} de l’entreprise (réglée en une fois dans Clients & factures).`}
+        </p>
       ) : !gerant ? (
         <p className={d.paiement ? styles.vert : styles.orange} role="status">
-          {d.paiement ? `Payé · ${moyensFrais[d.paiement.moyen]} · Reçu ${d.recu}` : `${fcfa(net)} à encaisser (le gérant enregistre le paiement)`}
+          {d.paiement ? `Payé · ${moyensFrais[d.paiement.moyen]} · Reçu ${d.recu}` : `${fcfa(reste)} à encaisser${acompte ? ' (acompte déduit)' : ''} (le gérant enregistre le paiement)`}
         </p>
       ) : (
         <>
@@ -366,7 +378,9 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
               ? `Encaissé · ${fcfa(net)} · ${moyensFrais[d.paiement.moyen]} · ${d.paiement.le} · Reçu ${d.recu}${
                   d.partPrestataire !== undefined ? ` · Part du technicien : ${fcfa(d.partPrestataire)}` : ''
                 }${d.pieces?.length ? ` · Pièces : ${fcfa(coutPieces(d.pieces))}` : ''} · Marge Hud Hud : ${fcfa(margeDossier(d) ?? 0)}`
-              : `${fcfa(net)} à encaisser`}
+              : acompte
+                ? `${fcfa(reste)} à encaisser (${fcfa(net)} moins l’acompte de ${fcfa(acompte)} déjà reçu)`
+                : `${fcfa(net)} à encaisser`}
           </p>
           {!d.paiement && d.compteId && <PointsFidelite key={`${d.code}-${d.fidelite ?? 0}`} d={d} />}
           <div className={styles.champs}>
@@ -486,6 +500,9 @@ function Fiche({ d }: { d: DossierConsole }) {
             </Bouton>
           </div>
         )}
+        <DepotAdmin key={`depot-${d.code}`} d={d} />
+        <AcompteAdmin key={`acompte-${d.code}-${d.acompte?.moyen ?? ''}`} d={d} />
+        <AttentePieceAdmin key={`attente-${d.code}-${d.attentePiece?.depuis ?? ''}`} d={d} />
         {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
         {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
@@ -603,6 +620,7 @@ function Fiche({ d }: { d: DossierConsole }) {
             </Bouton>
           </div>
         </div>
+        <NotesDossier d={d} />
         <h3 className={styles.etiquette}>Historique complet du dossier ({d.historique.length})</h3>
         {d.historique.map((h, i) => (
           <div key={i} className={styles.cadre}>
@@ -713,7 +731,7 @@ export function AvisClient({ d, titre = 'Avis du client' }: { d: DossierConsole;
 
 export function DetailMissionAdmin() {
   const { code = '' } = useParams()
-  const { dossiers } = useAdmin()
+  const { dossiers, clientsMensuels = [] } = useAdmin()
   const naviguer = useNavigate()
   const trouver = useNomDe()
   const d = dossiers.find((x) => x.code === code)
@@ -804,7 +822,7 @@ export function DetailMissionAdmin() {
               <p>Aucun prestataire affecté.</p>
             )}
           </Carte>
-          <MessageWhatsapp telephone={d.telephone} modeles={modelesDossier(d)} conseille={conseilPourDossier(d)} />
+          <MessageWhatsapp telephone={d.telephone} modeles={modelesDossier({ ...d, acompteDu: acompteDemande(d, clientsMensuels) })} conseille={conseilPourDossier(d)} />
           <Carte>
             <div className={styles.actions}>
               {!finie && (

@@ -21,6 +21,7 @@ import { dateHeure, fcfa } from '../../donnees/format'
 import listes from '../commande/listes.module.css'
 import { serveurActif } from '../../serveur'
 import { AInstaller, alpha, EnTeteAdmin, Tri, useAction } from './commun'
+import { FacturesMensuelles, lienFicheClient } from './FicheClient'
 
 type Client = {
   nom: string
@@ -139,7 +140,9 @@ export function Clients() {
                   <span className={styles.identite}>
                     <Portrait photo={c.photo} nom={c.nom} taille={32} />
                     <span>
-                      <b>{c.nom}</b>
+                      <Link to={lienFicheClient(c.telephone)}>
+                        <b>{c.nom}</b>
+                      </Link>
                       {c.societe && <small>{c.societe}</small>}
                       {c.courriel && <small>Google : {c.courriel}</small>}
                     </span>
@@ -165,6 +168,7 @@ export function Clients() {
           </tbody>
         </table>
       </Carte>
+      <FacturesMensuelles />
       <div className={styles.duo}>
         <Carte grandTitre titre={`Commandes & factures matériel (${actives.length})`}>
           <Tri quoi="les factures" options={trisFactures} valeur={triFactures} onChange={setTriFactures} />

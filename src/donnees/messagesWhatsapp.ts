@@ -200,6 +200,33 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
           },
         ]
       : []),
+    // Migration 0030 : acompte demandé (montant du serveur ou calculé par l'administration) et pièce commandée arrivée.
+    ...(d.acompteDu && !d.acompte && !d.paiement
+      ? [
+          {
+            id: 'acompte',
+            titre: 'Acompte à régler',
+            texte: [
+              bonjour,
+              `le devis de votre ${appareil} est de ${prix}. Pour commander les pièces et commencer la réparation, nous demandons un acompte de *${fcfa(d.acompteDu)}* (déduit du total).`,
+              `Vous pouvez le régler par Wave ou Orange Money au ${contact.whatsapp}, ou en espèces à notre atelier. Nous vous confirmons la réception.`,
+              '',
+              suivi,
+              '',
+              signature,
+            ].join('\n'),
+          },
+        ]
+      : []),
+    ...(d.attentePiece?.arrivee
+      ? [
+          {
+            id: 'piece_arrivee',
+            titre: 'Pièce arrivée',
+            texte: [bonjour, `bonne nouvelle : la pièce attendue pour votre ${appareil} est arrivée. La réparation reprend dès aujourd’hui.`, '', suivi, '', signature].join('\n'),
+          },
+        ]
+      : []),
     {
       id: 'libre',
       titre: 'Message libre',

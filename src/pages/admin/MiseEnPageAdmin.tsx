@@ -22,6 +22,7 @@ import {
   Wrench,
   Calculator,
   Recycle,
+  ClipboardCheck,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -49,6 +50,7 @@ const liens = [
   { vers: '/admin/catalogue', icone: ShieldCheck, nom: 'Catalogue services' },
   { vers: '/admin/materiels', icone: Package, nom: 'Boutique matériels' },
   { vers: '/admin/stock', icone: Boxes, nom: 'Stock de pièces' },
+  { vers: '/admin/inventaire', icone: ClipboardCheck, nom: 'Inventaire du stock' },
   { vers: '/admin/fournisseurs', icone: Truck, nom: 'Fournisseurs' },
   { vers: '/admin/clients', icone: Users, nom: 'Clients & factures' },
   { vers: '/admin/contrats', icone: Building2, nom: 'Contrats entreprises' },

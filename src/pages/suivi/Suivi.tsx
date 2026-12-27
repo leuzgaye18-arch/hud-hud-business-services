@@ -6,8 +6,8 @@ import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
-import { lienWhatsapp } from '../../mise-en-page/contact'
-import { dossiers, libelleRemise, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
+import { contact, lienWhatsapp } from '../../mise-en-page/contact'
+import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
@@ -187,6 +187,8 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
       {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.retourGarantie && (
         <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
       )}
+
+      <AtelierSuivi dossier={dossier} />
 
       <Carte className={styles.progression} titre={nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}>
         {nouveau && (
@@ -454,6 +456,57 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
 
 /** Migration 0028 : le client accepte ou refuse le prix confirmé ; en cas de refus, il peut demander à être rappelé. */
 /** Migration 0029 : détail du prix (main-d'œuvre, pièces, déplacement), jamais les prix d'achat. */
+/** Migration 0030 : acompte à régler ou reçu, appareil déposé (état, accessoires), pièce commandée. */
+function AtelierSuivi({ dossier: d }: { dossier: Dossier }) {
+  if (!d.acompte && !d.depot && !d.attentePiece) return null
+  const annule = d.badge === 'Annulée'
+  const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+  return (
+    <Carte titre="À l’atelier">
+      <div className={styles.atelier}>
+        {d.acompte &&
+          (d.acompte.le ? (
+            <p className={styles.devisAccepte}>
+              {annule ? 'Acompte de ' : 'Acompte reçu : '}
+              <b>{fcfa(d.acompte.montant)}</b>
+              {d.acompte.moyen && ` (${moyensRecu[d.acompte.moyen]})`} le {jour(d.acompte.le)}
+              {annule ? ' : il vous est remboursé.' : '. Il sera déduit du total à payer.'}
+            </p>
+          ) : (
+            <div className={styles.aPayer}>
+              <p>
+                <b>Acompte demandé : {fcfa(d.acompte.montant)}</b> (30 % du devis, déduits du total). La réparation commence dès sa réception.
+              </p>
+              <p>
+                Réglez-le par Wave ou Orange Money au {contact.whatsapp}, ou en espèces à l’atelier. Envoyez-nous la capture du paiement sur
+                WhatsApp avec votre code {d.code} : l’équipe confirme la réception ici.
+              </p>
+            </div>
+          ))}
+        {d.attentePiece &&
+          (d.attentePiece.arrivee ? (
+            <p className={styles.devisAccepte}>La pièce commandée est arrivée le {jour(d.attentePiece.arrivee)} : la réparation reprend.</p>
+          ) : (
+            <p className={styles.aPayer}>
+              Une pièce a été commandée pour votre appareil le {jour(d.attentePiece.depuis)}. Nous vous prévenons dès son arrivée.
+            </p>
+          ))}
+        {d.depot && (
+          <div>
+            <p>
+              Appareil déposé le <b>{jour(d.depot.le)}</b>. État noté à l’arrivée : {d.depot.etat}
+            </p>
+            <p className={styles.discret}>
+              Accessoires laissés : {d.depot.accessoires.length ? d.depot.accessoires.join(', ') : 'aucun'}. Présentez votre fiche de dépôt pour
+              récupérer l’appareil.
+            </p>
+          </div>
+        )}
+      </div>
+    </Carte>
+  )
+}
+
 function DetailPrix({ lignes }: { lignes?: LigneDevis[] }) {
   if (!lignes?.length) return null
   return (

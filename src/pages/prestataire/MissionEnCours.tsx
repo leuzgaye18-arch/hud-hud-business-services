@@ -14,6 +14,7 @@ import { messagesStock, type ChoixPiece } from '../../donnees/stock'
 import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 import { PadSignature } from '../../components/PadSignature'
+import { AtelierMission } from './AtelierMission'
 
 const minutes = (h: string) => {
   const [heures = 0, min = 0] = h.split(' h ').map(Number)
@@ -82,6 +83,7 @@ export function MissionEnCours() {
           <Carte titre="Photos de l’intervention">
             <Photos code={d.code} />
           </Carte>
+          <AtelierMission d={d} />
         </div>
         <div className={styles.colonne}>
           <Carte titre="Client">

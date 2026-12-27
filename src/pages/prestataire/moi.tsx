@@ -6,6 +6,7 @@ import { useEspacePrestataire, type VisiteTechnicien } from '../../donnees/espac
 import type { PieceAtelier } from '../../donnees/stock'
 import { progression, type ObjectifTechnicien } from '../../donnees/objectifs'
 import { jourIso } from '../../donnees/dates'
+import { acompteDuDossier, acompteEnAttente } from '../../donnees/atelier'
 
 /** Compte de démonstration (identifiant et mot de passe) : Moussa Diop et ses missions d'exemple. */
 export const MOI = 'moussa'
@@ -20,7 +21,14 @@ export function useMoi() {
   if (reel)
     return { ...etat, moi: reel.moi, missions: reel.missions, pieces: reel.pieces, visites: reel.visites, objectif: reel.objectif, conges: reel.conges ?? [], reel }
   const trouve = etat.prestataires.find((p) => p.id === MOI)!
-  const missions = etat.dossiers.filter((d) => d.prestataire === MOI)
+  // Migration 0030 : notes du dossier et acompte attendu, comme les renvoie mes_missions.
+  const missions = etat.dossiers
+    .filter((d) => d.prestataire === MOI)
+    .map((d) => ({
+      ...d,
+      notes: (etat.notes ?? []).filter((n) => n.code === d.code).map((n) => ({ ...n, moi: n.role === 'technicien' && n.auteur === trouve.nom })),
+      acompteAttendu: acompteEnAttente(d, acompteDuDossier(d, etat.clientsMensuels ?? [], false)) || undefined,
+    }))
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
   const versementsRecus = (etat.versements ?? []).filter((v) => v.prestataire === MOI)
   const moi = {

@@ -34,6 +34,10 @@ export type Dossier = {
   reponseDevis?: ReponseDevis
   /** Migration 0029 : détail du prix confirmé (main-d'œuvre, pièces, déplacement). */
   lignes?: LigneDevis[]
+  /** Migration 0030 : acompte demandé (sans date) ou reçu, fiche de dépôt (sans remarques internes), attente de pièce (sans la note). */
+  acompte?: { montant: number; le?: string; moyen?: MoyenRecu }
+  depot?: { le: string; etat: string; accessoires: string[] }
+  attentePiece?: { depuis: string; arrivee?: string }
 }
 
 export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean; lignes?: LigneDevis[] }
@@ -105,6 +109,26 @@ const recue = {
 
 /** Dossiers de démonstration de la maquette « Suivi et avis ». */
 export const dossiers: Dossier[] = [
+  {
+    code: 'HH-2026-0043',
+    statut: 'cours',
+    badge: 'Diagnostic',
+    lieu: 'Parcelles Assainies · Dépôt à l’atelier',
+    objet: 'Réparation informatique · Ordinateur portable',
+    devis: '60 000 FCFA – 95 000 FCFA',
+    confirme: '85 000 FCFA',
+    mode: 'depot',
+    reponseDevis: { montant: 85000, reponse: 'acceptee', le: '2026-12-21T10:15:00Z', rappel: false },
+    lignes: [{ type: 'piece', libelle: 'Écran 15,6 pouces', montant: 62000 }, { type: 'main_oeuvre', libelle: 'Remplacement de l’écran et tests', montant: 23000 }],
+    acompte: { montant: 25500 },
+    depot: { le: '2026-12-20T16:40:00Z', etat: 'Écran fissuré en bas à gauche, coque rayée, s’allume.', accessoires: ['Chargeur', 'Housse ou sacoche'] },
+    etape: 2,
+    resume: 'Parcelles Assainies · Montant confirmé 85 000 FCFA',
+    journal: [
+      { date: '20/12/2026 16:40:00', etape: 1, texte: 'Ordinateur déposé à l’atelier : fiche de dépôt remise au client.' },
+      { date: '21/12/2026 09:30:00', etape: 2, texte: 'Diagnostic : écran à remplacer. Devis envoyé au client.' },
+    ],
+  },
   { ...recue, code: 'HH-2026-0042', badge: 'Demande reçue', lieu: 'Plateau · Créneau à confirmer' },
   { ...recue, code: 'HH-2026-0041', badge: 'En attente d’affectation', lieu: 'Plateau · Créneau à confirmer' },
   {

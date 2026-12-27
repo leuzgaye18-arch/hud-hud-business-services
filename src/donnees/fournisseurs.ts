@@ -62,4 +62,16 @@ export const commandesFournisseursMaquette = (): CommandeFournisseur[] => [
     total: 66000,
     lignes: [{ piece: 'pc4', nom: 'Disque SSD 512 Go', quantite: 3, quantiteRecue: 3, prixAchat: 22000 }],
   },
+  {
+    // Migration 0030 : bon attendu par le dossier HH-2026-0040 (attente de pièce).
+    id: 'cf2',
+    numero: 'BC-2026-0002',
+    fournisseur: 'f2',
+    statut: 'envoyee',
+    note: 'Pour le chantier des Almadies (HH-2026-0040).',
+    par: 'Administration Hud Hud',
+    creeLe: new Date(Date.now() - 30 * 3600e3).toISOString(),
+    total: 3000,
+    lignes: [{ piece: 'pc6', nom: 'Connecteur RJ45 (lot de 10)', quantite: 2, quantiteRecue: 0, prixAchat: 1500 }],
+  },
 ]

@@ -16,6 +16,21 @@ import { messagesConge, type Conge } from './conges'
 import { messagesReprise, repriseDepuisServeur, type Reprise } from './reprises'
 import { totalLignes, type LigneDevis } from './dossiers'
 import { periodeConge } from './conges'
+import {
+  acompteDuDossier,
+  messagesAcompte,
+  messagesAttente,
+  messagesDepot,
+  messagesFactureMensuelle,
+  messagesInventaire,
+  messagesNote,
+  type ClientMensuel,
+  type FactureMensuelle,
+  type Inventaire,
+  type LigneInventaire,
+  type NoteDossier,
+  type RoleNote,
+} from './atelier'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -89,6 +104,10 @@ const vide: Etat = {
   reprises: [],
   conges: [],
   fidelite: {},
+  notes: [],
+  inventaires: [],
+  clientsMensuels: [],
+  facturesMensuelles: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -222,6 +241,17 @@ type Reponse = {
     fidelite?: number
     compte_id?: string | null
     statut_le?: string
+    /** Migration 0030. */
+    depot?: { etat: string; accessoires: string[]; remarques: string; le: string; par: string } | null
+    acompte?: number | null
+    acompte_moyen?: MoyenFrais | null
+    acompte_le?: string | null
+    acompte_du?: number
+    attente_piece_le?: string | null
+    attente_piece_note?: string
+    attente_commande_id?: string | null
+    piece_arrivee_le?: string | null
+    facture_mensuelle_id?: string | null
     /** Migration 0027. */
     signature_le?: string | null
     signature_nom?: string | null
@@ -279,6 +309,33 @@ type Reponse = {
   conges?: { id: string; prestataire_id: string; du: string; au: string; motif: string; statut: Conge['statut']; note: string; decide_par: string | null }[]
   reprises?: Parameters<typeof repriseDepuisServeur>[0][]
   fidelite?: Record<string, number>
+  /** Migration 0030 : notes et inventaires (équipe), entreprises à facture mensuelle (équipe) et leurs factures (gérant). */
+  notes?: { id: string; code: string; auteur: string; role: RoleNote; texte: string; le: string; moi: boolean }[]
+  inventaires?: {
+    id: string
+    statut: Inventaire['statut']
+    lignes: LigneInventaire[]
+    ecarts: number
+    note: string
+    compte_par: string
+    compte_le: string
+    decide_par: string | null
+    decide_le: string | null
+    note_decision: string
+  }[]
+  clients_mensuels?: ClientMensuel[]
+  factures_mensuelles?: {
+    id: string
+    numero: string
+    telephone: string
+    entreprise: string
+    mois: string
+    montant: number
+    emise_le: string
+    paiement_moyen: MoyenFrais | null
+    paiement_le: string | null
+    dossiers: string[]
+  }[]
   /** Migration 0028 : clôtures de caisse et objectifs des techniciens (gérant). */
   caisses?: { jour: string; attendu: MontantsCaisse; compte: MontantsCaisse; ecart: number; note: string; cloture_par: string; cloture_le: string }[]
   objectifs?: { prestataire_id: string; mois: string; missions: number; note_min: number | string | null; retours_max: number | null }[]
@@ -409,6 +466,13 @@ function traduire(r: Reponse) {
     fidelite: d.fidelite || undefined,
     compteId: d.compte_id ?? undefined,
     statutLe: d.statut_le,
+    depot: d.depot ? { etat: d.depot.etat, accessoires: d.depot.accessoires ?? [], remarques: d.depot.remarques, le: d.depot.le, par: d.depot.par } : undefined,
+    acompteDu: d.acompte_du ?? 0,
+    acompte: d.acompte && d.acompte_moyen && d.acompte_le ? { montant: d.acompte, moyen: d.acompte_moyen, le: d.acompte_le } : undefined,
+    attentePiece: d.attente_piece_le
+      ? { depuis: d.attente_piece_le, arrivee: d.piece_arrivee_le ?? undefined, note: d.attente_piece_note ?? '', commande: d.attente_commande_id ?? undefined }
+      : undefined,
+    factureMensuelle: d.facture_mensuelle_id ?? undefined,
     arrivee: d.arrivee_le ? heureDe(d.arrivee_le) : undefined,
     rapport: d.rapport ?? undefined,
     rapportEnvoye: Boolean(d.rapport_le),
@@ -625,6 +689,31 @@ function traduire(r: Reponse) {
     })),
     reprises: (r.reprises ?? []).map(repriseDepuisServeur),
     fidelite: r.fidelite ?? {},
+    notes: r.notes ?? [],
+    inventaires: (r.inventaires ?? []).map((i): Inventaire => ({
+      id: i.id,
+      statut: i.statut,
+      lignes: i.lignes,
+      ecarts: i.ecarts,
+      note: i.note,
+      comptePar: i.compte_par,
+      compteLe: i.compte_le,
+      decidePar: i.decide_par ?? undefined,
+      decideLe: i.decide_le ?? undefined,
+      noteDecision: i.note_decision || undefined,
+    })),
+    clientsMensuels: (r.clients_mensuels ?? []).map((c) => ({ ...c, telephone: numero(c.telephone) })),
+    facturesMensuelles: (r.factures_mensuelles ?? []).map((f): FactureMensuelle => ({
+      id: f.id,
+      numero: f.numero,
+      telephone: numero(f.telephone),
+      entreprise: f.entreprise,
+      mois: f.mois,
+      montant: f.montant,
+      emiseLe: f.emise_le,
+      paiement: f.paiement_moyen && f.paiement_le ? { moyen: f.paiement_moyen, le: f.paiement_le } : undefined,
+      dossiers: f.dossiers,
+    })),
     caisses: (r.caisses ?? []).map((c): Caisse => ({ jour: c.jour, attendu: c.attendu, compte: c.compte, ecart: c.ecart, note: c.note, par: c.cloture_par, le: c.cloture_le })),
     objectifs: (r.objectifs ?? []).map((o): Objectif => ({
       prestataire: o.prestataire_id,
@@ -756,7 +845,17 @@ async function agir(fonction: string, valeurs: Record<string, unknown>) {
 }
 
 export async function majDossier(code: string, ch: Partial<DossierConsole>, texte: string) {
-  if (!serveurActif) return demo.majDossier(code, ch, texte)
+  if (!serveurActif) {
+    const d = demo.etatConsole().dossiers.find((x) => x.code === code)
+    // Comme demandes_exiger_acompte et demandes_fin_attente (0030).
+    if (d && ch.statut && ch.statut !== d.statut) {
+      const commence = (s: string) => s === 'cours' || s === 'terminee'
+      if (commence(ch.statut) && !commence(d.statut) && !d.acompte && acompteDuDossier({ ...d, ...ch }, demo.etatConsole().clientsMensuels, false) > 0)
+        throw new Error('acompte_requis')
+      if (ch.statut === 'terminee' || ch.statut === 'annulee') ch = { ...ch, attentePiece: undefined }
+    }
+    return demo.majDossier(code, ch, texte)
+  }
   await agir('admin_maj_demande', {
     p_code: code,
     p_changement: {
@@ -801,8 +900,10 @@ export async function enregistrerLivraison(d: DossierConsole, livreur: string, m
 }
 
 /** Paiement de la réparation (moyen vide : pas encore encaissé). Un reçu numéroté est créé au premier encaissement. */
-export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais | '') {
+export async function enregistrerPaiement(d: DossierConsole, moyen: MoyenFrais | '', viaFacture = false) {
   if (moyen === (d.paiement?.moyen ?? '')) return
+  // Migration 0030 : un dossier rangé dans une facture mensuelle se règle avec elle.
+  if (d.factureMensuelle && !viaFacture) throw new Error('facture_mensuelle')
   if (!serveurActif) {
     const recu = moyen ? (d.recu ?? demo.prochainRecu()) : d.recu
     const p = demo.etatConsole().prestataires.find((x) => x.id === d.prestataire)
@@ -1514,6 +1615,10 @@ export const recevoirCommande = (c: CommandeFournisseur, lignes: { piece: string
           : etat.depenses,
     })
     demo.journaliser('STOCK', c.numero, `Commande reçue de ${f?.nom ?? 'fournisseur'} : ${fcfa(total)}, stock mis à jour.`)
+    // Comme commandes_fournisseurs_piece_arrivee (0030).
+    for (const d of demo.etatConsole().dossiers)
+      if (d.attentePiece?.commande === c.id && !d.attentePiece.arrivee)
+        demo.majDossier(d.code, { attentePiece: { ...d.attentePiece, arrivee: new Date().toISOString() } }, `Pièce arrivée avec le bon ${c.numero} : prévenir le client.`, 'Hud Hud')
   }, messagesFournisseur)
 
 export const annulerCommande = (c: CommandeFournisseur) =>
@@ -1698,3 +1803,216 @@ export const deciderConge = (c: Conge, accepte: boolean, note = '') =>
     const nom = demo.etatConsole().prestataires.find((p) => p.id === c.prestataire)?.nom ?? 'Technicien'
     demo.journaliser('CONGÉ', nom, `${accepte ? 'Congé accepté' : 'Congé refusé'} ${periodeConge(c)}.`)
   }, messagesConge)
+
+/* ---------- Dépôt, acompte, facture mensuelle, attente de pièce, notes, inventaire (migration 0030) ---------- */
+
+/** Nom et rôle du compte connecté en démonstration. */
+const moiDemo = () => {
+  const { equipe, moiAdmin, role } = demo.etatConsole()
+  return { nom: equipe.find((m) => m.id === moiAdmin)?.nom ?? 'Administration Hud Hud', role }
+}
+
+/** Acompte demandé pour ce dossier (0 : aucun). */
+export const acompteDemande = (d: DossierConsole, mensuels: ClientMensuel[]) => acompteDuDossier(d, mensuels, serveurActif)
+
+/** Fiche de dépôt : état et accessoires laissés ; null la retire. */
+export const remplirDepot = (d: DossierConsole, v: { etat: string; accessoires: string[]; remarques: string } | null) =>
+  essayer(() => {
+    const propre = v && { etat: v.etat.trim(), accessoires: v.accessoires.map((a) => a.trim()).filter(Boolean), remarques: v.remarques.trim() }
+    if (propre && (propre.etat.length < 2 || propre.etat.length > 300 || propre.accessoires.length > 12 || propre.accessoires.some((a) => a.length > 60) || propre.remarques.length > 500))
+      return 'depot_invalide'
+    if (serveurActif) return agir('admin_depot', { p_code: d.code, p_valeurs: propre })
+    if (d.statut === 'annulee' || d.restitue) return 'depot_clos'
+    const { nom } = moiDemo()
+    demo.majDossier(
+      d.code,
+      { depot: propre ? { ...propre, le: d.depot?.le ?? new Date().toISOString(), par: nom } : undefined },
+      propre
+        ? `${d.depot ? 'Fiche de dépôt modifiée' : 'Fiche de dépôt remplie'}${propre.accessoires.length ? ` (accessoires : ${propre.accessoires.join(', ')}).` : ' (sans accessoire).'}`
+        : 'Fiche de dépôt retirée.',
+      nom,
+    )
+  }, messagesDepot)
+
+/** Gérant : acompte reçu (moyen), moyen corrigé, ou annulé / remboursé (vide). */
+export const enregistrerAcompte = (d: DossierConsole, moyen: MoyenFrais | '') =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_acompte', { p_code: d.code, p_moyen: moyen || null })
+    if (d.paiement) return 'dossier_paye'
+    if (!moyen) {
+      if (!d.acompte) return
+      return demo.majDossier(
+        d.code,
+        { acompte: undefined },
+        `${d.statut === 'annulee' ? 'Acompte remboursé au client' : 'Acompte annulé'} : ${fcfa(d.acompte.montant)}.`,
+      )
+    }
+    if (d.acompte) return d.acompte.moyen === moyen ? undefined : demo.majDossier(d.code, { acompte: { ...d.acompte, moyen } }, 'Moyen de l’acompte corrigé.')
+    if (d.statut === 'annulee') return 'dossier_annule'
+    const du = acompteDemande(d, demo.etatConsole().clientsMensuels)
+    if (!du) return 'acompte_inutile'
+    demo.majDossier(d.code, { acompte: { montant: du, moyen, le: new Date().toISOString() } }, `Acompte reçu : ${fcfa(du)} (${moyensFrais[moyen]}).`)
+  }, messagesAcompte)
+
+/** Démonstration : rejoue preparer_factures_mensuelles (mois écoulés, montants des factures pas encore réglées). */
+export function preparerFacturesDemo() {
+  const etat = demo.etatConsole()
+  const debut = new Date()
+  debut.setDate(1)
+  debut.setHours(0, 0, 0, 0)
+  const factures = etat.facturesMensuelles.map((f) => ({ ...f }))
+  let dossiers = etat.dossiers
+  for (const d of etat.dossiers) {
+    const client = etat.clientsMensuels.find((c) => c.actif && c.telephone === d.telephone)
+    if (!client || d.statut !== 'terminee' || d.paiement || d.factureMensuelle || d.retourDe || !d.tarif || !d.statutLe) continue
+    const fin = new Date(d.statutLe)
+    if (fin >= debut) continue
+    const mois = `${fin.getFullYear()}-${String(fin.getMonth() + 1).padStart(2, '0')}-01`
+    let f = factures.find((x) => x.telephone === d.telephone && x.mois === mois)
+    if (!f) {
+      const annee = mois.slice(0, 4)
+      const rang = factures.filter((x) => x.numero.startsWith(`FM-${annee}-`)).length + 1
+      f = { id: `fm${Date.now()}${factures.length}`, numero: `FM-${annee}-${String(rang).padStart(4, '0')}`, telephone: d.telephone, entreprise: client.entreprise, mois, montant: 0, emiseLe: new Date().toISOString(), dossiers: [] }
+      factures.push(f)
+    }
+    if (f.paiement) continue
+    dossiers = dossiers.map((x) => (x.code === d.code ? { ...x, factureMensuelle: f.id } : x))
+  }
+  for (const f of factures) {
+    f.dossiers = dossiers.filter((x) => x.factureMensuelle === f.id).map((x) => x.code)
+    if (!f.paiement) f.montant = dossiers.filter((x) => x.factureMensuelle === f.id).reduce((s, x) => s + netDe(x), 0)
+  }
+  if (JSON.stringify(factures) !== JSON.stringify(etat.facturesMensuelles) || dossiers !== etat.dossiers) demo.ecrire({ facturesMensuelles: factures, dossiers })
+}
+
+/** Gérant : coche (ou décoche) une entreprise pour la facture mensuelle. */
+export const cocherClientMensuel = (telephone: string, entreprise: string, actif: boolean) =>
+  essayer(() => {
+    if (actif && entreprise.trim().length < 2) return 'entreprise_requise'
+    if (serveurActif) return agir('admin_client_mensuel', { p_telephone: telephone, p_entreprise: entreprise.trim(), p_actif: actif })
+    const { clientsMensuels } = demo.etatConsole()
+    const avant = clientsMensuels.find((c) => c.telephone === telephone)
+    const suite = { telephone, entreprise: entreprise.trim() || avant?.entreprise || 'Entreprise', actif }
+    demo.ecrire({ clientsMensuels: avant ? clientsMensuels.map((c) => (c.telephone === telephone ? suite : c)) : [...clientsMensuels, suite] })
+    demo.journaliser('FACTURE MENSUELLE', telephone, actif ? `Facture mensuelle activée pour ${suite.entreprise}.` : 'Facture mensuelle arrêtée.')
+  }, messagesFactureMensuelle)
+
+/** Gérant : facture réglée (chaque dossier reçoit son reçu) ou règlement annulé (vide). */
+export const reglerFactureMensuelle = (f: FactureMensuelle, moyen: MoyenFrais | '') =>
+  essayer(async () => {
+    if (serveurActif) return agir('admin_facture_mensuelle', { p_id: f.id, p_moyen: moyen || null })
+    if ((f.paiement?.moyen ?? '') === moyen) return
+    const etat = demo.etatConsole()
+    const siens = etat.dossiers.filter((d) => d.factureMensuelle === f.id)
+    if (!siens.length) return 'facture_vide'
+    for (const d of siens) await enregistrerPaiement(demo.etatConsole().dossiers.find((x) => x.code === d.code)!, moyen, true)
+    demo.ecrire({
+      facturesMensuelles: demo.etatConsole().facturesMensuelles.map((x) =>
+        x.id === f.id ? { ...x, paiement: moyen ? { moyen, le: x.paiement?.le ?? new Date().toISOString() } : undefined } : x,
+      ),
+    })
+    demo.journaliser('FACTURE MENSUELLE', f.numero, moyen ? `Facture réglée : ${fcfa(f.montant)} (${moyensFrais[moyen]}).` : 'Règlement de la facture annulé.')
+  }, messagesFactureMensuelle)
+
+/** Dossier en attente d'une pièce : attendre (note, bon de commande du gérant), pièce arrivée, ou fin de l'attente. */
+export const attentePiece = (d: DossierConsole, action: 'attendre' | 'arrivee' | 'fin', valeurs: { note?: string; commande?: string } = {}) =>
+  essayer(() => {
+    const note = (valeurs.note ?? '').trim()
+    if (note.length > 200) return 'attente_invalide'
+    if (serveurActif) return agir('admin_attente_piece', { p_code: d.code, p_action: action, p_valeurs: { note, commande: valeurs.commande ?? null } })
+    const { commandesFournisseurs, role } = demo.etatConsole()
+    if (action === 'attendre') {
+      if (d.statut === 'terminee' || d.statut === 'annulee') return 'dossier_clos'
+      if (valeurs.commande && role !== 'gerant') return 'reserve_gerant'
+      const commande = valeurs.commande ?? (role !== 'gerant' ? d.attentePiece?.commande : undefined)
+      const c = commandesFournisseurs.find((x) => x.id === commande)
+      if (valeurs.commande && (!c || c.statut === 'annulee')) return 'commande_invalide'
+      return demo.majDossier(
+        d.code,
+        {
+          attentePiece: {
+            depuis: d.attentePiece?.depuis ?? new Date().toISOString(),
+            note,
+            commande,
+            arrivee: c?.statut === 'recue' ? (d.attentePiece?.arrivee ?? new Date().toISOString()) : undefined,
+          },
+        },
+        `En attente de pièce${note ? ` : ${note}` : ''}${c ? ` (bon ${c.numero}).` : '.'}`,
+      )
+    }
+    if (!d.attentePiece) return action === 'fin' ? undefined : 'pas_en_attente'
+    if (action === 'arrivee')
+      return d.attentePiece.arrivee ? undefined : demo.majDossier(d.code, { attentePiece: { ...d.attentePiece, arrivee: new Date().toISOString() } }, 'Pièce arrivée.')
+    demo.majDossier(d.code, { attentePiece: undefined }, 'Attente de pièce terminée.')
+  }, messagesAttente)
+
+/** Note interne sur un dossier (jamais montrée au client). */
+export const ecrireNote = (code: string, texte: string) =>
+  essayer(() => {
+    const t = texte.trim()
+    if (t.length < 2 || t.length > 1000) return 'note_invalide'
+    if (serveurActif) return agir('admin_note', { p_code: code, p_texte: t })
+    const { nom, role } = moiDemo()
+    const { notes } = demo.etatConsole()
+    demo.ecrire({ notes: [...notes, { id: `n${Date.now()}`, code, auteur: nom, role, texte: t, le: new Date().toISOString(), moi: true }] })
+  }, messagesNote)
+
+/** Le gérant retire n'importe quelle note ; la secrétaire, seulement les siennes. */
+export const supprimerNote = (n: NoteDossier) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_supprimer_note', { p_id: n.id })
+    const { notes, role } = demo.etatConsole()
+    if (role !== 'gerant' && !n.moi) return 'reserve_gerant'
+    demo.ecrire({ notes: notes.filter((x) => x.id !== n.id) })
+  }, messagesNote)
+
+/** Comptage du stock : [{type, id, compte}]. Le stock ne change qu'à la validation du gérant. */
+export const enregistrerInventaire = (lignes: { type: 'piece' | 'produit'; id: string; nom: string; attendu: number; compte: number }[], note: string) =>
+  essayer(() => {
+    if (!lignes.length || lignes.some((l) => !Number.isInteger(l.compte) || l.compte < 0 || l.compte > 100000) || note.trim().length > 300)
+      return 'inventaire_invalide'
+    if (serveurActif)
+      return agir('admin_inventaire', { p_lignes: lignes.map(({ type, id, compte }) => ({ type, id, compte })), p_note: note.trim() })
+    const { inventaires, pieces } = demo.etatConsole()
+    if (inventaires.some((i) => i.statut === 'a_valider')) return 'inventaire_en_cours'
+    const propres = lignes.map((l) => ({ ...l, attendu: pieces.find((p) => p.id === l.id)?.quantite ?? l.attendu }))
+    const ecarts = propres.filter((l) => l.compte !== l.attendu).length
+    const { nom } = moiDemo()
+    demo.ecrire({
+      inventaires: [{ id: `inv${Date.now()}`, statut: 'a_valider', lignes: propres, ecarts, note: note.trim(), comptePar: nom, compteLe: new Date().toISOString() }, ...inventaires],
+    })
+    demo.journaliser('INVENTAIRE', 'Stock', `Comptage enregistré : ${propres.length} article(s), ${ecarts} écart(s). En attente de la validation du gérant.`, nom)
+  }, messagesInventaire)
+
+/** Gérant : valider (le stock est corrigé de l'écart compté) ou refuser un comptage. */
+export const deciderInventaire = (i: Inventaire, accepte: boolean, note = '') =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_decider_inventaire', { p_id: i.id, p_accepte: accepte, p_note: note.trim().slice(0, 300) })
+    const etat = demo.etatConsole()
+    if (etat.role !== 'gerant') return 'reserve_gerant'
+    if (etat.inventaires.find((x) => x.id === i.id)?.statut !== 'a_valider') return 'inventaire_clos'
+    const ecarts = i.lignes.filter((l) => l.compte !== l.attendu)
+    demo.ecrire({
+      pieces: accepte
+        ? etat.pieces.map((p) => {
+            const l = ecarts.find((x) => x.type === 'piece' && x.id === p.id)
+            return l ? { ...p, quantite: Math.max(0, p.quantite + l.compte - l.attendu) } : p
+          })
+        : etat.pieces,
+      inventaires: etat.inventaires.map((x) =>
+        x.id === i.id ? { ...x, statut: accepte ? 'valide' : 'refuse', decidePar: 'Administration Hud Hud', decideLe: new Date().toISOString(), noteDecision: note.trim() || undefined } : x,
+      ),
+    })
+    demo.journaliser('INVENTAIRE', 'Stock', accepte ? `Inventaire validé : ${ecarts.length} correction(s) du stock.` : 'Inventaire refusé.')
+  }, messagesInventaire)
+
+/** Retire un comptage pas encore validé (pour le refaire). */
+export const retirerInventaire = (i: Inventaire) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_retirer_inventaire', { p_id: i.id })
+    const etat = demo.etatConsole()
+    if (etat.inventaires.find((x) => x.id === i.id)?.statut !== 'a_valider') return 'inventaire_clos'
+    if (etat.role !== 'gerant' && i.comptePar !== moiDemo().nom) return 'reserve_gerant'
+    demo.ecrire({ inventaires: etat.inventaires.filter((x) => x.id !== i.id) })
+    demo.journaliser('INVENTAIRE', 'Stock', 'Comptage retiré.')
+  }, messagesInventaire)

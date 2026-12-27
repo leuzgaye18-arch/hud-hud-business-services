@@ -139,7 +139,13 @@ export function RecuIntervention() {
       client={`Client Hud Hud\n${zone}, Dakar`}
       origine={['Dossier', [d.code, d.objet, ...(d.signature ? [`Bon d’intervention : ${phraseSignature(d.signature, (iso) => dateLongue(iso))}`] : [])].join('\n')]}
       paiement={[
-        `Intervention : ${moyensRecu[r.moyen]}, le ${dateLongue(r.le)}`,
+        // Migration 0030 : l'acompte versé avant la réparation fait partie du total payé.
+        ...(d.acompte?.le
+          ? [
+              `Acompte ${fcfa(d.acompte.montant)} : ${d.acompte.moyen ? moyensRecu[d.acompte.moyen] : 'reçu'}, le ${dateLongue(d.acompte.le)}`,
+              `Solde ${fcfa(r.montant - d.acompte.montant)} : ${moyensRecu[r.moyen]}, le ${dateLongue(r.le)}`,
+            ]
+          : [`Intervention : ${moyensRecu[r.moyen]}, le ${dateLongue(r.le)}`]),
         ...(f ? [`Livraison aller : ${moyensRecu[f.moyen]}, le ${dateLongue(f.le)}`] : []),
       ].join('\n')}
       lignes={[
@@ -216,6 +222,48 @@ export function DocumentFactureContrat({
       sommes={f.mois === 12 ? [['12 mois', fcfa(prix * 12)], ['Mois offert', `-${fcfa(prix)}`]] : []}
       total={[f.paiement ? 'Total payé' : 'Total à payer', fcfa(f.montant)]}
       mention={`Merci de votre confiance. Paiement ${rythmes[c.rythme].nom.toLowerCase()} (${rythmes[c.rythme].detail}). Une question sur cette facture ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
+    />
+  )
+}
+
+/** Migration 0030 : facture mensuelle d'une entreprise (réparations terminées dans le mois), imprimée par le gérant. */
+export function DocumentFactureMensuelle({
+  f,
+  lignes,
+  fil,
+}: {
+  f: { numero: string; entreprise: string; telephone: string; mois: string; montant: number; emiseLe: string; paiement?: { moyen: keyof typeof moyensRecu; le: string } }
+  lignes: { code: string; objet: string; montant: number; fin?: string }[]
+  fil: { libelle: string; vers?: string }[]
+}) {
+  const mois = new Date(`${f.mois.slice(0, 7)}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const echeance = new Date(f.emiseLe)
+  echeance.setDate(echeance.getDate() + 15)
+  return (
+    <DocumentFacture
+      numero={f.numero}
+      racine={false}
+      fil={fil}
+      date={f.emiseLe}
+      etat={f.paiement ? 'Payée' : 'À régler'}
+      ton={f.paiement ? 'succes' : 'attente'}
+      client={[f.entreprise, f.telephone].join('\n')}
+      origine={['Facture mensuelle', `Réparations terminées en ${mois}\n${lignes.length} dossier(s)`]}
+      paiement={
+        f.paiement
+          ? `${moyensRecu[f.paiement.moyen]}, le ${dateLongue(f.paiement.le)}`
+          : `À régler avant le ${dateLongue(echeance.toISOString())}\nWave, Orange Money ou espèces`
+      }
+      lignes={lignes.map((l) => ({
+        nom: `${l.code} · ${l.objet}`,
+        detail: l.fin ? `Terminé le ${dateLongue(l.fin)}` : 'Réparation terminée',
+        qte: 1,
+        prix: milliers(l.montant),
+        total: milliers(l.montant),
+      }))}
+      sommes={[]}
+      total={[f.paiement ? 'Total payé' : 'Total à payer', fcfa(f.montant)]}
+      mention={`Merci de votre confiance. Chaque dossier garde sa garantie et son rapport d’intervention. Une question sur cette facture ? Écrivez-nous sur WhatsApp au ${contact.whatsapp}.`}
     />
   )
 }

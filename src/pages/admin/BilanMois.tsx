@@ -15,6 +15,7 @@ import { encaissementsDe, type Encaissement } from './Encaissements'
 
 const nomsTypes: Record<Encaissement['type'], string> = {
   reparation: 'Réparations',
+  acompte: 'Acomptes',
   livraison: 'Livraisons',
   boutique: 'Boutique',
   contrat: 'Contrats',

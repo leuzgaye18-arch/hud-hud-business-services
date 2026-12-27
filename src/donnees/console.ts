@@ -17,6 +17,7 @@ import { caissesMaquette, type Caisse } from './caisse'
 import { congesMaquette, type Conge } from './conges'
 import { reprisesMaquette, type Reprise } from './reprises'
 import type { LigneDevis } from './dossiers'
+import { notesMaquette, type Acompte, type AttentePiece, type ClientMensuel, type Depot, type FactureMensuelle, type Inventaire, type NoteDossier } from './atelier'
 import { objectifsMaquette, type Objectif } from './objectifs'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
@@ -91,6 +92,18 @@ export type DossierConsole = {
   compteId?: string
   /** Migration 0029 : depuis quand le dossier est à son étape (dossiers bloqués). */
   statutLe?: string
+  /** Migration 0030 : fiche de dépôt à l'atelier (état, accessoires). */
+  depot?: Depot
+  /** Acompte demandé par le serveur (0 : aucun) ; la démonstration le calcule. Puis acompte reçu. */
+  acompteDu?: number
+  acompte?: Acompte
+  /** En attente d'une pièce commandée (bon de commande du fournisseur en option). */
+  attentePiece?: AttentePiece
+  /** Réglé avec la facture mensuelle de l'entreprise (identifiant de la facture). */
+  factureMensuelle?: string
+  /** Espace du technicien : notes internes du dossier et acompte encore attendu. */
+  notes?: NoteDossier[]
+  acompteAttendu?: boolean
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -223,6 +236,41 @@ const rdvDemain = `${jourIso(1)}T09:30:00`
 
 const dossiersMaquette: DossierConsole[] = [
   {
+    // Démo de la migration 0030 : déposé à l'atelier (fiche de dépôt), devis de 85 000 FCFA, acompte attendu.
+    code: 'HH-2026-0043',
+    client: 'Fatou Ndiaye',
+    telephone: '+221 70 455 12 08',
+    service: 'Réparation informatique',
+    appareil: 'Ordinateur portable',
+    zone: 'Liberté 6 - Sicap',
+    adresse: '',
+    creneau: 'Dépôt à l’atelier',
+    mode: 'depot',
+    priseEnCharge: '10 h 15',
+    description: 'L’ordinateur ne démarre plus après une chute d’eau sur le clavier.',
+    estimation: '22 000 FCFA – 30 000 FCFA',
+    tarif: 85000,
+    lignes: [
+      { type: 'piece', libelle: 'Carte mère compatible', montant: 65000 },
+      { type: 'main_oeuvre', libelle: 'Remplacement et tests', montant: 20000 },
+    ],
+    depot: {
+      etat: 'Traces d’oxydation sous le clavier, coque rayée sur le capot, écran intact.',
+      accessoires: ['Chargeur', 'Housse ou sacoche'],
+      remarques: 'Données importantes : la cliente demande une sauvegarde avant toute intervention.',
+      le: new Date(Date.now() - 28 * 3600e3).toISOString(),
+      par: 'Khady Fall',
+    },
+    prestataire: 'moussa',
+    statut: 'diagnostic',
+    statutLe: new Date(Date.now() - 20 * 3600e3).toISOString(),
+    taches: tachesDe('Ordinateur portable'),
+    historique: [
+      { date: '01/12/2026 10:15:00', acteur: 'Administration Hud Hud', texte: 'Appareil déposé à l’atelier. Fiche de dépôt remplie.' },
+      { date: '01/12/2026 16:40:00', acteur: 'Moussa Diop', texte: 'Diagnostic : carte mère oxydée, remplacement nécessaire.' },
+    ],
+  },
+  {
     code: 'HH-2026-0041',
     client: 'Awa Mbaye',
     telephone: '+221 77 410 33 90',
@@ -264,6 +312,7 @@ const dossiersMaquette: DossierConsole[] = [
     prestataire: 'aminata',
     statut: 'cours',
     arrivee: '09 h 10',
+    attentePiece: { depuis: new Date(Date.now() - 30 * 3600e3).toISOString(), note: 'Connecteurs RJ45 pour la deuxième caméra', commande: 'cf2' },
     taches: tachesDe('Caméra IP / NVR'),
     historique: [
       { date: '01/12/2026 09:30:00', acteur: 'Ousmane Faye (Client)', texte: 'Demande d’installation vidéosurveillance reçue.' },
@@ -365,6 +414,38 @@ dossiersMaquette.push({
     { date: '19/11/2026 18:05:00', acteur: 'Khady Diallo (Client)', texte: 'Demande reçue depuis le site.' },
     { date: '20/11/2026 11:40:00', acteur: 'Moussa Diop', texte: 'Intervention terminée : clavier et batterie remplacés.' },
   ],
+})
+
+/** Migration 0030 : réparation du mois dernier pour une entreprise à facture mensuelle, pas encore réglée. */
+const moisDernier = (() => {
+  const d = new Date()
+  d.setDate(1)
+  d.setMonth(d.getMonth() - 1)
+  d.setDate(18)
+  d.setHours(11, 0, 0, 0)
+  return d.toISOString()
+})()
+dossiersMaquette.push({
+  code: 'HH-2026-0035',
+  client: 'Ousmane Faye',
+  telephone: '+221 77 892 14 55',
+  service: 'Maintenance informatique',
+  appareil: 'Ordinateur de bureau',
+  zone: 'Almadies - Ngor',
+  adresse: 'Pharmacie Océan Almadies',
+  creneau: 'Matin · 09h – 12h',
+  description: 'Poste de caisse lent, nettoyage et mise à jour.',
+  estimation: '14 000 FCFA – 20 000 FCFA',
+  tarif: 18000,
+  prestataire: 'moussa',
+  statut: 'terminee',
+  statutLe: moisDernier,
+  restitue: true,
+  garantie: { debut: moisDernier.slice(0, 10), mois: 3 },
+  rapportEnvoye: true,
+  rapportLe: moisDernier,
+  taches: [],
+  historique: [{ date: '—', acteur: 'Moussa Diop', texte: 'Maintenance du poste de caisse terminée.' }],
 })
 
 /** Migration 0028 : intervention d'il y a un peu plus de six mois, pour montrer le rappel d'entretien. */
@@ -641,6 +722,11 @@ const initial = {
   reprises: reprisesMaquette() as Reprise[],
   conges: congesMaquette() as Conge[],
   fidelite: { 'compte-demo': 1250 } as Record<string, number>,
+  /** Migration 0030 : notes internes, inventaires, entreprises à facture mensuelle et leurs factures (gérant). */
+  notes: notesMaquette() as NoteDossier[],
+  inventaires: [] as Inventaire[],
+  clientsMensuels: [{ telephone: '+221 77 892 14 55', entreprise: 'Pharmacie Océan Almadies', actif: true }] as ClientMensuel[],
+  facturesMensuelles: [] as FactureMensuelle[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
