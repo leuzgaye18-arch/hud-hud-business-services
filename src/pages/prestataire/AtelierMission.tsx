@@ -1,12 +1,13 @@
-import { ClipboardList, HandCoins, MessageSquareText, PackageSearch } from 'lucide-react'
+import { ClipboardList, HandCoins, MessageSquareText, PackageSearch, Recycle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Bouton } from '../../components/Bouton'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Carte, Zone } from '../../components/ui'
+import { Badge, Carte, Champ, Zone } from '../../components/ui'
 import { ecrire, etatConsole, type DossierConsole } from '../../donnees/console'
 import { dateHeure } from '../../donnees/format'
-import { noteMission } from '../../donnees/espacePrestataire'
+import { noteMission, recupereeMission } from '../../donnees/espacePrestataire'
+import { messagesRecuperee, statutsRecuperee } from '../../donnees/diagnostic'
 import { BulleNote } from '../admin/Atelier'
 import { useMoi } from './moi'
 
@@ -100,6 +101,90 @@ export function AtelierMission({ d }: { d: DossierConsole }) {
           Ajouter la note
         </Bouton>
       </form>
+      <Recuperees d={d} />
     </Carte>
+  )
+}
+
+/** Migration 0032 : pièces encore bonnes sur un appareil non réparable ou abandonné, validées ensuite par le gérant. */
+function Recuperees({ d }: { d: DossierConsole }) {
+  const { reel, moi } = useMoi()
+  const notifier = useNotifier()
+  const liste = d.recuperees ?? []
+  const [nom, setNom] = useState('')
+  const [quantite, setQuantite] = useState('1')
+  const [note, setNote] = useState('')
+  const [envoi, setEnvoi] = useState(false)
+
+  async function proposer(e: FormEvent) {
+    e.preventDefault()
+    const q = Number(quantite.replace(/\D/g, '')) || 0
+    if (nom.trim().length < 2 || nom.trim().length > 80 || q < 1 || q > 20) return notifier('Pièce non notée', messagesRecuperee.recuperee_invalide, 'erreur')
+    setEnvoi(true)
+    let probleme = ''
+    if (reel) probleme = await recupereeMission({ code: d.code, nom, quantite: q, note })
+    else {
+      const etat = etatConsole()
+      ecrire({
+        piecesRecuperees: [
+          { id: `rc${Date.now()}`, code: d.code, appareil: d.appareil, nom: nom.trim(), quantite: q, note: note.trim(), par: moi.nom, role: 'technicien', le: new Date().toISOString(), statut: 'proposee' },
+          ...(etat.piecesRecuperees ?? []),
+        ],
+      })
+    }
+    setEnvoi(false)
+    if (probleme) return notifier('Pièce non notée', probleme, 'erreur')
+    setNom('')
+    setQuantite('1')
+    setNote('')
+    notifier('Pièce notée', 'Le gérant la valide avant son entrée en stock.', 'succes')
+  }
+
+  async function retirer(id: string) {
+    let probleme = ''
+    if (reel) probleme = await recupereeMission({ retirer: id })
+    else ecrire({ piecesRecuperees: (etatConsole().piecesRecuperees ?? []).filter((r) => !(r.id === id && r.statut === 'proposee')) })
+    if (probleme) notifier('Action impossible', probleme, 'erreur')
+  }
+
+  return (
+    <>
+      <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+        <Recycle size={14} aria-hidden="true" /> Pièces récupérables ({liste.length})
+      </p>
+      <p className={styles.petit}>Appareil non réparable ou abandonné : notez les pièces encore bonnes. Le gérant décide de leur entrée en stock.</p>
+      {liste.length > 0 && (
+        <ul className={styles.relances}>
+          {liste.map((r) => (
+            <li key={r.id}>
+              <div>
+                <p className={styles.fort}>
+                  {r.quantite} × {r.nom}
+                </p>
+                {r.note && <p className={styles.discret}>{r.note}</p>}
+              </div>
+              <div className={styles.boutonsLigne}>
+                <Badge ton={r.statut === 'acceptee' ? 'succes' : r.statut === 'refusee' ? 'neutre' : 'orange'}>{statutsRecuperee[r.statut]}</Badge>
+                {r.statut === 'proposee' && (
+                  <Bouton variante="contour" onClick={() => void retirer(r.id)}>
+                    Retirer
+                  </Bouton>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className={styles.envoi} onSubmit={proposer} noValidate>
+        <div className={styles.champs}>
+          <Champ label="Pièce encore bonne" maxLength={80} value={nom} onChange={(e) => setNom(e.target.value)} placeholder="Ex : Barrette mémoire 8 Go" />
+          <Champ label="Quantité" inputMode="numeric" value={quantite} onChange={(e) => setQuantite(e.target.value)} />
+          <Champ label="Note (facultatif)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Testée, fonctionne" />
+        </div>
+        <Bouton type="submit" variante="contour" disabled={envoi}>
+          Noter la pièce
+        </Bouton>
+      </form>
+    </>
   )
 }

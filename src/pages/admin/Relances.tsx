@@ -8,7 +8,7 @@ import { aRacheter, lienWhatsappVers, lireMateriels, noterRelanceDossier, useAdm
 import type { DossierConsole } from '../../donnees/console'
 import { echeanceContrat, factureEnRetard, joursAvant, periodeFr, type Contrat } from '../../donnees/contrats'
 import { jourIso, souhaitFr } from '../../donnees/dates'
-import { stockBas, type Piece } from '../../donnees/stock'
+import { diagnosticAEncaisser, diagnosticDu } from '../../donnees/diagnostic'
 import { fcfa } from '../../donnees/format'
 import { modeleDossier } from '../../donnees/messagesWhatsapp'
 import { serveurActif } from '../../serveur'
@@ -28,6 +28,8 @@ type Relance = { d: DossierConsole; raison: string; modele?: string }
 export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now()): Relance[] {
   const liste: Relance[] = []
   for (const d of dossiers) {
+    // Migration 0032 : devis refusé, le diagnostic se règle quand le client récupère son appareil (dossier annulé).
+    if (diagnosticAEncaisser(d)) liste.push({ d, raison: `Frais de diagnostic à encaisser (devis refusé) · ${fcfa(diagnosticDu(d))}` })
     if (d.statut === 'annulee') continue
     const surPlace = !d.mode || d.mode === 'sur_place'
     // Les rendez-vous de demain sont dans la carte « À prévenir pour demain » (migration 0027).
@@ -54,8 +56,8 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
 
 type AutreRelance = { cle: string; titre: string; raison: string; vers: string; ouvrir: string; telephone?: string; message?: { titre: string; texte: string } }
 
-/** Migration 0024 : factures de contrat en retard, visites à planifier, pièces à racheter. */
-export function autresRelances(contrats: Contrat[], pieces: Piece[], materiels: MaterielAdmin[] = []): AutreRelance[] {
+/** Migration 0024 : factures de contrat en retard, visites à planifier. Le stock bas a sa carte (migration 0032, gérant). */
+export function autresRelances(contrats: Contrat[], materiels: MaterielAdmin[] = []): AutreRelance[] {
   const liste: AutreRelance[] = []
   const mois = `${jourIso().slice(0, 7)}-01`
   for (const c of contrats) {
@@ -98,15 +100,6 @@ export function autresRelances(contrats: Contrat[], pieces: Piece[], materiels: 
           },
         })
   }
-  const basses = pieces.filter(stockBas)
-  if (basses.length)
-    liste.push({
-      cle: 'stock',
-      titre: 'Stock de pièces',
-      raison: `À racheter : ${basses.map((p) => `${p.nom} (${p.quantite})`).join(', ')}`,
-      vers: '/admin/stock?filtre=basses',
-      ouvrir: 'Voir le stock',
-    })
   // Migration 0029 : matériels de la boutique descendus au seuil d'alerte.
   const boutique = materiels.filter(aRacheter)
   if (boutique.length)
@@ -121,7 +114,7 @@ export function autresRelances(contrats: Contrat[], pieces: Piece[], materiels: 
 }
 
 export function RelancesDuJour() {
-  const { dossiers, contrats = [], pieces = [] } = useAdmin()
+  const { dossiers, contrats = [] } = useAdmin()
   const notifier = useNotifier()
   const dossiersARelancer = relancesDuJour(dossiers)
   const [materiels, setMateriels] = useState<MaterielAdmin[]>([])
@@ -136,7 +129,7 @@ export function RelancesDuJour() {
       actif = false
     }
   }, [])
-  const autres = autresRelances(contrats, pieces, materiels)
+  const autres = autresRelances(contrats, materiels)
   const liste = [...dossiersARelancer, ...autres]
   return (
     <Carte>

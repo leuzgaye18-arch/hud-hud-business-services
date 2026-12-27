@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, prestataireNote, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
+import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, prestataireNote, prestataireRecuperee, prestataireRetirerRecuperee, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
@@ -9,6 +9,7 @@ import { messagesConge, type Conge } from './conges'
 import { envoyerPhotosEnAttente } from './photosEnAttente'
 import { messagesAcompte, messagesNote, type NoteDossier, type RoleNote } from './atelier'
 import { messagesControle, type PointControle } from './restitution'
+import { messagesRecuperee, type PieceRecuperee } from './diagnostic'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -111,6 +112,8 @@ type Reponse = {
     option_choisie?: string | null
     options_en_attente?: boolean
     controle?: PointControle[] | null
+    /** Migration 0032 : pièces récupérables notées par le technicien et décision du gérant. */
+    pieces_recuperees?: { id: string; nom: string; quantite: number; note: string; statut: PieceRecuperee['statut']; le: string }[]
   }[]
 }
 
@@ -214,6 +217,7 @@ function traduire(r: Reponse): Contenu {
     optionChoisie: m.option_choisie ?? undefined,
     optionsEnAttente: m.options_en_attente || undefined,
     controle: m.controle ?? undefined,
+    recuperees: m.pieces_recuperees ?? [],
     historique: [],
   }))
   const visites: VisiteTechnicien[] = (r.visites ?? []).map((v) => ({
@@ -364,6 +368,19 @@ export async function noteMission(code: string, texte: string) {
   } catch (e) {
     const c = (e as { message?: string }).message ?? ''
     return messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
+/** Migration 0032 : propose une pièce récupérable (nom, quantité) ou retire sa proposition. Rend '' ou le message d'erreur. */
+export async function recupereeMission(action: { code: string; nom: string; quantite: number; note: string } | { retirer: string }) {
+  try {
+    if ('retirer' in action) await prestataireRetirerRecuperee(action.retirer)
+    else await prestataireRecuperee(action.code, action.nom.trim(), action.quantite, action.note.trim())
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    const c = (e as { message?: string }).message ?? ''
+    return messagesRecuperee[c] ?? messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
   }
 }
 

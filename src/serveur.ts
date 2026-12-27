@@ -181,6 +181,9 @@ type DossierServeur = {
   devis_choix?: number | null
   controle?: { point: string; etat: 'ok' | 'nv'; note: string }[] | null
   restitution?: { le: string; nom: string | null; refus: boolean; accessoires: string[] } | null
+  /** Migration 0032. */
+  diagnostic?: { montant: number; du: boolean; regle_le: string | null; offert: boolean } | null
+  liste_attente?: { le: string; prevenu: boolean } | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -240,6 +243,10 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       devisChoix: d.devis_choix ?? undefined,
       controle: d.controle ?? undefined,
       restitution: d.restitution ?? undefined,
+      diagnostic: d.diagnostic
+        ? { montant: d.diagnostic.montant, du: d.diagnostic.du, regleLe: d.diagnostic.regle_le ?? undefined, offert: d.diagnostic.offert }
+        : undefined,
+      listeAttente: d.liste_attente ?? undefined,
     },
     note: d.note,
   }
@@ -266,6 +273,18 @@ export async function choisirDevis(code: string, choix: number) {
   const supabase = await client()
   const { error } = await supabase.rpc('choisir_devis', { p_code: code, p_choix: choix })
   if (error) throw new ErreurEnvoi(refusDevis[error.message] ?? 'Votre choix n’est pas parti. Vérifiez votre connexion et réessayez.')
+}
+
+const refusAttente: Record<string, string> = {
+  pas_en_attente: 'Votre dossier n’attend plus de pièce. Rechargez la page.',
+  piece_deja_arrivee: 'La pièce est déjà arrivée : la réparation reprend. Rechargez la page.',
+}
+
+/** Migration 0032 : le client demande à être prévenu sur WhatsApp à l'arrivée de la pièce attendue. */
+export async function inscrireAttentePiece(code: string) {
+  const supabase = await client()
+  const { error } = await supabase.rpc('inscrire_attente_piece', { p_code: code })
+  if (error) throw new ErreurEnvoi(refusAttente[error.message] ?? 'Votre demande n’est pas partie. Vérifiez votre connexion et réessayez.')
 }
 
 const refusGarantie: Record<string, string> = {
@@ -532,6 +551,16 @@ export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
 /** Migration 0030 : note interne du technicien sur une de ses missions. */
 export async function prestataireNote(code: string, texte: string) {
   const { error } = await (await clientCompte()).rpc('prestataire_note', { p_code: code, p_texte: texte })
+  if (error) throw error
+}
+
+/** Migration 0032 : le technicien note une pièce encore bonne sur sa mission, ou retire sa proposition. */
+export async function prestataireRecuperee(code: string, nom: string, quantite: number, note: string) {
+  const { error } = await (await clientCompte()).rpc('prestataire_piece_recuperee', { p_code: code, p_nom: nom, p_quantite: quantite, p_note: note })
+  if (error) throw error
+}
+export async function prestataireRetirerRecuperee(id: string) {
+  const { error } = await (await clientCompte()).rpc('prestataire_retirer_recuperee', { p_id: id })
   if (error) throw error
 }
 

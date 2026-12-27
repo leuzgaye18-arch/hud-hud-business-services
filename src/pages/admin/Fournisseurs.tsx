@@ -1,5 +1,6 @@
 import { Ban, PackageCheck, PackagePlus, Pencil, Plus, Trash2, Truck } from 'lucide-react'
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
@@ -29,7 +30,10 @@ const entier = (t: string, max = 10_000) => Math.min(max, Number(t.replace(/\D/g
 export function Fournisseurs() {
   const { fournisseurs = [], commandesFournisseurs = [], pieces = [] } = useAdmin()
   const [fiche, setFiche] = useState<Fournisseur | 'nouveau' | null>(null)
-  const [bon, setBon] = useState<string | null>(null)
+  // Migration 0032 : « Préparer le bon WhatsApp » depuis l'alerte de stock bas du tableau de bord.
+  const [params] = useSearchParams()
+  const [bon, setBon] = useState<string | null>(params.get('bon'))
+  const fournisseurBon = fournisseurs.find((f) => f.id === bon && f.actif)
   const actifs = fournisseurs.filter((f) => f.actif)
   const mois = jourIso().slice(0, 7)
   const enAttente = commandesFournisseurs.filter((c) => c.statut === 'envoyee')
@@ -93,10 +97,10 @@ export function Fournisseurs() {
             )}
           </ul>
         )}
-        {bon && (
+        {fournisseurBon && (
           <BonCommande
-            key={bon}
-            f={fournisseurs.find((f) => f.id === bon)!}
+            key={fournisseurBon.id}
+            f={fournisseurBon}
             pieces={pieces}
             onFait={() => setBon(null)}
           />

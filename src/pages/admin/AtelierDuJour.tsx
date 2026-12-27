@@ -13,8 +13,10 @@ import { serveurActif } from '../../serveur'
 
 /** Migration 0030 : pièces arrivées (prévenir le client), acomptes attendus, inventaire à valider. */
 export function AtelierDuJour() {
-  const { dossiers, clientsMensuels = [], inventaires = [], role } = useAdmin()
-  const arrivees = dossiers.filter((d) => d.attentePiece?.arrivee && d.statut !== 'terminee' && d.statut !== 'annulee')
+  const { dossiers, clientsMensuels = [], inventaires = [], attentesPieces = [], role } = useAdmin()
+  // Migration 0032 : un client inscrit sur la liste d’attente est prévenu depuis la carte « Pièce arrivée : clients à prévenir ».
+  const inscrits = new Set(attentesPieces.filter((a) => a.code).map((a) => a.code))
+  const arrivees = dossiers.filter((d) => d.attentePiece?.arrivee && d.statut !== 'terminee' && d.statut !== 'annulee' && !inscrits.has(d.code))
   const acomptes = dossiers
     .map((d) => ({ d, du: acompteDemande(d, clientsMensuels) }))
     .filter(({ d, du }) => acompteEnAttente(d, du))

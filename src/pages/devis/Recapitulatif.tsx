@@ -1,5 +1,7 @@
 import coche from '../../assets/icones/coche-cercle-peche.svg'
 import type { Demande } from './Devis'
+import { fraisDiagnostic } from '../../donnees/diagnostic'
+import { fcfa } from '../../donnees/format'
 import { phraseHoraires } from '../../donnees/horaires'
 import { useHoraires } from '../../donnees/site'
 import styles from './Recapitulatif.module.css'
@@ -63,7 +65,7 @@ export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?:
         </p>
         <p>
           {appareil
-            ? 'Tarif final confirmé avant réparation.'
+            ? `Tarif final confirmé avant réparation. Diagnostic : ${fcfa(fraisDiagnostic(appareil.id))}, compris dans la réparation si vous acceptez le devis.`
             : service
               ? 'Indiquez votre modèle pour affiner l’estimation.'
               : 'Choisissez votre service pour voir l’estimation.'}

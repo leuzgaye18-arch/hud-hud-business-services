@@ -15,9 +15,16 @@ import listes from '../commande/listes.module.css'
 import { EnTeteAdmin } from './commun'
 import { Impayes } from './Restitution'
 
-type Type = 'reparation' | 'acompte' | 'livraison' | 'boutique' | 'contrat'
-const types: Record<Type, string> = { reparation: 'Réparations', acompte: 'Acomptes', livraison: 'Frais de livraison', boutique: 'Boutique', contrat: 'Contrats entreprises' }
-const typeSeul: Record<Type, string> = { reparation: 'Réparation', acompte: 'Acompte', livraison: 'Livraison aller', boutique: 'Boutique', contrat: 'Contrat' }
+type Type = 'reparation' | 'acompte' | 'diagnostic' | 'livraison' | 'boutique' | 'contrat'
+const types: Record<Type, string> = {
+  reparation: 'Réparations',
+  acompte: 'Acomptes',
+  diagnostic: 'Diagnostics (devis refusés)',
+  livraison: 'Frais de livraison',
+  boutique: 'Boutique',
+  contrat: 'Contrats entreprises',
+}
+const typeSeul: Record<Type, string> = { reparation: 'Réparation', acompte: 'Acompte', diagnostic: 'Diagnostic', livraison: 'Livraison aller', boutique: 'Boutique', contrat: 'Contrat' }
 
 export type Encaissement = {
   iso: string
@@ -58,6 +65,9 @@ export function encaissementsDe(dossiers: DossierConsole[], commandes: CommandeC
         part: d.partPrestataire,
         pieces: coutPieces(d.pieces) || undefined,
       })
+    // Migration 0032 : diagnostic réglé après un devis refusé (les frais offerts ne comptent pas).
+    if (d.diagnostic && d.diagnostic.moyen !== 'offert')
+      liste.push({ iso: d.diagnostic.le, type: 'diagnostic', reference: d.code, client: d.client, moyen: d.diagnostic.moyen, montant: d.diagnostic.montant, lien })
     if (d.fraisLivraison?.iso)
       liste.push({ iso: d.fraisLivraison.iso, type: 'livraison', reference: d.code, client: d.client, moyen: d.fraisLivraison.moyen, montant: 2500, lien })
   }
@@ -141,7 +151,7 @@ export function Encaissements() {
           </Bouton>
         </div>
         <p className={styles.discret}>
-          Montants notés comme encaissés par l’équipe : réparations (paiement noté dans le dossier), frais de livraison, factures
+          Montants notés comme encaissés par l’équipe : réparations (paiement noté dans le dossier), diagnostics des devis refusés, frais de livraison, factures
           des contrats entreprises et commandes de la boutique remises au client. Wave et Orange Money de la boutique sont encore
           simulés.
         </p>

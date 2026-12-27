@@ -35,6 +35,7 @@ import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } fr
 import { MessageWhatsapp } from './MessageWhatsapp'
 import { AcompteAdmin, AttentePieceAdmin, DepotAdmin, NotesDossier } from './Atelier'
 import { BonRestitution, ControleAdmin, OptionsDevisAdmin } from './Restitution'
+import { DiagnosticAdmin, RecupereesDossier } from './PiecesClients'
 import { bonRestitutionRequis } from '../../donnees/restitution'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
@@ -507,9 +508,11 @@ function Fiche({ d }: { d: DossierConsole }) {
         <AttentePieceAdmin key={`attente-${d.code}-${d.attentePiece?.depuis ?? ''}`} d={d} />
         {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
+        <DiagnosticAdmin key={`diagnostic-${d.code}-${d.diagnostic?.moyen ?? ''}`} d={d} />
         {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
         {d.garantie && <GarantieAdmin d={d} />}
         {(d.statut !== 'annulee' || Boolean(d.pieces?.length)) && d.statut !== 'nouvelle' && <PiecesAdmin d={d} />}
+        <RecupereesDossier key={`recuperees-${d.code}`} d={d} />
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description & Devis</p>

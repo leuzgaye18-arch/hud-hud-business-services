@@ -14,6 +14,8 @@ import succes36 from '../../assets/icones/succes-36.svg'
 import telephone from '../../assets/icones/telephone.svg'
 import { ImageTheme } from '../../theme/ImageTheme'
 import styles from './Confirmation.module.css'
+import { fraisDiagnostic } from '../../donnees/diagnostic'
+import { fcfa } from '../../donnees/format'
 import { contact } from '../../mise-en-page/contact'
 import { useDevis } from './Devis'
 import { Etapes } from './Etapes'
@@ -144,7 +146,10 @@ export function Confirmation() {
           <div className={styles.estimation}>
             <p>Fourchette indicative (FCFA)</p>
             <strong>{appareil.fourchette.join(' – ')}</strong>
-            <p>Tarif final confirmé avant toute intervention.</p>
+            <p>
+              Tarif final confirmé avant toute intervention. Diagnostic : {fcfa(fraisDiagnostic(appareil.id))}, compris dans la réparation si vous
+              acceptez le devis ; seul le diagnostic est dû si vous le refusez.
+            </p>
           </div>
         </aside>
       </div>

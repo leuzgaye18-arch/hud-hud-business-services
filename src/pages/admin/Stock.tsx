@@ -9,6 +9,7 @@ import { ajusterStock, enregistrerPiece, supprimerPiece, useAdmin, type ValeursP
 import { fcfa } from '../../donnees/format'
 import { stockBas, type Piece } from '../../donnees/stock'
 import { EnTeteAdmin, useEssai } from './commun'
+import { AttentesPiece, RecupereesAValider } from './PiecesClients'
 
 type Filtre = 'toutes' | 'basses' | 'retirees'
 const filtres = [
@@ -21,7 +22,7 @@ const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g,
 
 /** Migration 0024 : stock de pièces de l'atelier. Le technicien note les pièces posées, le stock suit. */
 export function Stock() {
-  const { pieces = [], dossiers } = useAdmin()
+  const { pieces = [], dossiers, role, attentesPieces = [] } = useAdmin()
   const [params, setParams] = useSearchParams()
   const [filtre, setFiltre] = useState<Filtre>(params.get('filtre') === 'basses' ? 'basses' : 'toutes')
   const [recherche, setRecherche] = useState('')
@@ -58,14 +59,17 @@ export function Stock() {
           <b>{fcfa(coutMois)}</b>
         </p>
       </div>
-      {basses.length > 0 && (
+      {/* Migration 0032 : l'alerte et la commande au fournisseur sont réservées au gérant. */}
+      {basses.length > 0 && role !== 'secretaire' && (
         <div className={styles.alerte}>
           <div>
             <p className={styles.etiquette}>À racheter ({basses.length})</p>
             <p>{basses.map((p) => `${p.nom} (${p.quantite} restant${p.quantite > 1 ? 's' : ''})`).join(' · ')}</p>
           </div>
+          <Bouton to="/admin/fournisseurs">Préparer les bons de commande</Bouton>
         </div>
       )}
+      <RecupereesAValider />
       <Carte>
         <div className={styles.entre}>
           <Filtres label="Filtrer les pièces" options={filtres} valeur={filtre} onChange={setFiltre} />
@@ -93,6 +97,10 @@ export function Stock() {
               <span className={styles.entre}>
                 <span className={styles.fort}>{p.nom}</span>
                 {stockBas(p) ? <Badge ton="orange">{p.quantite} en stock</Badge> : <Badge ton={p.actif ? 'succes' : 'neutre'}>{p.quantite} en stock</Badge>}
+                {p.occasion && <Badge ton="info">Occasion</Badge>}
+                {attentesPieces.some((a) => a.piece === p.id && !a.prevenuLe) && (
+                  <Badge ton="attente">{attentesPieces.filter((a) => a.piece === p.id && !a.prevenuLe).length} en attente</Badge>
+                )}
               </span>
               <span>
                 {[p.categorie, `achat ${fcfa(p.prixAchat)}`, p.prixVente ? `vente ${fcfa(p.prixVente)}` : '', `${p.utilisees} posée${p.utilisees > 1 ? 's' : ''}`]
@@ -208,6 +216,7 @@ function FichePiece({ p, onFait }: { p?: Piece; onFait: (id?: string) => void })
           </div>
         )}
       </Carte>
+      {p && p.actif && <AttentesPiece p={p} />}
       {poses.length > 0 && (
         <Carte>
           <h2 className={styles.fort}>Posée sur {poses.length} dossier{poses.length > 1 && 's'}</h2>

@@ -9,7 +9,7 @@ import { fcfa } from '../../donnees/format'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
-import { choisirDevis, consulterDossier, ErreurEnvoi, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
+import { choisirDevis, consulterDossier, ErreurEnvoi, inscrireAttentePiece, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
 import styles from './Suivi.module.css'
 
@@ -171,6 +171,27 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                 </dd>
               </div>
             )}
+            {dossier.diagnostic && !dossier.retourGarantie && (dossier.statut !== 'termine' || dossier.diagnostic.du) && (
+              <div>
+                <dt>Diagnostic :</dt>
+                <dd className={dossier.diagnostic.du && !dossier.diagnostic.regleLe && !dossier.diagnostic.offert ? styles.aRegler : undefined}>
+                  {dossier.diagnostic.du && dossier.diagnostic.offert ? (
+                    <span className={styles.phrase}>Offert par Hud Hud</span>
+                  ) : (
+                    <>
+                      {fcfa(dossier.diagnostic.montant)}{' '}
+                      <span className={styles.phrase}>
+                        {!dossier.diagnostic.du
+                          ? '· compris dans la réparation si vous acceptez le devis'
+                          : dossier.diagnostic.regleLe
+                            ? `· réglé le ${dateFr(dossier.diagnostic.regleLe)}`
+                            : '· à régler (devis refusé) : espèces à l’atelier, Wave ou Orange Money'}
+                      </span>
+                    </>
+                  )}
+                </dd>
+              </div>
+            )}
           </dl>
         </div>
         <div className={styles.qr}>
@@ -188,7 +209,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
         <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
       )}
 
-      <AtelierSuivi dossier={dossier} />
+      <AtelierSuivi dossier={dossier} estServeur={estServeur} />
 
       <Carte className={styles.progression} titre={nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}>
         {nouveau && (
@@ -469,7 +490,7 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
 /** Migration 0028 : le client accepte ou refuse le prix confirmé ; en cas de refus, il peut demander à être rappelé. */
 /** Migration 0029 : détail du prix (main-d'œuvre, pièces, déplacement), jamais les prix d'achat. */
 /** Migration 0030 : acompte à régler ou reçu, appareil déposé (état, accessoires), pièce commandée. */
-function AtelierSuivi({ dossier: d }: { dossier: Dossier }) {
+function AtelierSuivi({ dossier: d, estServeur }: { dossier: Dossier; estServeur: boolean }) {
   if (!d.acompte && !d.depot && !d.attentePiece && !d.restitution) return null
   const annule = d.badge === 'Annulée'
   const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -499,9 +520,10 @@ function AtelierSuivi({ dossier: d }: { dossier: Dossier }) {
           (d.attentePiece.arrivee ? (
             <p className={styles.devisAccepte}>La pièce commandée est arrivée le {jour(d.attentePiece.arrivee)} : la réparation reprend.</p>
           ) : (
-            <p className={styles.aPayer}>
-              Une pièce a été commandée pour votre appareil le {jour(d.attentePiece.depuis)}. Nous vous prévenons dès son arrivée.
-            </p>
+            <div className={styles.aPayer}>
+              <p>Une pièce a été commandée pour votre appareil le {jour(d.attentePiece.depuis)}. Nous vous prévenons dès son arrivée.</p>
+              {!annule && <PrevenirArrivee dossier={d} estServeur={estServeur} />}
+            </div>
           ))}
         {d.restitution && (
           <p className={styles.devisAccepte}>
@@ -552,6 +574,45 @@ function DetailPrix({ lignes }: { lignes?: LigneDevis[] }) {
   )
 }
 
+/** Migration 0032 : inscription à la liste d'attente, le client est prévenu sur WhatsApp à l'arrivée de la pièce. */
+function PrevenirArrivee({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
+  const [inscrit, setInscrit] = useState(dossier.listeAttente && !dossier.listeAttente.prevenu ? dossier.listeAttente.le : '')
+  const [envoi, setEnvoi] = useState(false)
+  const [erreur, setErreur] = useState('')
+  async function inscrire() {
+    setErreur('')
+    if (estServeur) {
+      setEnvoi(true)
+      try {
+        await inscrireAttentePiece(dossier.code)
+      } catch (e) {
+        setEnvoi(false)
+        return setErreur(e instanceof ErreurEnvoi ? e.message : 'Votre demande n’est pas partie. Vérifiez votre connexion et réessayez.')
+      }
+      setEnvoi(false)
+    }
+    setInscrit(new Date().toISOString())
+  }
+  if (inscrit)
+    return (
+      <p className={styles.devisAccepte} role="status">
+        Vous êtes sur la liste d’attente depuis le {dateFr(inscrit)} : nous vous écrivons sur WhatsApp dès que la pièce arrive.
+      </p>
+    )
+  return (
+    <>
+      <Bouton variante="succes" disabled={envoi} onClick={() => void inscrire()}>
+        Prévenez-moi sur WhatsApp dès l’arrivée
+      </Bouton>
+      {erreur && (
+        <p className={styles.erreurDevis} role="alert">
+          {erreur}
+        </p>
+      )}
+    </>
+  )
+}
+
 function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis: ReponseDevis; estServeur: boolean }) {
   const [etat, setEtat] = useState(devis)
   // Migration 0031 : 2 ou 3 options ; choisir une option accepte le devis à ce prix.
@@ -562,6 +623,8 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
   const [rappel, setRappel] = useState(true)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
+  // Migration 0032 : le diagnostic est compris dans le prix si le client accepte.
+  const diagnostic = dossier.diagnostic ? ` Le diagnostic (${fcfa(dossier.diagnostic.montant)}) est compris dans ce prix.` : ''
 
   async function repondre(reponse: 'acceptee' | 'refusee') {
     setErreur('')
@@ -616,6 +679,7 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
               Après examen de votre appareil, notre équipe vous propose {options.length} options. Choisissez celle qui vous convient
               {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`} : main-d’œuvre et pièces comprises,
               intervention garantie.
+              {diagnostic}
             </p>
             <ul className={styles.optionsDevis}>
               {options.map((o, i) => (
@@ -639,6 +703,7 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
               Prix confirmé par notre équipe après examen de votre appareil : <b>{fcfa(etat.montant)}</b>
               {dossier.remise && ` (${libelleRemise(dossier.remise).toLowerCase()} déduit au paiement)`}. Main-d’œuvre et pièces comprises,
               intervention garantie.
+              {diagnostic}
             </p>
             <DetailPrix lignes={etat.lignes ?? dossier.lignes} />
           </>
@@ -660,6 +725,14 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
           </div>
         ) : (
           <>
+            {dossier.diagnostic && (
+              <p className={styles.aPayer}>
+                <span>
+                  Si vous refusez, seuls les frais de diagnostic (<b>{fcfa(dossier.diagnostic.montant)}</b>) restent à régler au moment de récupérer
+                  votre appareil.
+                </span>
+              </p>
+            )}
             <Zone
               label="Pourquoi refusez-vous ? (facultatif)"
               value={motif}

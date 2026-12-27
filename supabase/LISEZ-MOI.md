@@ -343,6 +343,31 @@ Entre la mise en ligne et l'exécution de 0031, rendre un appareil déposé ou l
 erreur. Après l'exécution, l'ancien site ne peut plus terminer de mission (le contrôle manque). Exécuter 0031 juste après
 la mise en ligne.
 
+## 0032 : frais de diagnostic, liste d'attente des pièces, pièces récupérées
+
+À exécuter après 0031 (SQL Editor → New query → coller `0032_diagnostic_attente_pieces_recuperees.sql` → Run).
+
+- **Frais de diagnostic** : 5 000 FCFA pour un ordinateur, 2 000 FCFA pour les autres appareils (`frais_diagnostic`).
+  Compris dans la réparation si le client accepte le devis ; dus seulement s'il refuse, c'est-à-dire quand le dossier est
+  annulé après un prix confirmé (`diagnostic_du`, jamais pour un retour sous garantie). Colonnes `diagnostic_*`. Le
+  gérant note l'encaissement (espèces, Wave, Orange Money) ou offre les frais (`admin_diagnostic`). Le montant est annoncé
+  au devis, sur la fiche de dépôt et sur le suivi ; le règlement compte dans les encaissements, la caisse et le bilan.
+- **Liste d'attente des pièces** : table `attentes_pieces`. L'équipe inscrit un client sur une pièce du stock
+  (`admin_attente_client`) ; le client dont le dossier attend une pièce peut aussi s'inscrire depuis son suivi
+  (`inscrire_attente_piece`). Dès que la pièce revient en stock (réception d'un bon, réapprovisionnement, pièce
+  récupérée) ou que la pièce du dossier arrive, le client passe « à prévenir » : la carte du tableau de bord ouvre le
+  message WhatsApp prêt et note qu'il a été prévenu.
+- **Pièces récupérées** : table `pieces_recuperees` et colonne `pieces.occasion`. Le technicien (ou l'équipe) note les
+  pièces encore bonnes d'un appareil non réparable ou abandonné (`prestataire_piece_recuperee`,
+  `admin_proposer_recuperee`). Le gérant seul valide (`admin_decider_recuperee`) : la pièce s'ajoute à une pièce du stock
+  ou à « nom (occasion) », créée au besoin, avec un prix d'achat de 0 ; ou il refuse.
+- **Stock bas** et **retours sous garantie par technicien** : rien à exécuter. Le gérant seul voit la carte « Stock bas »
+  (pièces sous leur seuil, bon WhatsApp par fournisseur) et la colonne « Retours garantie » du classement des
+  techniciens (Statistiques).
+
+L'ordre n'a pas d'importance : l'ancien site marche avec 0032 et le nouveau site marche sans (seules les nouvelles actions
+attendent la migration).
+
 ## Alertes par courriel de l'équipe (Resend)
 
 La fonction `alerte-equipe` envoie aussi un courriel à chaque nouvelle demande de devis, en plus de la notification

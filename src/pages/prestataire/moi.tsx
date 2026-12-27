@@ -31,6 +31,10 @@ export function useMoi() {
       // Migration 0031 : comme mes_missions.
       optionChoisie: d.devisChoix ? d.devisOptions?.[d.devisChoix - 1]?.libelle : undefined,
       optionsEnAttente: Boolean(d.devisOptions?.length && !d.devisChoix) || undefined,
+      // Migration 0032 : ses propositions de pièces récupérables, comme mes_missions.
+      recuperees: (etat.piecesRecuperees ?? [])
+        .filter((r) => r.code === d.code && r.par === trouve.nom)
+        .map(({ id, nom, quantite, note, statut, le }) => ({ id, nom, quantite, note, statut, le })),
     }))
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
   const versementsRecus = (etat.versements ?? []).filter((v) => v.prestataire === MOI)

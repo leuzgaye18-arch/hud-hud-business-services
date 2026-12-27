@@ -28,6 +28,7 @@ const periodes = [
 const nomsTypes: Record<Encaissement['type'], string> = {
   reparation: 'Réparations',
   acompte: 'Acomptes',
+  diagnostic: 'Diagnostics',
   livraison: 'Livraisons',
   boutique: 'Boutique',
   contrat: 'Contrats',
@@ -149,14 +150,18 @@ export function Statistiques() {
     .map((p) => {
       const siens = termines.filter((d) => d.prestataire === p.id)
       const notes = siens.filter((d) => d.avis).map((d) => d.avis!.note)
+      // Migration 0032 : retours sous garantie ouverts sur la période, rattachés au technicien de l'intervention d'origine.
+      const retoursSiens = dossiers.filter((r) => r.retourDe && dans(r.creeLe) && dossiers.find((o) => o.code === r.retourDe)?.prestataire === p.id)
       return {
         p,
+        retours: retoursSiens.length,
+        codesRetours: retoursSiens.map((r) => r.retourDe!),
         missions: siens.length,
         chiffre: siens.reduce((s, d) => s + (d.paiement ? netDe(d) : 0), 0),
         note: notes.length ? notes.reduce((s, n) => s + n, 0) / notes.length : undefined,
       }
     })
-    .filter((t) => t.missions)
+    .filter((t) => t.missions || t.retours)
     .sort((a, b) => b.missions - a.missions || b.chiffre - a.chiffre)
 
   const ventes = commandes.filter((c) => c.statut !== 'annulee' && dans(c.date))
@@ -278,12 +283,12 @@ export function Statistiques() {
           <Carte className={styles.carteTable}>
             <h2 className={styles.fort}>Classement des techniciens</h2>
             {techniciens.length === 0 ? (
-              <p className={styles.discret}>Aucune intervention terminée sur cette période.</p>
+              <p className={styles.discret}>Aucune intervention terminée ni aucun retour sous garantie sur cette période.</p>
             ) : (
               <table className={listes.tableau}>
                 <thead>
                   <tr>
-                    {['Technicien', 'Terminées', 'Encaissé', 'Note'].map((t) => (
+                    {['Technicien', 'Terminées', 'Encaissé', 'Note', 'Retours garantie'].map((t) => (
                       <th key={t}>{t}</th>
                     ))}
                   </tr>
@@ -295,6 +300,10 @@ export function Statistiques() {
                       <td data-nom="Terminées">{t.missions}</td>
                       <td data-nom="Encaissé">{fcfa(t.chiffre)}</td>
                       <td data-nom="Note">{t.note === undefined ? '—' : `${t.note.toFixed(1).replace('.', ',')} / 5`}</td>
+                      <td data-nom="Retours garantie" className={t.retours ? styles.orange : undefined} title={t.codesRetours.length ? `Interventions revenues : ${t.codesRetours.join(', ')}` : undefined}>
+                        {t.retours}
+                        {t.missions > 0 && <small className={styles.discret}> ({pourcent(t.retours, t.missions)})</small>}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -44,6 +44,9 @@ export type Dossier = {
   devisChoix?: number
   controle?: PointControle[]
   restitution?: { le: string; nom?: string | null; refus: boolean; accessoires: string[] }
+  /** Migration 0032 : frais de diagnostic (dus seulement si le client refuse le devis) et inscription à la liste d'attente. */
+  diagnostic?: { montant: number; du: boolean; regleLe?: string; offert: boolean }
+  listeAttente?: { le: string; prevenu: boolean }
 }
 
 export type ReponseDevis = { montant: number; reponse: 'acceptee' | 'refusee' | null; le: string | null; rappel: boolean; lignes?: LigneDevis[] }
@@ -131,6 +134,7 @@ export const dossiers: Dossier[] = [
       { libelle: 'Écran d’origine + batterie neuve', montant: 74000 },
     ],
     depot: { le: '2026-12-24T11:05:00Z', etat: 'Écran cassé, tactile ne répond plus, s’allume.', accessoires: ['Coque'] },
+    diagnostic: { montant: 2000, du: false, offert: false },
     etape: 2,
     resume: 'Médina · 3 options de devis à choisir',
     journal: [
@@ -151,6 +155,8 @@ export const dossiers: Dossier[] = [
     lignes: [{ type: 'piece', libelle: 'Écran 15,6 pouces', montant: 62000 }, { type: 'main_oeuvre', libelle: 'Remplacement de l’écran et tests', montant: 23000 }],
     acompte: { montant: 25500 },
     depot: { le: '2026-12-20T16:40:00Z', etat: 'Écran fissuré en bas à gauche, coque rayée, s’allume.', accessoires: ['Chargeur', 'Housse ou sacoche'] },
+    diagnostic: { montant: 5000, du: false, offert: false },
+    attentePiece: { depuis: '2026-12-22T09:00:00Z' },
     etape: 2,
     resume: 'Parcelles Assainies · Montant confirmé 85 000 FCFA',
     journal: [

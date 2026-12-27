@@ -16,6 +16,8 @@ export type Piece = {
   utilisees: number
   /** Migration 0027 : fournisseur habituel. */
   fournisseur?: string
+  /** Migration 0032 : pièce récupérée sur un appareil (entrée en stock avec un prix d'achat de 0). */
+  occasion?: boolean
 }
 
 /** Pièce posée sur un dossier. Le prix d'achat est celui du jour de la pose (absent côté technicien). */

@@ -20,6 +20,7 @@ import type { LigneDevis } from './dossiers'
 import { notesMaquette, type Acompte, type AttentePiece, type ClientMensuel, type Depot, type FactureMensuelle, type Inventaire, type NoteDossier } from './atelier'
 import { objectifsMaquette, type Objectif } from './objectifs'
 import type { OptionDevis, PointControle, RelanceImpaye, Restitution } from './restitution'
+import type { AttentePieceClient, DiagnosticDossier, PieceRecuperee } from './diagnostic'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
 /**
@@ -113,6 +114,10 @@ export type DossierConsole = {
   /** Contrôle avant restitution coché par le technicien, et bon de restitution signé (dépôt, livraison). */
   controle?: PointControle[]
   restitution?: Restitution
+  /** Migration 0032 : frais de diagnostic encaissés (ou offerts) après un devis refusé. */
+  diagnostic?: DiagnosticDossier
+  /** Espace du technicien : pièces récupérables qu'il a notées sur cette mission (comme mes_missions). */
+  recuperees?: Pick<PieceRecuperee, 'id' | 'nom' | 'quantite' | 'note' | 'statut' | 'le'>[]
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -529,6 +534,33 @@ const finEntretien = (() => {
   d.setHours(15, 30, 0, 0)
   return d.toISOString()
 })()
+// Migration 0032 : devis refusé puis dossier annulé, le diagnostic de l'ordinateur reste à encaisser.
+dossiersMaquette.push({
+  code: 'HH-2026-0031',
+  client: 'Pape Diouf',
+  telephone: '+221 77 640 18 27',
+  service: 'Réparation informatique',
+  appareil: 'Ordinateur portable',
+  zone: 'Liberté 6 - Sicap',
+  adresse: '',
+  creneau: 'Dépôt à l’atelier',
+  mode: 'depot',
+  priseEnCharge: '10 h 05',
+  description: 'Ne s’allume plus après un orage.',
+  estimation: '22 000 FCFA – 30 000 FCFA',
+  tarif: 95000,
+  reponseDevis: { reponse: 'refusee', le: new Date(Date.now() - 3 * 24 * 3600e3).toISOString(), motif: 'Trop cher, je préfère en racheter un', rappel: false },
+  prestataire: 'moussa',
+  statut: 'annulee',
+  statutLe: new Date(Date.now() - 2 * 24 * 3600e3).toISOString(),
+  taches: [],
+  historique: [
+    { date: '20/12/2026 10:05:00', acteur: 'Administration Hud Hud', texte: 'Appareil déposé à l’atelier.' },
+    { date: '21/12/2026 16:30:00', acteur: 'Moussa Diop', texte: 'Carte mère grillée : devis à 95 000 FCFA.' },
+    { date: '24/12/2026 09:15:00', acteur: 'Administration Hud Hud', texte: 'Devis refusé par le client, dossier annulé.' },
+  ],
+})
+
 dossiersMaquette.push({
   code: 'HH-2026-0008',
   client: 'Ousmane Ba',
@@ -802,6 +834,15 @@ const initial = {
   facturesMensuelles: [] as FactureMensuelle[],
   /** Migration 0031 : relances des impayés (gérant). */
   relancesImpayes: [] as RelanceImpaye[],
+  /** Migration 0032 : liste d'attente des pièces et pièces récupérées sur les appareils. */
+  attentesPieces: [
+    { id: 'at1', piece: 'pc2', pieceNom: 'Écran Samsung A15', nom: 'Mame Diarra', telephone: '+221 76 220 41 90', note: 'Écran cassé, passe à l’atelier', par: 'Khady Fall', le: new Date(Date.now() - 5 * 24 * 3600e3).toISOString(), disponibleLe: new Date(Date.now() - 3600e3).toISOString() },
+    { id: 'at2', piece: 'pc5', pieceNom: 'Pâte thermique', nom: 'Serigne Mbaye', telephone: '+221 70 455 12 08', note: '', par: 'Administration Hud Hud', le: new Date(Date.now() - 2 * 24 * 3600e3).toISOString() },
+  ] as AttentePieceClient[],
+  piecesRecuperees: [
+    { id: 'rc1', code: 'HH-2026-0031', appareil: 'Ordinateur portable', nom: 'Barrette mémoire 8 Go', quantite: 1, note: 'Testée, fonctionne', par: 'Moussa Diop', role: 'technicien', le: new Date(Date.now() - 24 * 3600e3).toISOString(), statut: 'proposee' },
+    { id: 'rc2', code: 'HH-2026-0031', appareil: 'Ordinateur portable', nom: 'Disque SSD 256 Go', quantite: 1, note: 'Données effacées', par: 'Moussa Diop', role: 'technicien', le: new Date(Date.now() - 24 * 3600e3).toISOString(), statut: 'proposee' },
+  ] as PieceRecuperee[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
@@ -828,8 +869,33 @@ function lire(): EtatConsole {
 let etat = lire()
 const abonnes = new Set<() => void>()
 
+/** Comme pieces_attentes_disponibles et demandes_attentes_disponibles (0032) : pièce de retour, inscrits à prévenir. */
+function attentesDisponibles(avant: EtatConsole, apres: EtatConsole): AttentePieceClient[] | undefined {
+  const liste = apres.attentesPieces ?? []
+  if (!liste.some((a) => !a.disponibleLe && !a.prevenuLe)) return undefined
+  const maintenant = new Date().toISOString()
+  let change = false
+  const suite = liste.map((a) => {
+    if (a.disponibleLe || a.prevenuLe) return a
+    const p = a.piece && apres.pieces.find((x) => x.id === a.piece)
+    const q = a.piece && avant.pieces.find((x) => x.id === a.piece)
+    const d = a.code && apres.dossiers.find((x) => x.code === a.code)
+    const revenue = p && p.quantite > 0 && p.quantite > (q ? q.quantite : 0)
+    const arrivee = !a.piece && d && d.attentePiece?.arrivee
+    if (!revenue && !arrivee) return a
+    change = true
+    return { ...a, disponibleLe: maintenant }
+  })
+  return change ? suite : undefined
+}
+
 export function ecrire(changement: Partial<EtatConsole>) {
+  const avant = etat
   etat = { ...etat, ...changement }
+  if (changement.pieces || changement.dossiers) {
+    const attentes = attentesDisponibles(avant, etat)
+    if (attentes) etat = { ...etat, attentesPieces: attentes }
+  }
   try {
     localStorage.setItem(CLE, JSON.stringify(etat))
   } catch {

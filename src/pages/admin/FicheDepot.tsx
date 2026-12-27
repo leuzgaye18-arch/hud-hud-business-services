@@ -6,7 +6,8 @@ import logoCouleur from '../../assets/logo/horizontal-couleur.svg'
 import { Bouton } from '../../components/Bouton'
 import { Carte, EnTetePage, Page } from '../../components/ui'
 import { useAdmin } from '../../donnees/administration'
-import { dateHeure } from '../../donnees/format'
+import { fraisDiagnostic } from '../../donnees/diagnostic'
+import { dateHeure, fcfa } from '../../donnees/format'
 import { contact } from '../../mise-en-page/contact'
 import { ImageTheme } from '../../theme/ImageTheme'
 import facture from '../commande/commande.module.css'
@@ -89,7 +90,8 @@ export function FicheDepot() {
           <QRCodeSVG value={suivi} size={96} fgColor="#0b2545" title={`Suivi du dossier ${d.code}`} />
           <p>
             Suivez la réparation avec ce code QR ou sur {location.host}/client/suivi, code <b>{d.code}</b>. Présentez cette fiche pour
-            récupérer l’appareil. Pensez à sauvegarder vos données : Hud Hud ne peut pas être tenu responsable de leur perte.
+            récupérer l’appareil. Diagnostic : {fcfa(fraisDiagnostic(d.appareil))}, compris dans la réparation si vous acceptez le devis, seul
+            dû si vous le refusez. Pensez à sauvegarder vos données : Hud Hud ne peut pas être tenu responsable de leur perte.
           </p>
         </div>
         <div className={styles.signatures}>

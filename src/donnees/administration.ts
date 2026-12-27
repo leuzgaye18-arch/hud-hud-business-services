@@ -32,6 +32,16 @@ import {
   type RoleNote,
 } from './atelier'
 import { bonRestitutionRequis, MAX_OPTIONS, messagesOptions, messagesRelance, messagesRestitution, type OptionDevis, type PointControle, type RelanceImpaye, type Restitution } from './restitution'
+import {
+  diagnosticDu,
+  messagesAttenteClient,
+  messagesDiagnostic,
+  messagesRecuperee,
+  nomOccasion,
+  type AttentePieceClient,
+  type MoyenDiagnostic,
+  type PieceRecuperee,
+} from './diagnostic'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -110,6 +120,8 @@ const vide: Etat = {
   clientsMensuels: [],
   facturesMensuelles: [],
   relancesImpayes: [],
+  attentesPieces: [],
+  piecesRecuperees: [],
   contenu: contenuOrigine,
   horaires: [],
   abonnements: [],
@@ -263,6 +275,11 @@ type Reponse = {
     restitution_refus?: string | null
     restitution_accessoires?: string[] | null
     restitution_par?: string | null
+    /** Migration 0032. */
+    diagnostic_moyen?: MoyenDiagnostic | null
+    diagnostic_montant?: number | null
+    diagnostic_le?: string | null
+    diagnostic_par?: string | null
     /** Migration 0027. */
     signature_le?: string | null
     signature_nom?: string | null
@@ -315,6 +332,7 @@ type Reponse = {
     actif: boolean
     utilisees: number
     fournisseur_id?: string | null
+    occasion?: boolean
   }[]
   /** Migration 0029 : congés (équipe), reprises et soldes de fidélité par compte (gérant). */
   conges?: { id: string; prestataire_id: string; du: string; au: string; motif: string; statut: Conge['statut']; note: string; decide_par: string | null }[]
@@ -337,6 +355,37 @@ type Reponse = {
   clients_mensuels?: ClientMensuel[]
   /** Migration 0031 : relances des impayés (gérant). */
   relances_impayes?: RelanceImpaye[]
+  /** Migration 0032 : liste d'attente des pièces et pièces récupérées (équipe). */
+  attentes_pieces?: {
+    id: string
+    piece: string | null
+    piece_nom: string | null
+    code: string | null
+    nom: string
+    telephone: string
+    note: string
+    par: string
+    le: string
+    disponible_le: string | null
+    prevenu_le: string | null
+    prevenu_par: string | null
+  }[]
+  pieces_recuperees?: {
+    id: string
+    code: string
+    appareil: string
+    nom: string
+    quantite: number
+    note: string
+    par: string
+    role: PieceRecuperee['role']
+    le: string
+    statut: PieceRecuperee['statut']
+    piece: string | null
+    decide_par: string | null
+    decide_le: string | null
+    note_decision: string
+  }[]
   factures_mensuelles?: {
     id: string
     numero: string
@@ -486,6 +535,10 @@ function traduire(r: Reponse) {
       ? { depuis: d.attente_piece_le, arrivee: d.piece_arrivee_le ?? undefined, note: d.attente_piece_note ?? '', commande: d.attente_commande_id ?? undefined }
       : undefined,
     factureMensuelle: d.facture_mensuelle_id ?? undefined,
+    diagnostic:
+      d.diagnostic_moyen && d.diagnostic_le
+        ? { moyen: d.diagnostic_moyen, montant: d.diagnostic_montant ?? 0, le: d.diagnostic_le, par: d.diagnostic_par ?? undefined }
+        : undefined,
     devisOptions: d.devis_options ?? undefined,
     devisChoix: d.devis_choix ?? undefined,
     controle: d.controle ?? undefined,
@@ -606,6 +659,7 @@ function traduire(r: Reponse) {
     actif: p.actif,
     utilisees: p.utilisees,
     fournisseur: p.fournisseur_id ?? undefined,
+    occasion: p.occasion || undefined,
   }))
   const contrats: Contrat[] = (r.contrats ?? []).map((c) => ({
     id: c.id,
@@ -729,6 +783,36 @@ function traduire(r: Reponse) {
     })),
     clientsMensuels: (r.clients_mensuels ?? []).map((c) => ({ ...c, telephone: numero(c.telephone) })),
     relancesImpayes: r.relances_impayes ?? [],
+    attentesPieces: (r.attentes_pieces ?? []).map((a): AttentePieceClient => ({
+      id: a.id,
+      piece: a.piece ?? undefined,
+      pieceNom: a.piece_nom ?? undefined,
+      code: a.code ?? undefined,
+      nom: a.nom || (dossiers.find((d) => d.code === a.code)?.client.replace('Nom non renseigné', '') ?? ''),
+      telephone: numero(a.telephone),
+      note: a.note,
+      par: a.par,
+      le: a.le,
+      disponibleLe: a.disponible_le ?? undefined,
+      prevenuLe: a.prevenu_le ?? undefined,
+      prevenuPar: a.prevenu_par ?? undefined,
+    })),
+    piecesRecuperees: (r.pieces_recuperees ?? []).map((x): PieceRecuperee => ({
+      id: x.id,
+      code: x.code,
+      appareil: x.appareil,
+      nom: x.nom,
+      quantite: x.quantite,
+      note: x.note,
+      par: x.par,
+      role: x.role,
+      le: x.le,
+      statut: x.statut,
+      piece: x.piece ?? undefined,
+      decidePar: x.decide_par ?? undefined,
+      decideLe: x.decide_le ?? undefined,
+      noteDecision: x.note_decision || undefined,
+    })),
     facturesMensuelles: (r.factures_mensuelles ?? []).map((f): FactureMensuelle => ({
       id: f.id,
       numero: f.numero,
@@ -2111,3 +2195,147 @@ export const relancerImpaye = (cle: string, relance = true) =>
     })
     if (relance) demo.journaliser('RELANCE', cle.split(':')[1], 'Client relancé pour un impayé.')
   }, messagesRelance)
+
+/* ---------- Frais de diagnostic, liste d'attente des pièces, pièces récupérées (migration 0032) ---------- */
+
+/** Gérant : diagnostic encaissé (moyen), offert, ou encaissement annulé (''). */
+export const encaisserDiagnostic = (d: DossierConsole, moyen: MoyenDiagnostic | '') =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_diagnostic', { p_code: d.code, p_moyen: moyen })
+    if (demo.etatConsole().role === 'secretaire') return 'reserve_gerant'
+    if ((d.diagnostic?.moyen ?? '') === moyen) return
+    const du = diagnosticDu(d)
+    if (moyen && !du) return 'diagnostic_non_du'
+    demo.majDossier(
+      d.code,
+      { diagnostic: moyen ? { moyen, montant: du, le: new Date().toISOString(), par: moiDemo().nom } : undefined },
+      !moyen
+        ? 'Encaissement du diagnostic annulé.'
+        : moyen === 'offert'
+          ? 'Frais de diagnostic offerts.'
+          : `Frais de diagnostic encaissés : ${fcfa(du)} (${moyensFrais[moyen]}).`,
+    )
+  }, messagesDiagnostic)
+
+/** « 77 111 22 33 », « +221771112233 »… vers « +221 77 111 22 33 » ; vide si le numéro n'est pas sénégalais. */
+const numeroSenegal = (t: string) => {
+  const c = t.replace(/\D/g, '').replace(/^(00)?221/, '')
+  return /^(7[05-8]|3[03])\d{7}$/.test(c) ? numero(`221${c}`) : ''
+}
+
+/** Équipe : inscrit un client sur la liste d'attente d'une pièce (dossier facultatif : son numéro est repris). */
+export const ajouterAttente = (v: { piece: string; nom: string; telephone: string; note: string; dossier?: string }) =>
+  essayer(() => {
+    const nom = v.nom.trim()
+    const note = v.note.trim()
+    const dossier = v.dossier?.trim().toUpperCase() || undefined
+    if (serveurActif)
+      return agir('admin_attente_client', { p_action: 'ajouter', p_valeurs: { piece: v.piece, nom, telephone: v.telephone, note, dossier: dossier ?? '' } })
+    const etat = demo.etatConsole()
+    const p = etat.pieces.find((x) => x.id === v.piece && x.actif)
+    if (!p) return 'piece_introuvable'
+    const d = dossier ? etat.dossiers.find((x) => x.code === dossier) : undefined
+    if (dossier && !d) return 'dossier_introuvable'
+    const telephone = numeroSenegal(v.telephone) || (d ? d.telephone : '')
+    if (nom.length < 2 || nom.length > 80 || !telephone || note.length > 200) return 'attente_client_invalide'
+    if (d && etat.attentesPieces.some((a) => a.code === d.code && !a.prevenuLe)) return 'deja_inscrit'
+    const le = new Date().toISOString()
+    demo.ecrire({
+      attentesPieces: [
+        ...etat.attentesPieces,
+        { id: `at${Date.now()}`, piece: p.id, pieceNom: p.nom, code: d?.code, nom, telephone, note, par: moiDemo().nom, le, disponibleLe: p.quantite > 0 ? le : undefined },
+      ],
+    })
+    demo.journaliser('LISTE D’ATTENTE', p.nom, `${nom} attend cette pièce${d ? ` (dossier ${d.code})` : ''}.`)
+  }, messagesAttenteClient)
+
+/** Équipe : client prévenu (après le message WhatsApp), ou retiré de la liste. */
+export const majAttente = (a: AttentePieceClient, action: 'prevenu' | 'retirer') =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_attente_client', { p_action: action, p_valeurs: { id: a.id } })
+    const etat = demo.etatConsole()
+    if (!etat.attentesPieces.some((x) => x.id === a.id)) return 'attente_introuvable'
+    const le = new Date().toISOString()
+    demo.ecrire({
+      attentesPieces:
+        action === 'retirer'
+          ? etat.attentesPieces.filter((x) => x.id !== a.id)
+          : etat.attentesPieces.map((x) => (x.id === a.id ? { ...x, prevenuLe: le, prevenuPar: moiDemo().nom, disponibleLe: x.disponibleLe ?? le } : x)),
+    })
+    demo.journaliser(
+      'LISTE D’ATTENTE',
+      a.pieceNom ?? a.code ?? 'Pièce',
+      action === 'retirer' ? `${a.nom || 'Client'} retiré de la liste d’attente.` : `${a.nom || 'Client'} prévenu de l’arrivée de la pièce.`,
+    )
+  }, messagesAttenteClient)
+
+/** Équipe : note une pièce encore bonne sur un appareil (à valider par le gérant). */
+export const proposerRecuperee = (d: DossierConsole, v: { nom: string; quantite: number; note: string }) =>
+  essayer(() => {
+    const nom = v.nom.trim()
+    const note = v.note.trim()
+    if (nom.length < 2 || nom.length > 80 || !Number.isInteger(v.quantite) || v.quantite < 1 || v.quantite > 20 || note.length > 300) return 'recuperee_invalide'
+    if (serveurActif) return agir('admin_proposer_recuperee', { p_code: d.code, p_nom: nom, p_quantite: v.quantite, p_note: note })
+    const etat = demo.etatConsole()
+    if (etat.piecesRecuperees.filter((r) => r.code === d.code).length >= 20) return 'trop_de_pieces'
+    const par = moiDemo().nom
+    demo.ecrire({
+      piecesRecuperees: [
+        { id: `rc${Date.now()}`, code: d.code, appareil: d.appareil, nom, quantite: v.quantite, note, par, role: 'equipe', le: new Date().toISOString(), statut: 'proposee' },
+        ...etat.piecesRecuperees,
+      ],
+    })
+    demo.journaliser('PIÈCE RÉCUPÉRÉE', d.code, `${v.quantite} × ${nom} récupérable(s), à valider par le gérant.`, par)
+  }, messagesRecuperee)
+
+/**
+ * Gérant : accepte (ajoutée à une pièce existante, ou à « nom (occasion) » créée au besoin, prix d'achat 0)
+ * ou refuse une pièce récupérée.
+ */
+export const deciderRecuperee = (r: PieceRecuperee, accepte: boolean, v: { piece?: string; prixVente?: number; categorie?: string; note?: string } = {}) =>
+  essayer(() => {
+    const note = (v.note ?? '').trim().slice(0, 300)
+    if (accepte && !v.piece && (!Number.isInteger(v.prixVente ?? 0) || (v.prixVente ?? 0) < 0 || (v.prixVente ?? 0) > 10_000_000)) return 'piece_invalide'
+    if (serveurActif)
+      return agir('admin_decider_recuperee', {
+        p_id: r.id,
+        p_accepte: accepte,
+        p_valeurs: { piece: v.piece ?? '', prix_vente: v.prixVente ?? 0, categorie: v.categorie ?? '', note },
+      })
+    const etat = demo.etatConsole()
+    if (etat.role === 'secretaire') return 'reserve_gerant'
+    const actuelle = etat.piecesRecuperees.find((x) => x.id === r.id)
+    if (!actuelle) return 'recuperee_introuvable'
+    if (actuelle.statut !== 'proposee') return 'recuperee_decidee'
+    const decision = { decidePar: moiDemo().nom, decideLe: new Date().toISOString(), noteDecision: note || undefined }
+    if (!accepte) {
+      demo.ecrire({ piecesRecuperees: etat.piecesRecuperees.map((x) => (x.id === r.id ? { ...x, statut: 'refusee', ...decision } : x)) })
+      return demo.journaliser('PIÈCE RÉCUPÉRÉE', r.code, `${r.nom} refusée${note ? ` : ${note}` : '.'}`)
+    }
+    let pieces = etat.pieces
+    let cible = v.piece ? pieces.find((p) => p.id === v.piece) : pieces.find((p) => p.nom.toLowerCase() === nomOccasion(r.nom).toLowerCase())
+    if (v.piece && !cible) return 'piece_introuvable'
+    if (cible) {
+      const id = cible.id
+      pieces = pieces.map((p) =>
+        p.id === id ? { ...p, quantite: p.quantite + r.quantite, actif: true, prixVente: !v.piece && v.prixVente ? v.prixVente : p.prixVente } : p,
+      )
+    } else {
+      cible = {
+        id: `pc${Date.now()}`,
+        nom: nomOccasion(r.nom),
+        categorie: v.categorie?.trim().slice(0, 60) || 'Occasion',
+        quantite: r.quantite,
+        prixAchat: 0,
+        prixVente: v.prixVente ?? 0,
+        seuil: 0,
+        actif: true,
+        utilisees: 0,
+        occasion: true,
+      }
+      pieces = [...pieces, cible]
+    }
+    const id = cible.id
+    demo.ecrire({ pieces, piecesRecuperees: etat.piecesRecuperees.map((x) => (x.id === r.id ? { ...x, statut: 'acceptee', piece: id, ...decision } : x)) })
+    demo.journaliser('STOCK', cible.nom, `Pièce récupérée sur ${r.code} : +${r.quantite} (prix d’achat 0).`)
+  }, messagesRecuperee)

@@ -14,6 +14,7 @@ import { PrevenirDemain } from './PrevenirDemain'
 import { AtelierDuJour } from './AtelierDuJour'
 import { Impayes } from './Restitution'
 import { RelancesDuJour } from './Relances'
+import { ClientsAPrevenir, StockBas } from './PiecesClients'
 
 const semainesFictives: [string, number][] = [
   ['Sem. 45', 14],
@@ -117,6 +118,8 @@ export function TableauDeBordAdmin() {
       <Impayes compact />
       <DossiersBloques />
       <PrevenirDemain />
+      <ClientsAPrevenir compact />
+      <StockBas compact />
       <RelancesDuJour />
       <AlertesTelephone />
       <div className={styles.duo}>
