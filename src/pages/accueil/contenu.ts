@@ -8,6 +8,8 @@ import cameras from '../../assets/photos/cameras.webp'
 import domotique from '../../assets/photos/domotique.webp'
 import maintenanceTpe from '../../assets/photos/maintenance-tpe.webp'
 import maintenance from '../../assets/photos/maintenance.webp'
+import reparationElectromenager from '../../assets/photos/reparation-electromenager.webp'
+import reparationImprimantes from '../../assets/photos/reparation-imprimantes.webp'
 import reparationInformatique from '../../assets/photos/reparation-informatique.webp'
 import reparationTelephones from '../../assets/photos/reparation-telephones.webp'
 import reseau from '../../assets/photos/reseau.webp'
@@ -137,6 +139,23 @@ export const services: Service[] = [
       'Visites planifiées mensuelles, contrôle matériel et assistance prioritaire pour commerces et PME.',
     prix: '45 000 FCFA',
   },
+  // Migration 0033.
+  {
+    photo: reparationImprimantes,
+    meta: '08. 24h – 72h · Garantie 3 mois',
+    titre: 'Réparation d’imprimantes',
+    devis: 'imprimante',
+    texte: 'Jet d’encre, laser et imprimantes de tickets : bourrage, têtes bouchées, cartouches non reconnues, Wi-Fi et entretien.',
+    prix: '10 000 FCFA',
+  },
+  {
+    photo: reparationElectromenager,
+    meta: '09. 24h – 72h · Garantie 3 mois pièces & main-d’œuvre',
+    titre: 'Réparation d’électroménagers',
+    devis: 'electromenager',
+    texte: 'Réfrigérateurs, lave-linge, climatiseurs, fours et micro-ondes : diagnostic, pièces, recharge de gaz et entretien.',
+    prix: '15 000 FCFA',
+  },
 ]
 
 /** Un service ajouté depuis l'administration prend la photo d'atelier. */
@@ -170,6 +189,8 @@ export function devisDe(nom: string) {
   if (connu) return connu
   const n = nom.toLowerCase()
   if (/t[ée]l[ée]phone|tablette|mobile/.test(n)) return 'telephone-tablette'
+  if (/imprimante/.test(n)) return 'imprimante'
+  if (/[ée]lectrom[ée]nager|r[ée]frig[ée]rateur|frigo|lave-linge|climatis/.test(n)) return 'electromenager'
   if (/tpe|maintenance/.test(n)) return 'maintenance-tpe'
   if (/cam[ée]ra|surveillance/.test(n)) return 'camera'
   if (/r[ée]seau|wi-?fi/.test(n)) return 'reseau-wifi'

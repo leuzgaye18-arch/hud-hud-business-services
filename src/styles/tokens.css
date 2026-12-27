@@ -7,6 +7,8 @@
 
   --fond-page: light-dark(#f8fafc, #0a1628);
   --fond-carte: light-dark(#ffffff, #111f36);
+  /* Photos de la boutique : détourées sur blanc, toujours blanc (même en mode sombre). */
+  --fond-photo-produit: #ffffff;
   --fond-marine: light-dark(#0b2545, #13315c);
   /* Survol et appui sombres : mêmes proportions (90 %, 80 %) que les valeurs claires de Figma. */
   --fond-marine-survol: light-dark(#0a213e, #112c53);

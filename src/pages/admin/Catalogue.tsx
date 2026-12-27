@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { Pencil, Plus, Trash2, WandSparkles } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
@@ -7,6 +7,7 @@ import { Carte, Champ, Encart, Modale } from '../../components/ui'
 import { enregistrerService, supprimerService, useAdmin } from '../../donnees/administration'
 import type { Service } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
+import { modeleService } from '../../donnees/modelesFiches'
 import listes from '../commande/listes.module.css'
 import { serveurActif } from '../../serveur'
 import { AInstaller, EnTeteAdmin, useAction } from './commun'
@@ -82,6 +83,22 @@ export function Catalogue() {
             </Encart>
           )}
           <div className={styles.groupe}>
+            <Bouton
+              variante="contour"
+              onClick={() => {
+                // Migration 0033 : texte type pour un nouveau service ; seuls les champs vides sont remplis.
+                const f = formulaire.current
+                const champ = (n: string) => f?.elements.namedItem(n) as HTMLInputElement | null
+                const nom = champ('nom')?.value.trim() ?? ''
+                if (nom.length < 2) return setErreur('Indiquez d’abord le nom du service, puis remplissez avec le modèle.')
+                for (const [n, v] of Object.entries(modeleService(nom))) {
+                  const c = champ(n)
+                  if (c && !c.value.trim()) c.value = v
+                }
+              }}
+            >
+              <WandSparkles size={16} aria-hidden="true" /> Remplir avec le modèle
+            </Bouton>
             <Bouton type="submit">
               {!enEdition && <Plus size={16} aria-hidden="true" />}
               {enEdition ? 'Enregistrer' : 'Créer le service'}

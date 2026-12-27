@@ -10,7 +10,7 @@ import { jourIso, type Moment } from '../../donnees/dates'
 import { useDevis } from './Devis'
 import styles from './Champ.module.css'
 import cartes from './EtapePanne.module.css'
-import { modeDe, modesPour, modesRemise, type ModeRemise } from './services'
+import { detailMode, modeDe, modesPour, modesRemise, type ModeRemise } from './services'
 import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
 import { ChampCode } from '../../components/ChampCode'
@@ -109,7 +109,7 @@ export function EtapeNumero() {
                   </span>
                   <span className={cartes.textes}>
                     <strong>{modesRemise[m].nom}</strong>
-                    <span>{modesRemise[m].detail}</span>
+                    <span>{detailMode(demande.service, m)}</span>
                   </span>
                   {choisi && <Check size={18} className={cartes.coche} aria-hidden="true" />}
                 </button>

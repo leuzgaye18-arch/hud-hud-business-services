@@ -19,4 +19,7 @@ export const appareils: Appareil[] = [
   { id: 'domotique-onduleur', nom: 'Domotique & Onduleur', service: 'Domotique et sécurité', fourchette: ['32 000', '38 000'] },
   // Migration 0017.
   { id: 'maintenance-tpe', nom: 'Maintenance informatique & TPE', service: 'Maintenance informatique', fourchette: ['15 000', '45 000'] },
+  // Migration 0033.
+  { id: 'imprimante', nom: 'Imprimante', service: 'Réparation d’imprimantes', fourchette: ['10 000', '25 000'] },
+  { id: 'electromenager', nom: 'Électroménager', service: 'Réparation d’électroménagers', fourchette: ['15 000', '35 000'] },
 ]

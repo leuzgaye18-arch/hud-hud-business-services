@@ -1,9 +1,3 @@
-import elitebook from '../assets/boutique/elitebook.webp'
-import kitVideo from '../assets/boutique/kit-video.webp'
-import latitude from '../assets/boutique/latitude.webp'
-import onduleur from '../assets/boutique/onduleur.webp'
-import routeur from '../assets/boutique/routeur.webp'
-import ssd from '../assets/boutique/ssd.webp'
 import { catalogue } from './catalogue'
 
 export type Produit = {
@@ -25,7 +19,7 @@ export type Produit = {
   description?: string
 }
 
-/** Figma : « Client Boutiques » et « Client Fiche produit ». Sert de secours quand Supabase ne répond pas. */
+/** Figma : « Client Boutiques » et « Client Fiche produit ». Sert de secours quand Supabase ne répond pas. Photos sur fond blanc (public/produits/, décembre 2026). */
 const produitsDeSecours: Produit[] = [
   {
     id: 'dell-latitude-7420',
@@ -38,7 +32,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '6 mois Hud Hud',
     stock: 7,
     prix: 265000,
-    photos: [latitude, elitebook],
+    photos: ['/produits/dell-latitude-7420.webp'],
     qualite: 'Qualité A',
     caracteristiques: [
       ['Processeur', 'Intel Core i7 11e génération'],
@@ -57,7 +51,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '12 mois constructeur',
     stock: 5,
     prix: 185000,
-    photos: [kitVideo],
+    photos: ['/produits/kit-videosurveillance.webp'],
     caracteristiques: [
       ['Caméras', '4 caméras IP 4MP'],
       ['Vision nocturne', '30 m'],
@@ -76,7 +70,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '6 mois Hud Hud',
     stock: 4,
     prix: 240000,
-    photos: [elitebook],
+    photos: ['/produits/hp-elitebook-840.webp'],
     qualite: 'Entreprise',
     caracteristiques: [
       ['Processeur', 'Intel Core i5 11e génération'],
@@ -96,7 +90,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '12 mois',
     stock: 12,
     prix: 68000,
-    photos: [routeur],
+    photos: ['/produits/routeur-wifi-6.webp'],
     caracteristiques: [
       ['Norme', 'Wi-Fi 6, double bande AX3000'],
       ['Ports', '4 ports Gigabit'],
@@ -115,7 +109,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '12 mois',
     stock: 9,
     prix: 75000,
-    photos: [onduleur],
+    photos: ['/produits/onduleur-1200va.webp'],
     caracteristiques: [
       ['Puissance', '1200 VA'],
       ['Régulateur', 'AVR intégré'],
@@ -134,7 +128,7 @@ const produitsDeSecours: Produit[] = [
     garantie: '12 mois',
     stock: 15,
     prix: 42000,
-    photos: [ssd],
+    photos: ['/produits/ssd-nvme-512.webp'],
     caracteristiques: [
       ['Capacité', '512 Go NVMe'],
       ['Lecture', '3500 Mo/s'],

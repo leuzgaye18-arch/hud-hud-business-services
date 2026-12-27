@@ -26,6 +26,8 @@ const colonnes = [
       ['Caméras de surveillance', '/client/devis?service=camera'],
       ['Domotique et sécurité', '/client/devis?service=domotique-onduleur'],
       ['Maintenance TPE', '/client/devis?service=maintenance-tpe'],
+      ['Réparation d’imprimantes', '/client/devis?service=imprimante'],
+      ['Réparation d’électroménagers', '/client/devis?service=electromenager'],
     ],
   },
   {

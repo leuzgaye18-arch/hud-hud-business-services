@@ -6,6 +6,7 @@ import {
   Cpu,
   Laptop,
   Monitor,
+  Printer,
   Router,
   Send,
   ShieldCheck,
@@ -13,6 +14,7 @@ import {
   Upload,
   User,
   Video,
+  WashingMachine,
   Wrench,
 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -34,6 +36,8 @@ const metiers = [
   [Cpu, 'Maintenance informatique', 'Optimisation, parc TPE, sauvegarde'],
   [Video, 'Vidéosurveillance', 'Caméras IP, NVR, accès mobile'],
   [ShieldCheck, 'Domotique & sécurité', 'Contrôle d’accès, alarme, onduleur'],
+  [Printer, 'Réparation d’imprimantes', 'Jet d’encre, laser, tickets'],
+  [WashingMachine, 'Réparation d’électroménagers', 'Froid, lavage, climatisation, cuisson'],
 ] as const
 
 const materiels = [
@@ -43,6 +47,8 @@ const materiels = [
   [Router, 'Routeur / Baie réseau'],
   [Video, 'Caméra IP / NVR'],
   [ShieldCheck, 'Onduleur / Sécurité'],
+  [Printer, 'Imprimante'],
+  [WashingMachine, 'Électroménager'],
 ] as const
 
 const etapes = [

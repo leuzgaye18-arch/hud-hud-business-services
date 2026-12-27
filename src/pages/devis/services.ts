@@ -1,4 +1,5 @@
 import {
+  AirVent,
   Apple,
   Building,
   Cctv,
@@ -6,19 +7,26 @@ import {
   House,
   Laptop,
   Lightbulb,
+  Microwave,
   Monitor,
   Printer,
+  Receipt,
+  Refrigerator,
+  ScanLine,
   ShieldCheck,
   Smartphone,
   Store,
   Tablet,
   Terminal,
   Video,
+  WashingMachine,
   Zap,
   type LucideIcon,
 } from 'lucide-react'
 import camera from '../../assets/devis/camera.jpg'
 import domotique from '../../assets/devis/domotique.jpg'
+import electromenager from '../../assets/devis/electromenager.jpg'
+import imprimante from '../../assets/devis/imprimante.jpg'
 import ordinateurPortable from '../../assets/devis/ordinateur-portable.jpg'
 import reseau from '../../assets/devis/reseau.jpg'
 import telephone from '../../assets/devis/telephone.jpg'
@@ -58,6 +66,8 @@ export type ServiceDevis = {
   pannes: Panne[]
   /** Appareil qu'on peut apporter à l'atelier : le client choisit livreur, dépôt ou technicien sur place. */
   transportable?: boolean
+  /** Migration 0033 : précision propre au service sous un mode (ex. électroménager : gros appareils sur place). */
+  detailsModes?: Partial<Record<ModeRemise, string>>
 }
 
 export const services: ServiceDevis[] = [
@@ -244,6 +254,76 @@ export const services: ServiceDevis[] = [
       { id: 'contrat', nom: 'Contrat d’entretien' },
     ],
   },
+  // Migration 0033 : réparation d'imprimantes.
+  {
+    id: 'imprimante',
+    transportable: true,
+    carte: 'Imprimante',
+    detail: 'Jet d’encre, laser, multifonction ou imprimante de tickets',
+    photo: imprimante,
+    aPartirDe: '10 000',
+    dansPhrase: 'imprimante',
+    appareil: 'imprimante',
+    questionModele: 'Quelle imprimante ?',
+    modeles: [
+      { id: 'jet', nom: 'Jet d’encre / réservoir', detail: 'Epson EcoTank, HP, Canon…', icone: Printer },
+      { id: 'laser', nom: 'Laser / multifonction', detail: 'HP LaserJet, Brother, Canon…', icone: ScanLine },
+      { id: 'tickets', nom: 'Imprimante de tickets', detail: 'Caisse, TPE, étiquettes', icone: Receipt },
+    ],
+    questionPanne: 'Quel est le problème ?',
+    pannes: [
+      { id: 'imprime-plus', nom: 'N’imprime plus ou pages blanches' },
+      { id: 'bourrage', nom: 'Bourrage ou n’attrape plus le papier' },
+      { id: 'qualite', nom: 'Traces, bandes ou couleurs manquantes', modeles: ['jet', 'laser'] },
+      { id: 'tete', nom: 'Tête d’impression bouchée', modeles: ['jet'] },
+      { id: 'cartouche', nom: 'Cartouche ou réservoir non reconnu', modeles: ['jet'] },
+      { id: 'toner', nom: 'Toner, tambour ou recharge', modeles: ['laser'] },
+      { id: 'erreur', nom: 'Voyants qui clignotent ou message d’erreur' },
+      { id: 'scanner', nom: 'Le scanner ou la copie ne marche plus', modeles: ['jet', 'laser'] },
+      { id: 'wifi', nom: 'Wi-Fi, réseau ou installation sur l’ordinateur' },
+      { id: 'tickets-pales', nom: 'Tickets pâles ou ne coupe plus', modeles: ['tickets'] },
+      { id: 'allumage', nom: 'Ne s’allume plus' },
+      { id: 'entretien', nom: 'Entretien et nettoyage complet' },
+    ],
+  },
+  // Migration 0033 : réparation d'électroménagers.
+  {
+    id: 'electromenager',
+    transportable: true,
+    carte: 'Électroménager',
+    detail: 'Réfrigérateur, lave-linge, climatiseur, micro-ondes…',
+    photo: electromenager,
+    aPartirDe: '15 000',
+    dansPhrase: 'appareil',
+    appareil: 'electromenager',
+    detailsModes: {
+      livraison: '2 500 FCFA · petits appareils (micro-ondes, mixeur…), retour offert',
+      sur_place: 'Gros appareils : réfrigérateur, lave-linge, climatiseur',
+    },
+    questionModele: 'Quel appareil ?',
+    modeles: [
+      { id: 'froid', nom: 'Réfrigérateur / congélateur', detail: 'Frigo, congélateur, fontaine', icone: Refrigerator },
+      { id: 'lavage', nom: 'Lave-linge / lave-vaisselle', detail: 'Machine à laver, sèche-linge', icone: WashingMachine },
+      { id: 'clim', nom: 'Climatiseur / ventilateur', detail: 'Split, climatiseur mobile', icone: AirVent },
+      { id: 'cuisine', nom: 'Cuisson & petit électroménager', detail: 'Four, micro-ondes, plaque, mixeur…', icone: Microwave },
+    ],
+    questionPanne: 'Quel est le problème ?',
+    pannes: [
+      { id: 'allumage', nom: 'Ne s’allume plus' },
+      { id: 'froid', nom: 'Ne refroidit plus', modeles: ['froid', 'clim'] },
+      { id: 'gaz', nom: 'Recharge de gaz', modeles: ['froid', 'clim'] },
+      { id: 'chauffe', nom: 'Ne chauffe plus', modeles: ['cuisine', 'lavage'] },
+      { id: 'fuite', nom: 'Fuite d’eau', modeles: ['froid', 'lavage', 'clim'] },
+      { id: 'vidange', nom: 'Ne vidange ou n’essore plus', modeles: ['lavage'] },
+      { id: 'tambour', nom: 'Tambour bloqué ou porte qui ne s’ouvre plus', modeles: ['lavage'] },
+      { id: 'bruit', nom: 'Bruit anormal ou vibrations' },
+      { id: 'joint', nom: 'Porte, joint ou poignée', modeles: ['froid', 'cuisine'] },
+      { id: 'erreur', nom: 'Code d’erreur affiché' },
+      { id: 'courant', nom: 'Fait sauter le courant' },
+      { id: 'installation', nom: 'Installation ou déplacement', modeles: ['clim', 'lavage'] },
+      { id: 'entretien', nom: 'Entretien et nettoyage', modeles: ['clim', 'froid'] },
+    ],
+  },
 ]
 
 /** Ce que l'étape 2 et l'envoi lisent de la demande. */
@@ -329,6 +409,9 @@ export const modesRemise: Record<ModeRemise, { nom: string; detail: string; cour
   depot: { nom: 'Je le dépose à l’atelier', detail: `Gratuit · ${ATELIER}`, court: `Dépôt à l’atelier (${ATELIER})` },
   sur_place: { nom: 'Un technicien vient sur place', detail: 'Entreprises et structures', court: 'Technicien sur place' },
 }
+
+/** Précision affichée sous un mode : celle du service si elle existe, sinon la générale. */
+export const detailMode = (service: string | undefined, m: ModeRemise) => serviceDe(service)?.detailsModes?.[m] ?? modesRemise[m].detail
 
 /** Modes proposés pour ce service : les installations se font toujours sur place. */
 export const modesPour = (service?: string): ModeRemise[] =>

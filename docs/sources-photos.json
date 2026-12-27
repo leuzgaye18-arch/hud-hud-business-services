@@ -1,0 +1,740 @@
+[
+ {
+  "photo": "public/produits/apple-airtag.webp",
+  "produit": "apple-airtag",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/airtag-single-select-202104?wid=1500&hei=1500&fmt=png-alpha",
+  "page": "https://www.apple.com/shop/buy-airtag/airtag",
+  "remarque": "site officiel Apple"
+ },
+ {
+  "photo": "public/produits/bracelet-sport-montre.webp",
+  "produit": "bracelet-sport-montre",
+  "image": "https://store.storeimages.cdn-apple.com/1/as-images.apple.com/is/MKUQ3ref?wid=1500&hei=1500&fmt=png-alpha",
+  "page": "https://www.apple.com/shop/watch/bands",
+  "remarque": "site officiel Apple (bracelet Sport minuit) ; deux fines lignes grises horizontales en haut et en bas (style Apple) à effacer au recadrage"
+ },
+ {
+  "photo": "public/produits/adaptateur-wifi-usb-ac1300.webp",
+  "produit": "adaptateur-wifi-usb-ac1300",
+  "image": "https://static.tp-link.com/Archer-T4U(UN)3.0_01_large_1528979690833v.jpg",
+  "page": "https://www.tp-link.com/uk/home-networking/adapter/archer-t4u/",
+  "remarque": "site officiel TP-Link (Archer T4U AC1300) ; légère ombre portée"
+ },
+ {
+  "photo": "public/produits/adaptateur-sans-fil-dualshock-4.webp",
+  "produit": "adaptateur-sans-fil-dualshock-4",
+  "image": "https://www.scan.co.uk/images/products/super/2765382-l-a.jpg",
+  "page": "https://www.scan.co.uk/products/sony-dualshock-4-usb-wireless-adaptor-for-windows-pc-mac",
+  "remarque": "revendeur (Scan UK), visuel officiel Sony"
+ },
+ {
+  "photo": "public/produits/aspirateur-electrolux-ultraone.webp",
+  "produit": "aspirateur-electrolux-ultraone",
+  "image": "https://cdn.auchan.fr/media/92fcb0b2-7823-41f7-a76e-0c91d534f499_0x0/B2CD/",
+  "page": "https://www.auchan.fr/electrolux-aspirateur-traineau-700w-66db-blanc-euoc93iw/pr-C1429399",
+  "remarque": "revendeur (Auchan) ; 900 px, produit occupe ~60 % du cadre (résolution effective moyenne)"
+ },
+ {
+  "photo": "public/produits/bluetti-ac50s-panneau-solaire.webp",
+  "produit": "bluetti-ac50s-panneau-solaire",
+  "image": "https://www.hampshiregenerators.co.uk/wp-content/uploads/2022/04/Bluetti-AC50S-Portable-Power-Station-SP120-Solar-Panel.jpg",
+  "page": "https://hampshiregenerators.co.uk/?p=24629",
+  "remarque": "revendeur agréé BLUETTI (UK) ; AC50S bleu + panneau SP120 ; prises secteur au format UK ; 800 px"
+ },
+ {
+  "photo": "public/produits/batterie-externe-cables-integres.webp",
+  "produit": "batterie-externe-cables-integres",
+  "image": "https://cdn-img.oraimo.com/KE/product/2024/02/06/680.png",
+  "page": "https://ke.oraimo.com/product/oraimo-traveler-link-20-20000mah-4-built-in-cables-12w-fast-charge-power-bank",
+  "remarque": "site officiel oraimo (Traveler Link 20, OPB-P5201) ; PNG transparent 680 px (max dispo)"
+ },
+ {
+  "photo": "public/produits/box-fibre-huawei-echolife.webp",
+  "produit": "box-fibre-huawei-echolife",
+  "image": "https://www.telecomate.com/wp-content/uploads/2021/09/EG8145V5-1-3.jpg",
+  "page": "https://www.telecomate.com/eg8145v5",
+  "remarque": "revendeur (Telecomate) ; Huawei EchoLife EG8145V5 ; produit blanc sur fond blanc (contours peu contrastés), photo réelle"
+ },
+ {
+  "photo": "public/produits/cafetiere-mondial-2-tasses.webp",
+  "produit": "cafetiere-mondial-2-tasses",
+  "image": "https://product-hub-prd.madeiramadeira.com.br/364376503/images/acd94326-009f-49d8-9a98-12c33a01fc22d32d0adfstandardresolution.jpg",
+  "page": "https://www.madeiramadeira.com.br/cafeteira-eletrica-mondial-smart-coffe-preto-inox-500w-220v-c-42-2x-bi-364376503.html",
+  "remarque": "revendeur (MadeiraMadeira) ; Mondial Smart Coffee C-42-2X-BI noir/inox, visuel fabricant"
+ },
+ {
+  "photo": "public/produits/caisse-tactile-double-ecran.webp",
+  "produit": "caisse-tactile-double-ecran",
+  "image": "https://cdn.hexnode.com/marketplace/wp-content/uploads/2025/11/SUNMI-T2s-1469x1536.png",
+  "page": "https://www.hexnode.com/marketplace/products/sunmi-t2s-smart-desktop-pos-terminal-hexnode-uem/",
+  "remarque": "visuel constructeur SUNMI T2s (via Hexnode marketplace) ; PNG transparent, produit touche les bords du cadre"
+ },
+ {
+  "photo": "public/produits/camera-dome-ip-couleur.webp",
+  "produit": "camera-dome-ip-couleur",
+  "image": "https://assets.hikvision.com/prd/normal/all/image/m000053970/%E5%8D%8A%E7%90%8356-%E5%8F%8D%E5%B0%84%E7%81%AF%E6%9D%AF-%E5%9F%BA%E7%BA%BF-%E5%8F%B3%E4%BE%A7.png",
+  "page": "https://www.hikvision.com/en/products/IP-Products/Network-Cameras/Pro-Series-EasyIP-/ds-2cd2147g2-l-su-/",
+  "remarque": "site officiel Hikvision (ColorVu DS-2CD2147G2-L, dôme PoE) ; 800 px, fichier JPEG malgré l extension .png de l URL ; cadrage serré"
+ },
+ {
+  "photo": "public/produits/camera-solaire-eufy.webp",
+  "produit": "camera-solaire-eufy",
+  "image": "https://cdn.shopify.com/s/files/1/0504/7094/4954/files/1500_1500.png?v=1764640751",
+  "page": "https://www.eufy.com/products/t81703w1",
+  "remarque": "site officiel eufy (SoloCam S340) ; PNG transparent"
+ },
+ {
+  "photo": "public/produits/camera-v380-3-objectifs.webp",
+  "produit": "camera-v380-3-objectifs",
+  "image": "https://m.media-amazon.com/images/I/61ac32GQthL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0FD34W4BS",
+  "remarque": "revendeur (Amazon, image principale) ; caméra générique 3 objectifs PTZ compatible V380, marque non visible"
+ },
+ {
+  "photo": "public/produits/chargeur-samsung-25w.webp",
+  "produit": "chargeur-samsung-25w",
+  "image": "https://images.samsung.com/is/image/samsung/p6pim/fr/ep-t2510xbegeu/gallery/fr-25w-power-adapter-ep-t2510-ep-t2510xbegeu-537667255?$1300_1038_PNG$",
+  "page": "https://www.samsung.com/fr/mobile-accessories/25w-power-adapter-black-ep-t2510xbegeu/",
+  "remarque": "site officiel Samsung (EP-T2510 noir, prise UE, avec câble) ; PNG transparent ; le câble sort du cadre à gauche"
+ },
+ {
+  "photo": "public/produits/dell-inspiron-15.webp",
+  "produit": "dell-inspiron-15",
+  "image": "https://i.dell.com/is/image/DellContent/content/dam/ss2/product-images/dell-client-products/notebooks/inspiron-notebooks/15-3520/media-gallery/in3520-xnb-01-bk.psd?fmt=png-alpha&wid=1600",
+  "page": "https://www.dell.com/en-us/shop/dell-laptops/inspiron-15-laptop/spd/inspiron-15-3520-laptop",
+  "remarque": "site officiel Dell (Inspiron 15 3520 noir) ; PNG transparent ; fond d écran Dell avec 2 personnes affiché sur l écran"
+ },
+ {
+  "photo": "public/produits/dell-latitude-3540.webp",
+  "produit": "dell-latitude-3540",
+  "image": "https://m.media-amazon.com/images/I/61qO6dx0M+L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0C8J23FSF",
+  "remarque": "revendeur (Amazon), visuel officiel Dell Latitude 3540 vu de face ; 986x687"
+ },
+ {
+  "photo": "public/produits/crestron-flex-tactile.webp",
+  "produit": "crestron-flex-tactile",
+  "image": "https://embed.widencdn.net/img/crestron/f6a1ocekcx/2500px@1x/master_photo_a-UC-P10-T-C-I_FrontLeft15.png?c=0",
+  "page": "https://www.crestron.com/model/6511688",
+  "remarque": "site officiel Crestron (Flex UC-P10-T-C, 10 pouces avec caméra) ; PNG transparent ; écran affiche un appel vidéo avec des personnes"
+ },
+ {
+  "photo": "public/produits/grandstream-gxp2170.webp",
+  "produit": "grandstream-gxp2170",
+  "image": "https://www.grandstream.com/hubfs/Product%20Images/GXP/gxp2170_front_web-website.png",
+  "page": "https://www.grandstream.com/products/ip-voice-telephony/gxp-series-ip-phones/gxp-series-high-end-ip-phones/product/gxp2170",
+  "remarque": "site officiel Grandstream ; PNG transparent mais seulement 500x500 (plus grande version trouvée)"
+ },
+ {
+  "photo": "public/produits/epson-ecotank-l3250.webp",
+  "produit": "epson-ecotank-l3250",
+  "image": "https://www.courts.com.sg/dw/image/v2/blwc_prd/on/demandware.static/-/Sites-courts-m-catalog-sg/default/dw0e72c713/images/hires/media/catalog/product/i/p/ip170488_00.jpg",
+  "page": "https://www.courts.com.sg/epson-ecotank-l3250-all-in-one-a4-color-printer-ip170488",
+  "remarque": "revendeur (Courts Singapour), visuel officiel Epson vue de face ; reflet gris sous l imprimante"
+ },
+ {
+  "photo": "public/produits/epson-ecotank-l3250-2.webp",
+  "produit": "epson-ecotank-l3250",
+  "image": "https://www.courts.com.sg/dw/image/v2/blwc_prd/on/demandware.static/-/Sites-courts-m-catalog-sg/default/dw97154c35/images/hires/media/catalog/product/i/p/ip170488_02.jpg",
+  "page": "https://www.courts.com.sg/epson-ecotank-l3250-all-in-one-a4-color-printer-ip170488",
+  "remarque": "revendeur (Courts Singapour), visuel officiel Epson vue de 3/4 ; léger reflet sous l imprimante"
+ },
+ {
+  "photo": "public/produits/climatiseur-lg-inverter.webp",
+  "produit": "climatiseur-lg-inverter",
+  "image": "https://www.lg.com/eastafrica/images/split-air-conditioners/md07571979/gallery/D-03.jpg",
+  "page": "https://www.lg.com/eastafrica/split-air-conditioners/lg-s4-q12jaqal",
+  "remarque": "site officiel LG East Africa (DUALCOOL Inverter 12 000 BTU, unité intérieure) ; 1100x730 ; appareil blanc sur fond blanc, contours peu contrastés"
+ },
+ {
+  "photo": "public/produits/enceinte-bluetooth-sencor.webp",
+  "produit": "enceinte-bluetooth-sencor",
+  "image": "https://cms.arvutitark.ee/storage/media-hub-olev/2023/08/447229/0-19422700-1691647428.jpg",
+  "page": "https://arvutitark.ee/en/pcs-and-accessories/audio-devices/kolarid/sencor-speaker-bluetooth-with-radio-sss-3000-kids-16w-led-p-1308715",
+  "remarque": "revendeur (Arvutitark), visuel Sencor SSS 3000 KIDS ; à vérifier : panneau LED lumineux en façade, pas un anneau"
+ },
+ {
+  "photo": "public/produits/echo-dot-horloge.webp",
+  "produit": "echo-dot-horloge",
+  "image": "https://www.bhphotovideo.com/images/images500x500/amazon_b09b8w5fw7_echo_dot_with_clock_1731944.jpg",
+  "page": "https://www.bhphotovideo.com/c/product/1731944-REG/amazon_b09b8w5fw7_echo_dot_with_clock.html",
+  "remarque": "revendeur (B&H), visuel officiel Amazon Echo Dot 5e gén. avec horloge, coloris Cloud Blue ; seulement 500x500 (produit remplit le cadre)"
+ },
+ {
+  "photo": "public/produits/four-electrique-philco-38l.webp",
+  "produit": "four-electrique-philco-38l",
+  "image": "https://fastshopbr.vtexassets.com/arquivos/ids/5008225/17805571144740.jpg",
+  "page": "https://site.fastshop.com.br/forno-eletrico-philco-pfe42p-38l-1500w-173217/p",
+  "remarque": "revendeur (Fast Shop Brésil), visuel Philco PFE42P 38 L vue de 3/4"
+ },
+ {
+  "photo": "public/produits/cle-usb-64go-metal.webp",
+  "produit": "cle-usb-64go-metal",
+  "image": "https://m.media-amazon.com/images/I/51e-Wfb4ZwL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B017L5BXSY",
+  "remarque": "revendeur (Amazon, image principale) ; Verbatim Metal Executive USB 3.0 64 Go, coloris or ; légère ombre"
+ },
+ {
+  "photo": "public/produits/dell-latitude-7420.webp",
+  "produit": "dell-latitude-7420",
+  "image": "https://images.icecat.biz/img/gallery/c8a2bb92b0d69f9ce412c867e5986bcd957ec665.jpg",
+  "page": "https://icecat.biz/p/dell/c8f38/latitude-laptops-7420-91955657.html",
+  "remarque": "fiche Open Icecat (visuel officiel Dell Latitude 7420), vue de 3/4 ; 4000 px"
+ },
+ {
+  "photo": "public/produits/dell-xps-13-reconditionne.webp",
+  "produit": "dell-xps-13-reconditionne",
+  "image": "https://images.icecat.biz/img/gallery/0c033e5d77e013f3136a7d9fff2fd46eaced6b89.jpg",
+  "page": "https://icecat.co.uk/p/dell/4fjg9/xps-laptops-5397184019306-9360-38331273.html",
+  "remarque": "fiche Open Icecat (visuel officiel Dell XPS 13 9360 argent), vue de 3/4 ; 1996x1104"
+ },
+ {
+  "photo": "public/produits/detecteur-fumee.webp",
+  "produit": "detecteur-fumee",
+  "image": "https://m.media-amazon.com/images/I/61JQBzScw6L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0BY13PQKK",
+  "remarque": "revendeur (Amazon, image principale) ; détecteur autonome SAVS S10 ; blanc sur fond blanc, cadrage serré (touche les bords)"
+ },
+ {
+  "photo": "public/produits/friteuse-sans-huile-5-7l.webp",
+  "produit": "friteuse-sans-huile-5-7l",
+  "image": "https://m.media-amazon.com/images/I/61XckQTWpTL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com.au/dp/B09FK1M1R2",
+  "remarque": "Représentative : Auspure 5,5 L numérique inox/noir (marque visible), 1332x1497, fond blanc"
+ },
+ {
+  "photo": "public/produits/chargeur-voiture-70w.webp",
+  "produit": "chargeur-voiture-70w",
+  "image": "https://m.media-amazon.com/images/I/716HP7cDNaL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com.au/dp/B0GCDNPBN2",
+  "remarque": "Représentatif : chargeur 4 ports 2 USB-C PD + 2 USB-A QC3.0 sans marque (vendu 90 W), 1169x1500, fond blanc"
+ },
+ {
+  "photo": "public/produits/detecteur-fumee-interconnecte.webp",
+  "produit": "detecteur-fumee-interconnecte",
+  "image": "https://m.media-amazon.com/images/I/61NkeZc-wNL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.ae/dp/B09H5QG5BR",
+  "remarque": "X-Sense détecteur sans fil interconnectable (1 unité), 1378x1500 ; fins cercles pointillés rouges autour (graphisme « signal »), blanc sur blanc, touche les bords"
+ },
+ {
+  "photo": "public/produits/enceinte-karaoke-2-micros.webp",
+  "produit": "enceinte-karaoke-2-micros",
+  "image": "https://m.media-amazon.com/images/I/817v226dMKL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.ae/dp/B0DPFV3W89",
+  "remarque": "Représentative, pas de visuel Powconf trouvé : enceinte karaoké Bluetooth RGB + 2 micros sans fil (1 posé à côté, 1 dans le support), smartphone dans le support avec écran affiché, 1457x1500"
+ },
+ {
+  "photo": "public/produits/ecran-controle-domotique.webp",
+  "produit": "ecran-controle-domotique",
+  "image": "https://m.media-amazon.com/images/I/81ugfRmtvOL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.sg/dp/B0DP6X1MPF",
+  "remarque": "Représentatif : tablette 10\" dans un cadre mural noir avec tableau de bord domotique (lumières, météo, serrure), 1500x1189 ; c'est le visuel d'un support mural pour Lenovo Tab M10"
+ },
+ {
+  "photo": "public/produits/fauteuil-gaming-dowinx.webp",
+  "produit": "fauteuil-gaming-dowinx",
+  "image": "https://m.media-amazon.com/images/I/61xPFVR6YSL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.sg/dp/B0HCC8VY6N",
+  "remarque": "Représentatif, pas de visuel Dowinx accessible (site protégé) : fauteuil gaming noir avec repose-pieds sorti, logo GTPLAYER visible sur l'appui-tête, 1002x1500"
+ },
+ {
+  "photo": "public/produits/fer-repasser-pursteam.webp",
+  "produit": "fer-repasser-pursteam",
+  "image": "https://m.media-amazon.com/images/I/71WVmGhBqNL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com.au/dp/B07KRC6T53",
+  "remarque": "Représentatif, pas de visuel PurSteam trouvé : Braun TexStyle 3 noir/bleu (marque visible), 1500x1040 ; le cordon sort par le bord droit"
+ },
+ {
+  "photo": "public/produits/hp-color-laserjet-m479fdw.webp",
+  "produit": "hp-color-laserjet-m479fdw",
+  "image": "https://images.icecat.biz/img/gallery/1a4e2307498dda42a97a0cd19784253495c6b669.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=HP&ProductCode=W1A80A",
+  "remarque": "Image fabricant via Open Icecat (HP W1A80A), vue de face, fond blanc, 5184x3456."
+ },
+ {
+  "photo": "public/produits/hp-elitebook-840.webp",
+  "produit": "hp-elitebook-840",
+  "image": "https://images.icecat.biz/img/gallery/d991902510ae01a90c50c4250d8868f461df2493.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=HP&ProductCode=5P6E7EA",
+  "remarque": "Image fabricant via Icecat, EliteBook 840 G8, vue de face, fond blanc, 3096x2035."
+ },
+ {
+  "photo": "public/produits/hp-elitebook-x360-1030.webp",
+  "produit": "hp-elitebook-x360-1030",
+  "image": "https://images.icecat.biz/img/gallery/4b0ebfaa612968edfdbfd8ac44b0a82c8cf37730.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=HP&ProductCode=3ZH01EA",
+  "remarque": "Image fabricant via Icecat, EliteBook x360 1030 G3, vue de face, fond blanc, 2902x1924."
+ },
+ {
+  "photo": "public/produits/hp-spectre-x360-reconditionne.webp",
+  "produit": "hp-spectre-x360-reconditionne",
+  "image": "https://images.icecat.biz/img/gallery/7360938140e2807bb1266f8f707ae9091b881650.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=HP&ProductCode=5KF06PA",
+  "remarque": "Image fabricant via Icecat, Spectre x360 13-ap0 (2018-2019) en mode tablette, l'appareil se lit surtout comme un écran. Les autres vues portent un badge TOUCH. Génération et angle à vérifier."
+ },
+ {
+  "photo": "public/produits/hub-usb-c-7-en-1.webp",
+  "produit": "hub-usb-c-7-en-1",
+  "image": "https://images.icecat.biz/img/gallery/aae7e731f8b73160391c00c570bec2fd0a37c501.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=UGREEN&ProductCode=90568",
+  "remarque": "Image fabricant via Icecat, Ugreen 90568 (USB-C : HDMI, 2 USB-A 3.0, RJ45, SD, TF, PD = 7 ports). Câbles et cartes posés autour du hub, fond blanc, 1600x1600. Ports différents du nom (3 USB) : à vérifier."
+ },
+ {
+  "photo": "public/produits/imac-21-reconditionne.webp",
+  "produit": "imac-21-reconditionne",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/imac-21-cto-hero-201903?wid=2000&hei=2000&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/",
+  "remarque": "Site officiel Apple, iMac 21,5 pouces (2019), sans clavier ni souris, fond blanc, 2000x2000."
+ },
+ {
+  "photo": "public/produits/imprimante-tickets-epson.webp",
+  "produit": "imprimante-tickets-epson",
+  "image": "https://images.icecat.biz/img/gallery/5bd3409396ee728605805386c076033baa461007.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=Epson&ProductCode=C31CH51012",
+  "remarque": "Image fabricant via Icecat, Epson TM-T20III. Basse résolution (800x600, produit d'environ 270x400 px) ; le ticket affiche le texte \"THE STORE\"."
+ },
+ {
+  "photo": "public/produits/iphone-12-reconditionne.webp",
+  "produit": "iphone-12-reconditionne",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-12-black-select-2020?wid=2000&hei=2000&fmt=png-alpha",
+  "page": "https://www.apple.com/",
+  "remarque": "Site officiel Apple, iPhone 12 noir, PNG transparent 2000x2000, produit petit dans le cadre."
+ },
+ {
+  "photo": "public/produits/iphone-14-pro-reconditionne.webp",
+  "produit": "iphone-14-pro-reconditionne",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-14-pro-finish-select-202209-6-1inch-deeppurple?wid=2560&hei=1440&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/",
+  "remarque": "Site officiel Apple, violet intense, 2560x1440. Fond gris clair uniforme (#f5f5f7), pas blanc pur."
+ },
+ {
+  "photo": "public/produits/iphone-14-pro-reconditionne-2.webp",
+  "produit": "iphone-14-pro-reconditionne",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-14-pro-finish-select-202209-6-1inch-deeppurple_AV1?wid=2560&hei=1440&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/",
+  "remarque": "Site officiel Apple, dos et profil, même fond gris clair #f5f5f7."
+ },
+ {
+  "photo": "public/produits/iphone-16-128.webp",
+  "produit": "iphone-16-128",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-16-ultramarine-select-202409?wid=2000&hei=2000&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/shop/buy-iphone/iphone-16",
+  "remarque": "Site officiel Apple, outremer, fond blanc, 2000x2000."
+ },
+ {
+  "photo": "public/produits/jackery-explorer-500.webp",
+  "produit": "jackery-explorer-500",
+  "image": "https://nz.jackery.com/content/jackery/nz/en/portable-power-stations/explorer-500-portable-power-station/jcr:content/cq:featuredimage.img.png",
+  "page": "https://nz.jackery.com/portable-power-stations/explorer-500-portable-power-station",
+  "remarque": "Site officiel Jackery (NZ), PNG transparent 1280x829 ; prise secteur de type australien."
+ },
+ {
+  "photo": "public/produits/jbl-tune-770nc.webp",
+  "produit": "jbl-tune-770nc",
+  "image": "https://images.icecat.biz/img/gallery/5aa33b99ad0d10a4f7bd8d4c6840af600e7f1a82.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=JBL&ProductCode=JBLT770NCBLK",
+  "remarque": "Image fabricant via Icecat, noir, 1605x1605 (JPEG en niveaux de gris)."
+ },
+ {
+  "photo": "public/produits/kit-alarme-ajax.webp",
+  "produit": "kit-alarme-ajax",
+  "image": "https://www.domadoo.fr/17436-large_default/ajax-starter-kit-hub-doorprotect-motionprotect-spacecontrol-white.jpg",
+  "page": "https://www.domadoo.fr/en/smart-home-security-alarm/5663-ajax-starter-kit-hub-doorprotect-motionprotect-spacecontrol-white-0810031990566.html",
+  "remarque": "Revendeur, kit blanc Ajax (Hub, DoorProtect, MotionProtect, SpaceControl). Basse résolution (600x600) ; produits blancs sur fond blanc, le détourage risque de rogner les bords."
+ },
+ {
+  "photo": "public/produits/kit-annke-4-cameras-1to.webp",
+  "produit": "kit-annke-4-cameras-1to",
+  "image": "https://m.media-amazon.com/images/I/61HaVGL0kaL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B00ZZMVC1Y",
+  "remarque": "Amazon, ANNKE DVR 8 voies + 4 caméras 2 MP + disque 1 To, fond blanc, 1492x1262. Le disque porte une étiquette graphique \"1TB\"."
+ },
+ {
+  "photo": "public/produits/kit-eclairage-led-trepieds.webp",
+  "produit": "kit-eclairage-led-trepieds",
+  "image": "https://m.media-amazon.com/images/I/61q779RLENL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0DMTLZ33G",
+  "remarque": "Amazon, Kewaiaa : 2 panneaux LED à volets sur trépieds (avec supports téléphone), fond blanc, 1309x1500."
+ },
+ {
+  "photo": "public/produits/kit-rasage-kemei-3-pieces.webp",
+  "produit": "kit-rasage-kemei-3-pieces",
+  "image": "https://m.media-amazon.com/images/I/71oHMMVss5L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0DB59BY3V",
+  "remarque": "Amazon, KEMEI KM-2296 + KM-2024 + tondeuse de finition, avec sabots et accessoires, fond blanc, 1500x1454."
+ },
+ {
+  "photo": "public/produits/kit-videosurveillance.webp",
+  "produit": "kit-videosurveillance",
+  "image": "https://m.media-amazon.com/images/I/61DbtEAm2xL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0D7BJBYJR",
+  "remarque": "Amazon, Night Owl NVR PoE + 4 caméras IP 4K (2 To d'après la fiche), fond blanc, 1368x964."
+ },
+ {
+  "photo": "public/produits/lave-linge-sechant-lg.webp",
+  "produit": "lave-linge-sechant-lg",
+  "image": "https://image.coolblue.de/max/2048x1536/products/1988682",
+  "page": "https://www.coolblue.de/en/product/940780/lg-w4wr70961-9-6kg.html",
+  "remarque": "Revendeur (Coolblue). Modèle proche LG W4WR70961, 9/6 kg (pas 10,2/6), bandeau en allemand. Variante à vérifier."
+ },
+ {
+  "photo": "public/produits/lave-vaisselle-klarstein.webp",
+  "produit": "lave-vaisselle-klarstein",
+  "image": "https://res.cloudinary.com/chal-tec/image/upload/w_1500,q_auto,f_jpg/bbg/10047463/Gallery/10047463_yy_0001_titel___",
+  "page": "https://www.klarstein.fr/velaire-60cm-lave-vaisselle-9-programmes-noir-p-10047463.html",
+  "remarque": "Site officiel Klarstein, Velaire 60 cm noir, porte ouverte, 1500x1500. Léger contour jaunâtre d'environ 120 px dans le coin haut gauche."
+ },
+ {
+  "photo": "public/produits/macbook-air-m4.webp",
+  "produit": "macbook-air-m4",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/mba13-skyblue-select-202503?wid=2000&hei=2000&fmt=png-alpha",
+  "page": "https://www.apple.com/shop/buy-mac/macbook-air",
+  "remarque": "Site officiel Apple, bleu ciel, PNG transparent 2000x2000, produit petit dans le cadre."
+ },
+ {
+  "photo": "public/produits/macbook-pro-16-reconditionne.webp",
+  "produit": "macbook-pro-16-reconditionne",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/mbp16-spacegray-select-202110?wid=1800&hei=1800&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/",
+  "remarque": "Site officiel Apple, gris sidéral (2021), vue de dessus, 1800x1800."
+ },
+ {
+  "photo": "public/produits/mat-43e0422a53.webp",
+  "produit": "mat-43e0422a53",
+  "image": "https://store.storeimages.cdn-apple.com/4982/as-images.apple.com/is/iphone-15-black-select-202309?wid=2000&hei=2000&fmt=jpeg&qlt=95",
+  "page": "https://www.apple.com/shop/buy-iphone/iphone-15",
+  "remarque": "Site officiel Apple, iPhone 15 noir, fond blanc, 2000x2000."
+ },
+ {
+  "photo": "public/produits/micros-hollyland-lark-m2.webp",
+  "produit": "micros-hollyland-lark-m2",
+  "image": "https://fast-images.static-thomann.de/pics/bdb/_64/643785/21614654_800.jpg",
+  "page": "https://www.thomann.de/intl/hollyland_lark_m2_combo.htm",
+  "remarque": "Revendeur (Thomann), contenu du Lark M2 Combo étalé sur fond blanc. Résolution moyenne (685x600)."
+ },
+ {
+  "photo": "public/produits/motorola-edge-reconditionne.webp",
+  "produit": "motorola-edge-reconditionne",
+  "image": "https://image.coolblue.de/max/2048x1536/products/1432933",
+  "page": "https://www.coolblue.de/en/product/862891/motorola-edge-128gb-black-5g.html",
+  "remarque": "Revendeur (Coolblue), Motorola Edge (2020) noir, cadrage serré, 922x1536."
+ },
+ {
+  "photo": "public/produits/multiprise-tour-usb.webp",
+  "produit": "multiprise-tour-usb",
+  "image": "https://m.media-amazon.com/images/I/41vnKymTJlL._AC_SL1280_.jpg",
+  "page": "https://www.amazon.de/dp/B0BVWLR9MW",
+  "remarque": "Amazon.de, tour Verbatim 49547 : 11 prises Schuko, 2 USB-C et 2 USB-A, fond blanc, 738x722. Prises allemandes (type F), pas françaises (type E)."
+ },
+ {
+  "photo": "public/produits/nokia-105.webp",
+  "produit": "nokia-105",
+  "image": "https://cdn.sanity.io/images/nsyec4mj/production/7f78a493fb44494bcf7900f1b1fa0446eecc8c0b-1039x2400.webp?fm=png",
+  "page": "https://www.hmd.com/en_gh/nokia-105-africa-edition",
+  "remarque": "Site officiel HMD, Nokia 105 Africa Edition charbon, vue de face, PNG transparent 1039x2400."
+ },
+ {
+  "photo": "public/produits/oculus-quest-reconditionne.webp",
+  "produit": "oculus-quest-reconditionne",
+  "image": "https://image.coolblue.nl/max/2048x1536/products/1384609",
+  "page": "https://www.coolblue.nl/en/product/829594/oculus-quest-64gb.html",
+  "remarque": "Revendeur (Coolblue), rendu officiel de l'Oculus Quest (1re génération) avec ses 2 manettes, fond blanc, 1900x921."
+ },
+ {
+  "photo": "public/produits/onduleur-1200va.webp",
+  "produit": "onduleur-1200va",
+  "image": "https://images.icecat.biz/img/gallery/3bad8ea935a0c2f39266ed5412c3fe3f156ffa65.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=APC&ProductCode=BX1200MI-FR",
+  "remarque": "Image fabricant via Icecat, APC Back-UPS BX1200MI-FR (prises françaises), vue 3/4, 4000x3054. Léger halo vert autour du boîtier."
+ },
+ {
+  "photo": "public/produits/papier-double-a-carton.webp",
+  "produit": "papier-double-a-carton",
+  "image": "https://m.media-amazon.com/images/I/61cZB7T1f3L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.de/dp/B0091R5U5S",
+  "remarque": "Amazon.de, carton Double A Premium 80 g, fond blanc, 1076x1105."
+ },
+ {
+  "photo": "public/produits/pare-feu-pme.webp",
+  "produit": "pare-feu-pme",
+  "image": "https://images-cms.sonicwall.com/v3/assets/blt281ecbfc2563bf9b/blt7d8901c91cbddad4/687694db0262c309481c80dc/tz380front.png",
+  "page": "https://www.sonicwall.com/products/firewalls/entry-level",
+  "remarque": "Site officiel SonicWall, TZ380 (avec antennes Wi-Fi), vue de face, PNG transparent 2310x1306."
+ },
+ {
+  "photo": "public/produits/prise-connectee-tapo-p100.webp",
+  "produit": "prise-connectee-tapo-p100",
+  "image": "https://images.icecat.biz/img/gallery/a91d53bd79db46f35ed29b4547a30e08b782c880.jpg",
+  "page": "https://live.icecat.biz/api?shopname=openicecat-live&lang=en&Brand=TP-Link&ProductCode=TAPOP100",
+  "remarque": "Image fabricant via Icecat, Tapo P100 version française (type E), 1000x1000."
+ },
+ {
+  "photo": "public/produits/projecteur-hy300.webp",
+  "produit": "projecteur-hy300",
+  "image": "https://m.media-amazon.com/images/I/51U0e9Hs6vL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0DP2D2238",
+  "remarque": "Amazon, projecteur Magcubic de type HY300 Pro avec télécommande, fond blanc. Résolution modeste (872x658)."
+ },
+ {
+  "photo": "public/produits/ps5-pack-complet.webp",
+  "produit": "ps5-pack-complet",
+  "image": "https://cdn.media.amplience.net/i/xcite/644074-01",
+  "page": "https://www.xcite.com/playstation-5-standard-console-pulse-3d-wireless-headset-dualsense-charging-station-dualsense-wireless-controller-horizon-forbidden-west-watch-dogs-legion/p",
+  "remarque": "revendeur (Xcite); 700x700; 2 jaquettes de jeux du pack masquees en blanc (zone haut droite)"
+ },
+ {
+  "photo": "public/produits/refrigerateur-multiportes-ecran.webp",
+  "produit": "refrigerateur-multiportes-ecran",
+  "image": "https://image-us.samsung.com/SamsungUS/home/home-appliances/refrigerators/4-door-french-door/pdp/rf28nhedbsr-aa/gallery/GI-1-RF28NHEDBSR-AA.jpg",
+  "page": "https://www.samsung.com/us/home-appliances/refrigerators/4-door-french-door/28-cu--ft--4-door-french-door-with-21-5-in--connected-touch-screen-family-hub--refrigerator-rf28nhedbsr-aa/",
+  "remarque": "site officiel Samsung (Family Hub RF28NHEDBSR)"
+ },
+ {
+  "photo": "public/produits/routeur-wifi-6.webp",
+  "produit": "routeur-wifi-6",
+  "image": "https://plecom.imgix.net/iil-320967-656583.jpg?fit=fillmax&fill=solid&fill-color=ffffff&auto=format&w=1000&h=1000",
+  "page": "https://www.ple.com.au/Products/656583/tp-link-archer-ax55-pro-ax3000-multi-gigabit-wi-fi-6-router-with-25g-port",
+  "remarque": "revendeur (PLE), TP-Link Archer AX55 Pro AX3000 (rendu fabricant)"
+ },
+ {
+  "photo": "public/produits/samsung-galaxy-s23-ultra-reconditionne.webp",
+  "produit": "samsung-galaxy-s23-ultra-reconditionne",
+  "image": "https://images.samsung.com/is/image/samsung/p6pim/uk/2302/gallery/uk-galaxy-s23-s918-sm-s918bzkdeub-534793350?$ORIGIN_PNG$",
+  "page": "https://www.samsung.com/uk/smartphones/galaxy-s23-ultra/buy/",
+  "remarque": "site officiel Samsung, Phantom Black"
+ },
+ {
+  "photo": "public/produits/samsung-galaxy-s24-ultra.webp",
+  "produit": "samsung-galaxy-s24-ultra",
+  "image": "https://images.samsung.com/is/image/samsung/p6pim/uk/2401/gallery/uk-galaxy-s24-ultra-491396-sm-s928bztgeub-539464101?$ORIGIN_PNG$",
+  "page": "https://www.samsung.com/uk/smartphones/galaxy-s24-ultra/buy/",
+  "remarque": "site officiel Samsung, Titanium Gray"
+ },
+ {
+  "photo": "public/produits/samsung-guru-music-2.webp",
+  "produit": "samsung-guru-music-2",
+  "image": "https://img-prd-pim.poorvika.com/product/Samsung-b310e-guru-music-2-Gold-Front-View.png",
+  "page": "https://www.poorvika.com/samsung-b310e-guru-music-2-gold/p",
+  "remarque": "revendeur/web, PNG transparent, coloris or, clavier version Inde (caracteres hindi), probablement agrandi"
+ },
+ {
+  "photo": "public/produits/sandisk-extreme-ssd-1to.webp",
+  "produit": "sandisk-extreme-ssd-1to",
+  "image": "https://m.media-amazon.com/images/I/61zuR3UMnWL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B08GTYFC37",
+  "remarque": "revendeur (Amazon, photo fabricant), fond blanc, cadrage serre"
+ },
+ {
+  "photo": "public/produits/sauna-facial-secura.webp",
+  "produit": "sauna-facial-secura",
+  "image": "https://m.media-amazon.com/images/I/81PE-hsQzAL._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/s?k=Secura+facial+steamer",
+  "remarque": "revendeur (Amazon, photo vendeur Secura), fond blanc, produit touche les bords"
+ },
+ {
+  "photo": "public/produits/seche-cheveux-xenia-infrarouge.webp",
+  "produit": "seche-cheveux-xenia-infrarouge",
+  "image": "https://images.merstatic.com/imgcache/resized/images/offer/2021/06/18/Xenia-Paris-HD-171111-Seche-cheveux-avec-infrarouge(60cbf15e11dd3).jpg",
+  "page": "https://merkandi.fr/products/xenia-paris-hd-171111-seche-cheveux-avec-infrarouge/460275",
+  "remarque": "revendeur (Merkandi, photo fabricant Xenia HD-171111), logo Xenia en haut a gauche masque en blanc; reflet gris sous le produit, cordon coupe au bord"
+ },
+ {
+  "photo": "public/produits/serrure-connectee-home-shield.webp",
+  "produit": "serrure-connectee-home-shield",
+  "image": "https://img.shoplineapp.com/media/image_clips/6610671f25843c0014f17242/original.jpg?1712351007",
+  "page": "https://www.tungtaihardware.com/products/home-saver-jd315t-black-smart-door-lock",
+  "remarque": "revendeur (Tung Tai Hardware), modele JD315T noir (vendu sous la marque Home Saver a HK); logo et textes masques en blanc; existe aussi en finition or rose"
+ },
+ {
+  "photo": "public/produits/smart-tv-4k-55.webp",
+  "produit": "smart-tv-4k-55",
+  "image": "https://images.samsung.com/is/image/samsung/p6pim/us/un55u8000ffxza/gallery/us-uhd-u8000f-un55u8000ffxza-545908095?$product-details-jpg$",
+  "page": "https://www.samsung.com/us/business/tvs/uhd-4k-tv/55-inch-class-crystal-uhd-u8000f-4k-smart-tv-sku-un55u8000ffxza/",
+  "remarque": "site officiel Samsung (55 pouces Crystal UHD U8000F), PNG transparent, vue de 3/4"
+ },
+ {
+  "photo": "public/produits/smart-tv-aoc-43.webp",
+  "produit": "smart-tv-aoc-43",
+  "image": "https://images.tcdn.com.br/img/img_prod/487288/smart_tv_aoc_led_43_polegadas_full_hd_wi_fi_com_ro_2_20251006162223_9213474a6c36.jpg",
+  "page": "https://www.netalfa.com.br/smart-tv-aoc-led-43-polegadas-full-hd-wi-fi-com-roku-tv-sem-bordas-com-usb-hdmi-43s5155-78g",
+  "remarque": "revendeur (Netalfa), AOC 43S5155 Roku TV; ecran affiche l interface Roku en portugais; ombre portee grise sous la TV"
+ },
+ {
+  "photo": "public/produits/sonnette-sans-fil-2-carillons.webp",
+  "produit": "sonnette-sans-fil-2-carillons",
+  "image": "https://m.media-amazon.com/images/I/61UX8RT9cfL._AC_.jpg",
+  "page": "https://www.amazon.co.uk/SURFOU-Wireless-Doorbell-Waterproof-Receivers/dp/B09JKDBLVH",
+  "remarque": "revendeur, produit generique sans marque, cadrage serre (produit touche le bord gauche/haut)"
+ },
+ {
+  "photo": "public/produits/sonnette-video-lorex-2k.webp",
+  "produit": "sonnette-video-lorex-2k",
+  "image": "https://www.appliancesdirect.co.uk/Images/B451AJD-EG_2_Supersize.jpg?v=4",
+  "page": "https://www.appliancesdirect.co.uk/p/b451ajd-eg",
+  "remarque": "revendeur (Appliances Direct), Lorex 2K B451AJD blanc, rendu fabricant"
+ },
+ {
+  "photo": "public/produits/sony-zv-1-poignee.webp",
+  "produit": "sony-zv-1-poignee",
+  "image": "https://d1ncau8tqf99kp.cloudfront.net/converted/75653_original_local_1200x1050_v3_converted.webp",
+  "page": "https://electronics.sony.com/imaging/compact-cameras/all-compact-cameras/p/dczv1-b",
+  "remarque": "site officiel Sony; A VERIFIER: la poignee GP-VPT2BT est affichee en gris translucide sur l image Sony"
+ },
+ {
+  "photo": "public/produits/souris-sans-fil-rgb.webp",
+  "produit": "souris-sans-fil-rgb",
+  "image": "https://m.media-amazon.com/images/I/61f-0P1WC1L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.com/dp/B0C9SSMKD4",
+  "remarque": "revendeur (Amazon, BQSS), souris fine RGB noire avec recepteurs USB/USB-C; logo loup lumineux sur la coque; souris-sans-fil-rgb-2 non fourni (autres vues avec textes/scenes)"
+ },
+ {
+  "photo": "public/produits/ssd-nvme-512.webp",
+  "produit": "ssd-nvme-512",
+  "image": "https://img.global.news.samsung.com/in/wp-content/uploads/2021/03/980_L-Perspective.jpg",
+  "page": "https://news.samsung.com/in/samsung-launches-980-nvme-ssd-that-combines-speed-and-affordability-sets-new-standard-in-consumer-ssd-performance",
+  "remarque": "Samsung Newsroom (image presse officielle, SSD 980); la mention 1TB de l etiquette a ete masquee (aplat noir) pour ne pas contredire 512 Go"
+ },
+ {
+  "photo": "public/produits/ssd-sata-2to.webp",
+  "produit": "ssd-sata-2to",
+  "image": "https://img.us.news.samsung.com/us/wp-content/uploads/2021/01/14134536/SSD-870-EVO-Front.jpg",
+  "page": "https://news.samsung.com/us/",
+  "remarque": "Samsung Newsroom US (image presse officielle Samsung 870 EVO, sans mention de capacite)"
+ },
+ {
+  "photo": "public/produits/stabilisateur-hohem.webp",
+  "produit": "stabilisateur-hohem",
+  "image": "https://storage.gimbalengine.com/gw/202408/5927721fc19e4af18691bdeee52be7df.png",
+  "page": "https://www.hohem.com/product/isteady-m7",
+  "remarque": "site officiel Hohem, PNG transparent, 500x833 (resolution limite), ecran du telephone montre une scene"
+ },
+ {
+  "photo": "public/produits/starlink-standard.webp",
+  "produit": "starlink-standard",
+  "image": "https://ae01.alicdn.com/kf/S5c88eaa2cba1484a847ee40bcf0cbfc7F.png",
+  "page": "https://www.aliexpress.com/item/1005009073292440.html",
+  "remarque": "revendeur (AliExpress), antenne Standard sur bequille + routeur Gen 3; logo Starlink et titre en haut masques en blanc; image moyennement nette (agrandie)"
+ },
+ {
+  "photo": "public/produits/starlink-standard-2.webp",
+  "produit": "starlink-standard",
+  "image": "https://api.starlink.com/public-files/gen3_wifi_clear.png",
+  "page": "https://www.starlink.com/fr/support/article/cd99e833-2adc-1cb2-01c3-7f1fbefa3784",
+  "remarque": "site officiel Starlink, routeur Wi-Fi Gen 3, PNG transparent (produit petit au centre d une grande image)"
+ },
+ {
+  "photo": "public/produits/starlink-standard-3.webp",
+  "produit": "starlink-standard",
+  "image": "https://m.media-amazon.com/images/I/514NqNIgwLL._AC_SL1500_.jpg",
+  "page": "https://manuals.plus/asin/B0D5SGXQCD",
+  "remarque": "revendeur (photo Amazon), dos de l antenne Standard avec bequille, 773x1500"
+ },
+ {
+  "photo": "public/produits/station-energie-portable-600w.webp",
+  "produit": "station-energie-portable-600w",
+  "image": "https://ecoflowindia.com/cdn/shop/files/61X6Iy6t4PL._SL1500.png?v=1762939285",
+  "page": "https://ecoflowindia.com/products/ecoflow-river-2-pro-portable-power-station-768wh",
+  "remarque": "site officiel EcoFlow Inde, River 2 Pro (prises universelles); A NOTER: puissance reelle 800 W, pas 600 W (fiche generique)"
+ },
+ {
+  "photo": "public/produits/sterilisateur-brosses-uv.webp",
+  "produit": "sterilisateur-brosses-uv",
+  "image": "https://www.zulily.com/cdn/shop/files/ome0v9cf8fzh17fdskf7.jpg?v=1774299117",
+  "page": "https://www.zulily.com/products/uv_toothbrush_sanitizer_with_toothpaste_dispenser",
+  "remarque": "revendeur (Zulily), produit generique; flacons/cosmetiques (dont tube de marque MAC) poses sur l etagere masques en blanc"
+ },
+ {
+  "photo": "public/produits/support-pc-pivotant.webp",
+  "produit": "support-pc-pivotant",
+  "image": "https://gulaki.com/wp-content/uploads/2022/11/HDT1991.jpg",
+  "page": "https://gulaki.com/product/360-degree-rotating-laptop-stand/",
+  "remarque": "revendeur (Gulaki), support alu gris a base rotative 360, produit generique"
+ },
+ {
+  "photo": "public/produits/support-pc-ventile.webp",
+  "produit": "support-pc-ventile",
+  "image": "https://5.imimg.com/data5/SELLER/PDFImage/2024/2/392867668/AV/CV/JB/12959365/360-deegree-laptop-stand-1000x1000.png",
+  "page": "https://www.indiamart.com/proddetail/360-degree-rotate-laptop-stand-2853498552255.html",
+  "remarque": "revendeur (IndiaMART), support alu reglable avec 2 ventilateurs integres; photo un peu surexposee (fond blanc, produit gris clair)"
+ },
+ {
+  "photo": "public/produits/switch-poe-rackable.webp",
+  "produit": "switch-poe-rackable",
+  "image": "https://store.seclinkegypt.com/cdn/shop/files/tp-link-tl-sg1016pe-easy-smart-rackmount-switch-16-port-101001000mbps-with-8-port-poe-kimo-store-1.jpg?v=1727034742&width=823",
+  "page": "https://store.seclinkegypt.com/products/tp-link-tl-sg1016pe-easy-smart-rackmount-switch-16-port-10-100-1000mbps-with-8-port-poe",
+  "remarque": "revendeur (Seclink Egypt), TP-Link TL-SG1016PE 16 ports dont 8 PoE+, vue de face fond blanc; produit etroit dans un cadre carre"
+ },
+ {
+  "photo": "public/produits/tablette-android-stylet.webp",
+  "produit": "tablette-android-stylet",
+  "image": "https://m.media-amazon.com/images/I/81RE6EPKm1L._AC_SL1500_.jpg",
+  "page": "https://www.amazon.co.uk/TiMOVO-Universal-Android-Lightweight-Touchscreen/dp/B0FG7HKQWK",
+  "remarque": "Amazon (TiMOVO etui universel 10,1\" avec stylet), tablette Android generique dans etui support bleu; encart avec une main masque en blanc; c est surtout une photo d etui"
+ },
+ {
+  "photo": "public/produits/talkie-walkie-motorola-dp1400.webp",
+  "produit": "talkie-walkie-motorola-dp1400",
+  "image": "https://modoradios.com/wp-content/uploads/2025/04/motorola-dp1400-portable-radio-front.webp",
+  "page": "https://modoradios.com/motorola-dp1400-radio/",
+  "remarque": "revendeur (Modo Radios), Motorola DP1400 vue de face, fond blanc, 1290x1290"
+ },
+ {
+  "photo": "public/produits/telecommande-universelle-tactile.webp",
+  "produit": "telecommande-universelle-tactile",
+  "image": "https://pisces.bbystatic.com/image2/BestBuy_US/images/products/6545/6545812_rd.jpg;maxHeight=1920;maxWidth=900?format=webp",
+  "page": "https://www.bestbuy.com/product/universal-remote-control-touch-screen-wand-remote-with-microphone-black/JXGQ3J62G3",
+  "remarque": "revendeur (Best Buy), telecommande tactile URC sur socle de charge, fond blanc, 720x1904 (logo URC discret)"
+ },
+ {
+  "photo": "public/produits/ttfone-4g-whatsapp.webp",
+  "produit": "ttfone-4g-whatsapp",
+  "image": "https://www.ttfone.com/cdn/shop/files/TT990.png?v=1771500326&width=1646",
+  "page": "https://www.ttfone.com/products/tt990",
+  "remarque": "officiel TTfone, modele TT990 (clapet 4G, ecran avec icone WhatsApp) + socle; le modele exact vendu n est pas precise, c est peut-etre un autre TTfone"
+ },
+ {
+  "photo": "public/produits/ventilateur-brumisateur-ecran.webp",
+  "produit": "ventilateur-brumisateur-ecran",
+  "image": "https://i.pinimg.com/736x/45/ba/4e/45ba4e68f7736132e0854880ee137085.jpg",
+  "page": "https://www.pinterest.com/pin/portable-rechargeable-misting-fan-3000mah-battery-operated-spray-water-mist-fan--505880970660805173/",
+  "remarque": "Pinterest (source vendeur inconnue), ventilateur portable blanc avec reservoir (bouteille) et ecran LED, deux vues, fond blanc 736x864; source peu fiable"
+ },
+ {
+  "photo": "public/produits/ventilateur-main-brumisateur.webp",
+  "produit": "ventilateur-main-brumisateur",
+  "image": "https://i5.walmartimages.com/seo/Handheld-Misting-Fan-Built-In-Water-Tank-USB-Rechargeable-Battery-Portable-Personal-Cooling-Fan-Travel-Office-Outdoor-Use-2-1-Design_6cc7a6cf-9da3-4048-9045-e1477921786b.548550a2d0cfb43aeed905516189f081.jpeg",
+  "page": "https://www.walmart.com/ip/Handheld-Misting-Fan-Built-In-Water-Tank-USB-Rechargeable-Battery-Portable-Personal-Cooling-Travel-Office-Outdoor-Use-2-1-Design/21826114063",
+  "remarque": "revendeur (Walmart marketplace), ventilateur a main bleu avec reservoir de brumisation, fond blanc 1600x1600, produit generique, image un peu douce"
+ },
+ {
+  "photo": "public/produits/verre-trempe-9d-lot-4.webp",
+  "produit": "verre-trempe-9d-lot-4",
+  "image": "https://down-id.img.susercontent.com/file/id-11134207-7r98v-lphc4t3i6y5v9d",
+  "page": "https://shopee.co.id/TG-Tempered-glass-kaca-full-layar-9D-hp-Redmi-13C-2023-TEMPRED-KACA-9D-i.478329401.22663207457",
+  "remarque": "revendeur (Shopee Indonesie), 4 verres trempes 9D a film jaune cote a cote, fond blanc 800x800; le texte visible est imprime sur le film du produit"
+ },
+ {
+  "photo": "public/produits/vivo-v50.webp",
+  "produit": "vivo-v50",
+  "image": "https://img-prd-pim.poorvika.com/product/Vivo-v50-5g-rose-red-128gb-8gb-ram-Front-Back-View.png",
+  "page": "https://www.poorvika.com/vivo-v50-5g-rose-red-128gb-8gb-ram/p",
+  "remarque": "revendeur (Poorvika), rendu officiel Vivo V50 Rose Red dos + face, transparent 2000x2000; texte \"vivo V50\" affiche dans le fond d ecran du rendu"
+ },
+ {
+  "photo": "public/produits/xiaomi-mi-box-s.webp",
+  "produit": "xiaomi-mi-box-s",
+  "image": "https://m.media-amazon.com/images/I/51lGhygWjrL._AC_.jpg",
+  "page": "https://www.amazon.co.uk/Xiaomi-Box-2nd-Gen-Built/dp/B0C1DJWGYV",
+  "remarque": "Amazon UK, boitier Mi Box S (logo MI, 1re generation) + telecommande, fond blanc 1216x1028 (la fiche Amazon dit 2nd Gen mais la photo montre le modele 1re gen)"
+ },
+ {
+  "photo": "src/assets/devis/imprimante.jpg + src/assets/photos/reparation-imprimantes.webp",
+  "page": "https://www.pexels.com/photo/gloved-hand-fixing-printer-12437643/",
+  "remarque": "Phi Phạm (Pexels @phi-ph-m-184415939) · Pexels License (usage commercial gratuit, attribution non obligatoire)"
+ },
+ {
+  "photo": "src/assets/devis/electromenager.jpg + src/assets/photos/reparation-electromenager.webp",
+  "page": "https://www.pexels.com/photo/technician-performing-air-conditioning-maintenance-32588555/",
+  "remarque": "ByBulatt (Pexels @bybulatt-1243575272) · Pexels License (usage commercial gratuit, attribution non obligatoire)"
+ }
+]

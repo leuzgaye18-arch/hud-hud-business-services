@@ -1,12 +1,14 @@
-import { Eye, EyeOff, Package, PackagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { Eye, EyeOff, ImagePlus, Package, PackagePlus, Pencil, Plus, Search, Trash2, WandSparkles, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Case, Champ, Encart, EtatVide, Liste, Modale, Zone } from '../../components/ui'
 import { aRacheter, enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, reglerSeuil, supprimerMateriel, type MaterielAdmin } from '../../donnees/administration'
+import { lienRecherchePhoto, mettreSurFondBlanc } from '../../donnees/fondBlanc'
 import { fcfa } from '../../donnees/format'
+import { modeleMateriel } from '../../donnees/modelesFiches'
 import { rubriques } from '../../donnees/rubriques'
 import { serveurActif, urlPhotoProduit } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
@@ -352,22 +354,68 @@ function FormulaireMateriel({
   const [photos, setPhotos] = useState<string[]>(enEdition?.photos ?? [])
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
+  const [info, setInfo] = useState('')
+  const [fondBlanc, setFondBlanc] = useState(true)
+  const formulaire = useRef<HTMLFormElement>(null)
+  const champ = (nom: string) => formulaire.current?.elements.namedItem(nom) as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | null
 
-  async function ajouterPhotos(fichiers: FileList | null) {
+  /** Ouvre une recherche d'images avec le nom saisi (nouvel onglet). */
+  function chercherPhoto() {
+    const nom = champ('nom')?.value.trim() ?? ''
+    if (nom.length < 2) return setErreur('Indiquez d’abord le nom du matériel, puis cherchez sa photo.')
+    window.open(lienRecherchePhoto(nom), '_blank', 'noopener')
+  }
+
+  /** Remplit les champs encore vides avec le modèle de la sous-rubrique. */
+  function remplirModele() {
+    const nom = champ('nom')?.value.trim() ?? ''
+    const sousRubrique = champ('sousRubrique')?.value ?? ''
+    if (nom.length < 2 || !sousRubrique) return setErreur('Indiquez le nom et la sous-rubrique, puis remplissez avec le modèle.')
+    const m = modeleMateriel(nom, sousRubrique, champ('etat')?.value === 'Reconditionné' ? 'Reconditionné' : 'Neuf')
+    let remplis = 0
+    for (const [nomChamp, valeur] of Object.entries(m)) {
+      const c = champ(nomChamp)
+      if (c && !c.value.trim() && valeur) {
+        c.value = valeur
+        remplis++
+      }
+    }
+    setErreur('')
+    setInfo(remplis ? `${remplis} champ${remplis > 1 ? 's' : ''} rempli${remplis > 1 ? 's' : ''} avec le modèle : relisez et complétez les caractéristiques.` : 'Les champs sont déjà remplis : rien n’a été remplacé.')
+  }
+
+  async function ajouterPhotos(fichiers: FileList | File[] | null) {
     if (!fichiers?.length) return
     setEnvoi(true)
     setErreur('')
+    setInfo('')
     try {
       const noms: string[] = []
+      let nonUni = 0
       for (const f of Array.from(fichiers)) {
-        if (f.size > 5 * 1024 * 1024) throw new Error('trop_lourd')
-        noms.push(await envoyerPhotoMateriel(f))
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) throw new Error('format')
+        if (f.size > 15 * 1024 * 1024) throw new Error('trop_lourd')
+        // Migration 0033 : photo détourée sur fond blanc dans le navigateur avant l'envoi (version gratuite).
+        let envoye = f
+        if (fondBlanc) {
+          const r = await mettreSurFondBlanc(f)
+          envoye = r.fichier
+          if (r.fondNonUni) nonUni++
+        }
+        if (envoye.size > 5 * 1024 * 1024) throw new Error('trop_lourd')
+        noms.push(await envoyerPhotoMateriel(envoye))
       }
       setPhotos((p) => [...p, ...noms])
+      if (nonUni)
+        setInfo(
+          `${nonUni > 1 ? `${nonUni} photos avaient` : 'La photo avait'} un fond chargé (photo en situation) : vérifiez l’aperçu, ou choisissez une photo du produit seul sur fond uni.`,
+        )
     } catch (e) {
       setErreur(
         (e as Error).message === 'trop_lourd'
-          ? 'Une photo dépasse 5 Mo. Choisissez une image plus légère.'
+          ? 'Une photo est trop lourde. Choisissez une image plus légère.'
+          : (e as Error).message === 'format'
+            ? 'Ce fichier n’est pas une photo JPG, PNG ou WebP.'
           : 'La photo n’a pas pu être envoyée. Vérifiez qu’il s’agit d’un JPG, PNG ou WebP.',
       )
     } finally {
@@ -428,7 +476,19 @@ function FormulaireMateriel({
   return (
     <Modale large icone={enEdition ? Pencil : PackagePlus} titre={enEdition ? `Modifier « ${enEdition.nom} »` : 'Ajouter un matériel'} onFermer={onFermer}>
       <Carte>
-        <form className={styles.colonne} onSubmit={enregistrer} onChange={() => setErreur('')} noValidate>
+        <form ref={formulaire} className={styles.colonne} onSubmit={enregistrer} onChange={() => setErreur('')} noValidate>
+          <div className={styles.groupe}>
+            <Bouton variante="contour" onClick={remplirModele}>
+              <WandSparkles size={16} aria-hidden="true" /> Remplir avec le modèle
+            </Bouton>
+            <Bouton variante="contour" onClick={chercherPhoto}>
+              <ImagePlus size={16} aria-hidden="true" /> Chercher une photo sur le web
+            </Bouton>
+          </div>
+          <p className={styles.petit}>
+            Saisissez le nom et la sous-rubrique : le modèle remplit les champs vides (description, caractéristiques à compléter, garantie).
+            La recherche ouvre des photos du produit sur fond blanc : enregistrez-en une, ou copiez-la et collez-la dans la zone des photos.
+          </p>
           <div className={styles.champs}>
             <Champ label="Nom complet *" name="nom" maxLength={120} defaultValue={enEdition?.nom} />
             <Champ label="Nom court (panier et commandes)" name="nomCourt" maxLength={80} defaultValue={enEdition?.nomCourt} />
@@ -465,12 +525,21 @@ function FormulaireMateriel({
             maxLength={2000}
             defaultValue={enEdition?.description ?? ''}
           />
-          <div className={styles.colonne}>
-            <span className={styles.petit}>Photos (JPG, PNG ou WebP, 5 Mo max)</span>
+          <div
+            className={styles.colonne}
+            onPaste={(e: ClipboardEvent<HTMLDivElement>) => {
+              const images = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith('image/'))
+              if (images.length) {
+                e.preventDefault()
+                void ajouterPhotos(images)
+              }
+            }}
+          >
+            <span className={styles.petit}>Photos (JPG, PNG ou WebP). Vous pouvez aussi coller une image copiée (Ctrl+V) ici.</span>
             <div className={styles.groupe}>
               {photos.map((nom, i) => (
                 <span key={nom} style={{ position: 'relative' }}>
-                  <img src={urlPhotoProduit(nom)} alt="" width={72} height={72} style={{ objectFit: 'cover', borderRadius: 8 }} />
+                  <img src={urlPhotoProduit(nom)} alt="" width={72} height={72} style={{ objectFit: 'contain', borderRadius: 8, background: '#fff' }} />
                   <button
                     type="button"
                     aria-label={`Retirer la photo ${i + 1}`}
@@ -483,7 +552,25 @@ function FormulaireMateriel({
               ))}
             </div>
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={envoi} onChange={(e) => void ajouterPhotos(e.currentTarget.files)} />
-            {envoi && <span className={styles.petit}>Envoi des photos…</span>}
+            <textarea
+              aria-label="Coller une photo"
+              placeholder="Cliquez ici puis Ctrl+V pour coller une photo copiée"
+              rows={1}
+              value=""
+              onChange={() => {}}
+              disabled={envoi}
+              style={{ resize: 'none', padding: 8, borderRadius: 8 }}
+            />
+            <label className={styles.petit} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="checkbox" checked={fondBlanc} onChange={(e) => setFondBlanc(e.currentTarget.checked)} />
+              Mettre la photo sur fond blanc et la centrer automatiquement
+            </label>
+            {envoi && <span className={styles.petit}>{fondBlanc ? 'Mise sur fond blanc et envoi des photos…' : 'Envoi des photos…'}</span>}
+            {info && (
+              <Encart ton="info" rond={false}>
+                {info}
+              </Encart>
+            )}
           </div>
           <Case name="actif" defaultChecked={enEdition?.actif ?? true}>
             Visible sur la boutique

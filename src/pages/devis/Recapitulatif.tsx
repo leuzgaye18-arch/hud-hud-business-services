@@ -5,7 +5,7 @@ import { fcfa } from '../../donnees/format'
 import { phraseHoraires } from '../../donnees/horaires'
 import { useHoraires } from '../../donnees/site'
 import styles from './Recapitulatif.module.css'
-import { appareilDe, libelles, modeDe, modesRemise, modesPour, serviceDe } from './services'
+import { appareilDe, detailMode, libelles, modeDe, modesRemise, modesPour, serviceDe } from './services'
 
 const garanties = (horaires: string) => [
   'Aucune création de compte obligatoire.',
@@ -49,7 +49,7 @@ export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?:
           <p className={styles.libelle}>Votre appareil</p>
           <p>
             {modesPour(demande?.service).length > 1
-              ? `${modesRemise[modeDe(demande!)].nom} · ${modesRemise[modeDe(demande!)].detail}`
+              ? `${modesRemise[modeDe(demande!)].nom} · ${detailMode(demande?.service, modeDe(demande!))}`
               : 'Un technicien se déplace chez vous'}
           </p>
         </div>
