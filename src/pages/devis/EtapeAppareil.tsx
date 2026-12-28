@@ -8,7 +8,8 @@ import { serviceDe, services, type ServiceDevis } from './services'
 
 /**
  * Étape 1 : le service. Figma : « Client Devis Appareil » (1325:169348).
- * Depuis l'accueil, /client/devis?service=… choisit directement le service et ouvre l'étape 2.
+ * Depuis l'accueil, /client/devis?service=… choisit directement le service et ouvre l'étape 2
+ * (avec &modele=…&panne=… : le modèle et le problème sont déjà cochés, ex. nettoyage de clim).
  */
 export function EtapeAppareil() {
   const { demande, modifier } = useDevis()
@@ -16,16 +17,19 @@ export function EtapeAppareil() {
   const [parametres] = useSearchParams()
   const [ecoute, setEcoute] = useState<ServiceDevis>()
 
-  function choisir(id: string) {
+  function choisir(id: string, modele?: string, panne?: string) {
     // Autre service : le modèle, les problèmes et la photo choisis avant ne valent plus.
-    if (demande.service !== id)
-      modifier({ service: id, modele: undefined, format: undefined, pannes: [], autrePanne: '', photo: undefined })
+    if (demande.service !== id || modele)
+      modifier({ service: id, modele, format: undefined, pannes: panne ? [panne] : [], autrePanne: '', photo: undefined })
     naviguer('/client/devis/panne')
   }
 
   const direct = serviceDe(parametres.get('service') ?? undefined)
   useEffect(() => {
-    if (direct) choisir(direct.id)
+    if (!direct) return
+    const modele = direct.modeles.find((m) => m.id === parametres.get('modele'))?.id
+    const panne = direct.pannes.find((p) => p.id === parametres.get('panne') && (!p.modeles || (modele && p.modeles.includes(modele))))?.id
+    choisir(direct.id, modele, panne)
   }, [direct])
 
   return (

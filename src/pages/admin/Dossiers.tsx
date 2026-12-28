@@ -25,6 +25,7 @@ import { totalLignes, typesLigne, type LigneDevis, type TypeLigne } from '../../
 import { dateFr, estDemain, finGarantie, garantieActive, jourIso, souhaitFr } from '../../donnees/dates'
 import { aLAtelier, moyensFrais, remiseDe, statutsDossier, type DossierConsole, type MoyenFrais, type StatutDossier } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
+import { fraisDeplacement, FORFAIT_CLIM, lignesProposees, nettoyageClimSeul } from '../../donnees/deplacement'
 import { coutPieces, margeDossier, type ChoixPiece } from '../../donnees/stock'
 import { conflits, creneaux } from '../../donnees/planning'
 import { enConge, periodeConge } from '../../donnees/conges'
@@ -908,14 +909,16 @@ function ReponseDevisAdmin({ d }: { d: DossierConsole }) {
 function DevisDetaille({ d }: { d: DossierConsole }) {
   const essai = useEssai()
   const modifiable = d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement
+  // Migration 0034 : premier devis d'une intervention sur place, déplacement (ou forfait clim) déjà proposé.
   const [lignes, setLignes] = useState<(LigneDevis & { texte: string })[]>(() =>
-    (d.lignes ?? []).map((l) => ({ ...l, texte: String(l.montant) })),
+    (d.lignes?.length || d.tarif !== undefined ? (d.lignes ?? []) : lignesProposees(d)).map((l) => ({ ...l, texte: l.montant ? String(l.montant) : '' })),
   )
+  const fraisZone = fraisDeplacement(d.zone)
   const propres = lignes.map(({ texte, ...l }) => ({ ...l, montant: Number(texte.replace(/\D/g, '')) || 0 }))
   const total = totalLignes(propres)
   const change = (i: number, c: Partial<LigneDevis & { texte: string }>) => setLignes(lignes.map((l, j) => (j === i ? { ...l, ...c } : l)))
   const ajouter = (type: TypeLigne) =>
-    lignes.length < 15 && setLignes([...lignes, { type, libelle: type === 'piece' ? '' : typesLigne[type], montant: 0, texte: type === 'deplacement' ? '2500' : '' }])
+    lignes.length < 15 && setLignes([...lignes, { type, libelle: type === 'piece' ? '' : typesLigne[type], montant: 0, texte: type === 'deplacement' && fraisZone ? String(fraisZone) : '' }])
   const enregistrer = () =>
     void essai(
       () => enregistrerLignesDevis(d, propres),
@@ -943,6 +946,16 @@ function DevisDetaille({ d }: { d: DossierConsole }) {
             Découpez le prix (main-d’œuvre, pièces, déplacement). Le prix du dossier devient le total ; le client voit chaque ligne, jamais le
             prix d’achat des pièces.
           </p>
+          {nettoyageClimSeul(d) ? (
+            <p className={styles.discret}>Nettoyage de clim : {fcfa(FORFAIT_CLIM)} par climatiseur, déplacement compris. Recharge de gaz en plus.</p>
+          ) : (
+            (d.mode ?? 'sur_place') === 'sur_place' && (
+              <p className={styles.discret}>
+                Déplacement {fraisZone ? `${d.zone} : ${fcfa(fraisZone)}` : 'hors des zones listées : montant à fixer'}, toujours dû (ajouté au
+                diagnostic si le client refuse).
+              </p>
+            )
+          )}
           {lignes.map((l, i) => (
             <div key={i} className={styles.ligneDevis}>
               <Liste label={`Ligne ${i + 1} : type`} masquerLabel value={l.type} onChange={(e) => change(i, { type: e.target.value as TypeLigne })}>

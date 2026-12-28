@@ -8,7 +8,7 @@ import { aRacheter, lienWhatsappVers, lireMateriels, noterRelanceDossier, useAdm
 import type { DossierConsole } from '../../donnees/console'
 import { echeanceContrat, factureEnRetard, joursAvant, periodeFr, type Contrat } from '../../donnees/contrats'
 import { jourIso, souhaitFr } from '../../donnees/dates'
-import { diagnosticAEncaisser, diagnosticDu } from '../../donnees/diagnostic'
+import { diagnosticAEncaisser, diagnosticDu, nomFraisRefus } from '../../donnees/diagnostic'
 import { fcfa } from '../../donnees/format'
 import { modeleDossier } from '../../donnees/messagesWhatsapp'
 import { serveurActif } from '../../serveur'
@@ -29,7 +29,7 @@ export function relancesDuJour(dossiers: DossierConsole[], maintenant = Date.now
   const liste: Relance[] = []
   for (const d of dossiers) {
     // Migration 0032 : devis refusé, le diagnostic se règle quand le client récupère son appareil (dossier annulé).
-    if (diagnosticAEncaisser(d)) liste.push({ d, raison: `Frais de diagnostic à encaisser (devis refusé) · ${fcfa(diagnosticDu(d))}` })
+    if (diagnosticAEncaisser(d)) liste.push({ d, raison: `${nomFraisRefus(d.lignes)} à encaisser (devis refusé) · ${fcfa(diagnosticDu(d))}` })
     if (d.statut === 'annulee') continue
     const surPlace = !d.mode || d.mode === 'sur_place'
     // Les rendez-vous de demain sont dans la carte « À prévenir pour demain » (migration 0027).

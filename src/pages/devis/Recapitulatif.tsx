@@ -5,7 +5,7 @@ import { fcfa } from '../../donnees/format'
 import { phraseHoraires } from '../../donnees/horaires'
 import { useHoraires } from '../../donnees/site'
 import styles from './Recapitulatif.module.css'
-import { appareilDe, detailMode, libelles, modeDe, modesRemise, modesPour, serviceDe } from './services'
+import { appareilDe, detailMode, libelles, modeDe, modesRemise, modesPour, phraseFrais, serviceDe } from './services'
 
 const garanties = (horaires: string) => [
   'Aucune création de compte obligatoire.',
@@ -48,10 +48,11 @@ export function Recapitulatif({ demande, apercu }: { demande?: Demande; apercu?:
         <div className={styles.pannes}>
           <p className={styles.libelle}>Votre appareil</p>
           <p>
-            {modesPour(demande?.service).length > 1
+            {modesPour(demande?.service).length > 1 && !demande?.pannes.includes('nettoyage_clim')
               ? `${modesRemise[modeDe(demande!)].nom} · ${detailMode(demande?.service, modeDe(demande!))}`
               : 'Un technicien se déplace chez vous'}
           </p>
+          {phraseFrais(demande!) && <p>{phraseFrais(demande!)}</p>}
         </div>
       )}
       <div className={styles.fourchette}>

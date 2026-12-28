@@ -17,6 +17,7 @@ import {
 import type { DossierConsole } from '../../donnees/console'
 import {
   diagnosticDu,
+  nomFraisRefus,
   messageArrivee,
   moyensDiagnostic,
   nomOccasion,
@@ -45,7 +46,7 @@ export function DiagnosticAdmin({ d }: { d: DossierConsole }) {
     <div className={styles.section}>
       <p className={`${styles.etiquette} ${styles.avecIcone}`}>
         <Stethoscope size={16} aria-hidden="true" />
-        Frais de diagnostic · {fcfa(du)} (devis refusé)
+        {nomFraisRefus(d.lignes)} · {fcfa(du)} (devis refusé)
       </p>
       <p className={d.diagnostic ? styles.vert : styles.orange} role="status">
         {!d.diagnostic

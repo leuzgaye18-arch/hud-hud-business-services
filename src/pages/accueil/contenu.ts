@@ -9,6 +9,7 @@ import domotique from '../../assets/photos/domotique.webp'
 import maintenanceTpe from '../../assets/photos/maintenance-tpe.webp'
 import maintenance from '../../assets/photos/maintenance.webp'
 import reparationElectromenager from '../../assets/photos/reparation-electromenager.webp'
+import reparationElectromenagerAtelier from '../../assets/photos/reparation-electromenager-atelier.webp'
 import reparationImprimantes from '../../assets/photos/reparation-imprimantes.webp'
 import reparationInformatique from '../../assets/photos/reparation-informatique.webp'
 import reparationTelephones from '../../assets/photos/reparation-telephones.webp'
@@ -73,6 +74,9 @@ export const engagements = [
     texte: 'Intervention sur site ou dépôt atelier sécurisé.',
   },
 ]
+
+/** Devis déjà réglé sur la clim et le nettoyage (forfait). */
+const NETTOYAGE_CLIM = 'electromenager&modele=clim&panne=nettoyage_clim'
 
 export const services: Service[] = [
   {
@@ -149,12 +153,20 @@ export const services: Service[] = [
     prix: '10 000 FCFA',
   },
   {
-    photo: reparationElectromenager,
+    photo: reparationElectromenagerAtelier,
     meta: '09. 24h – 72h · Garantie 3 mois pièces & main-d’œuvre',
     titre: 'Réparation d’électroménagers',
     devis: 'electromenager',
     texte: 'Réfrigérateurs, lave-linge, climatiseurs, fours et micro-ondes : diagnostic, pièces, recharge de gaz et entretien.',
     prix: '15 000 FCFA',
+  },
+  {
+    photo: reparationElectromenager,
+    meta: '10. 1 h par clim, déplacement compris · Garantie 3 mois',
+    titre: 'Nettoyage de climatiseur',
+    devis: NETTOYAGE_CLIM,
+    texte: 'Filtres, unité intérieure et extérieure, évacuation de l’eau et contrôle du gaz. Forfait par clim, déplacement compris ; recharge de gaz en plus.',
+    prix: '20 000 FCFA',
   },
 ]
 
@@ -190,7 +202,8 @@ export function devisDe(nom: string) {
   const n = nom.toLowerCase()
   if (/t[ée]l[ée]phone|tablette|mobile/.test(n)) return 'telephone-tablette'
   if (/imprimante/.test(n)) return 'imprimante'
-  if (/[ée]lectrom[ée]nager|r[ée]frig[ée]rateur|frigo|lave-linge|climatis/.test(n)) return 'electromenager'
+  if (/nettoyage|entretien/.test(n) && /clim/.test(n)) return NETTOYAGE_CLIM
+  if (/[ée]lectrom[ée]nager|r[ée]frig[ée]rateur|frigo|lave-linge|climatis|\bclim\b/.test(n)) return 'electromenager'
   if (/tpe|maintenance/.test(n)) return 'maintenance-tpe'
   if (/cam[ée]ra|surveillance/.test(n)) return 'camera'
   if (/r[ée]seau|wi-?fi/.test(n)) return 'reseau-wifi'

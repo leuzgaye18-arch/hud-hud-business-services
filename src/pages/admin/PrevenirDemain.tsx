@@ -4,19 +4,21 @@ import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte } from '../../components/ui'
 import { lienWhatsappVers, marquerPrevenu, useAdmin } from '../../donnees/administration'
-import { entretiensAProposer, rappelsDemain, type Rappel } from '../../donnees/rappels'
+import { campagneClim, entretiensAProposer, rappelsDemain, type Rappel } from '../../donnees/rappels'
 import { serveurActif } from '../../serveur'
 import { useAction } from './commun'
 
 /** Migration 0027 : clients à prévenir la veille de leur rendez-vous ou de leur visite d'entretien. */
 export function PrevenirDemain() {
-  const { dossiers, contrats = [], prestataires, rappels = [] } = useAdmin()
+  const { dossiers, commandes, contrats = [], prestataires, rappels = [] } = useAdmin()
   const notifier = useNotifier()
   const agir = useAction()
   const demain = rappelsDemain(dossiers, contrats, (id) => prestataires.find((p) => p.id === id)?.nom)
   // Migration 0028 : entretiens à proposer six mois après l'intervention.
   const entretiens = entretiensAProposer(dossiers)
-  const liste: Rappel[] = [...demain, ...entretiens]
+  // Migration 0034 : en mars, les clients qui ont une clim, pour le nettoyage avant la chaleur.
+  const clims = campagneClim(dossiers, commandes)
+  const liste: Rappel[] = [...demain, ...entretiens, ...clims]
   const restants = liste.filter((r) => !rappels.includes(r.cle)).length
   return (
     <Carte>
@@ -25,7 +27,7 @@ export function PrevenirDemain() {
         À prévenir ({restants})
       </h2>
       {liste.length === 0 ? (
-        <p className={styles.discret}>Aucun rendez-vous ni visite d’entretien demain, aucun entretien à proposer.</p>
+        <p className={styles.discret}>Aucun rendez-vous ni visite d’entretien demain, aucun entretien ni nettoyage de clim à proposer.</p>
       ) : (
         <ul className={styles.relances}>
           {liste.map((r) => {

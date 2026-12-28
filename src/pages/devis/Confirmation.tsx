@@ -20,7 +20,7 @@ import { contact } from '../../mise-en-page/contact'
 import { useDevis } from './Devis'
 import { Etapes } from './Etapes'
 import { lienDemande } from './messageWhatsapp'
-import { appareilDe, libelles, SANS_PANNE, serviceDe } from './services'
+import { appareilDe, libelles, phraseFrais, SANS_PANNE, serviceDe } from './services'
 
 const suite = [
   {
@@ -148,7 +148,7 @@ export function Confirmation() {
             <strong>{appareil.fourchette.join(' – ')}</strong>
             <p>
               Tarif final confirmé avant toute intervention. Diagnostic : {fcfa(fraisDiagnostic(appareil.id))}, compris dans la réparation si vous
-              acceptez le devis ; seul le diagnostic est dû si vous le refusez.
+              acceptez le devis ; seul le diagnostic est dû si vous le refusez.{phraseFrais(demande) ? ` ${phraseFrais(demande)}` : ''}
             </p>
           </div>
         </aside>

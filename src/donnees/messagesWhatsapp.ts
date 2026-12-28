@@ -2,6 +2,7 @@ import { contact } from '../mise-en-page/contact'
 import type { CommandeConsole, DossierConsole, StatutCommande, StatutDossier } from './console'
 import { totalCommande } from './console'
 import { dateFr } from './dates'
+import { nettoyageClimSeul, phraseDeplacement, phraseForfaitClim } from './deplacement'
 import { fcfa } from './format'
 
 /**
@@ -29,9 +30,9 @@ export function modelesDossier(d: DossierConsole): ModeleMessage[] {
       ? 'Un livreur passe récupérer votre appareil : nous vous appelons pour fixer l’heure. Récupération : 2 500 FCFA, retour chez vous offert.'
       : d.mode === 'depot'
         ? `Vous pouvez déposer votre appareil à notre atelier : ${atelier}, aux heures d’ouverture.`
-        : creneau
-          ? `Rendez-vous prévu : ${creneau}.`
-          : 'Nous vous confirmons le rendez-vous très vite.'
+        : `${creneau ? `Rendez-vous prévu : ${creneau}.` : 'Nous vous confirmons le rendez-vous très vite.'} ${
+            nettoyageClimSeul(d) ? phraseForfaitClim : phraseDeplacement(d.zone)
+          }`
   return [
     {
       id: 'recue',

@@ -34,6 +34,7 @@ import maintenance from '../../assets/photos/maintenance-tpe.webp'
 import { contact } from '../../mise-en-page/contact'
 import { appareils } from './appareils'
 import { souhaitFr, type Moment } from '../../donnees/dates'
+import { PANNE_NETTOYAGE_CLIM, phraseDeplacement, phraseForfaitClim } from '../../donnees/deplacement'
 
 /**
  * Demande de devis en 3 étapes :
@@ -64,6 +65,8 @@ export type ServiceDevis = {
   formats?: Format[]
   questionPanne: string
   pannes: Panne[]
+  /** Migration 0034 : modèles trop gros pour le livreur, technicien sur place choisi par défaut. */
+  surPlacePour?: string[]
   /** Appareil qu'on peut apporter à l'atelier : le client choisit livreur, dépôt ou technicien sur place. */
   transportable?: boolean
   /** Migration 0033 : précision propre au service sous un mode (ex. électroménager : gros appareils sur place). */
@@ -296,9 +299,10 @@ export const services: ServiceDevis[] = [
     aPartirDe: '15 000',
     dansPhrase: 'appareil',
     appareil: 'electromenager',
+    surPlacePour: ['froid', 'lavage', 'clim'],
     detailsModes: {
       livraison: '2 500 FCFA · petits appareils (micro-ondes, mixeur…), retour offert',
-      sur_place: 'Gros appareils : réfrigérateur, lave-linge, climatiseur',
+      sur_place: 'Gros appareils (frigo, lave-linge, clim) · déplacement 5 000 FCFA',
     },
     questionModele: 'Quel appareil ?',
     modeles: [
@@ -321,7 +325,8 @@ export const services: ServiceDevis[] = [
       { id: 'erreur', nom: 'Code d’erreur affiché' },
       { id: 'courant', nom: 'Fait sauter le courant' },
       { id: 'installation', nom: 'Installation ou déplacement', modeles: ['clim', 'lavage'] },
-      { id: 'entretien', nom: 'Entretien et nettoyage', modeles: ['clim', 'froid'] },
+      { id: 'nettoyage_clim', nom: PANNE_NETTOYAGE_CLIM, modeles: ['clim'] },
+      { id: 'entretien', nom: 'Entretien et nettoyage', modeles: ['froid'] },
     ],
   },
 ]
@@ -376,6 +381,12 @@ export function libelles(d: Choix) {
 
 export const SANS_PANNE = 'Problème à préciser par le technicien'
 
+/** Migration 0034 : forfait de nettoyage de clim (déplacement compris), sinon frais de déplacement sur place. */
+export function phraseFrais(d: Choix & { zone?: string }) {
+  if (d.pannes.includes('nettoyage_clim')) return phraseForfaitClim
+  return modeDe(d) === 'sur_place' ? phraseDeplacement(d.zone) : undefined
+}
+
 /**
  * Texte envoyé avec la demande (colonne detail, 1 000 caractères au plus) :
  * modèle et problèmes en tête, puis la précision libre du client.
@@ -407,7 +418,7 @@ export const modesRemise: Record<ModeRemise, { nom: string; detail: string; cour
     court: `Livreur (${FRAIS_RECUPERATION}, retour offert)`,
   },
   depot: { nom: 'Je le dépose à l’atelier', detail: `Gratuit · ${ATELIER}`, court: `Dépôt à l’atelier (${ATELIER})` },
-  sur_place: { nom: 'Un technicien vient sur place', detail: 'Entreprises et structures', court: 'Technicien sur place' },
+  sur_place: { nom: 'Un technicien vient sur place', detail: 'Déplacement 5 000 FCFA · entreprises et gros appareils', court: 'Technicien sur place' },
 }
 
 /** Précision affichée sous un mode : celle du service si elle existe, sinon la générale. */
@@ -423,7 +434,11 @@ export function souhaitDe(d: Pick<Choix, 'service' | 'mode'> & { jour?: string; 
 }
 
 /** Mode retenu : le choix du client s'il est possible, sinon le premier proposé (livreur, ou sur place). */
-export function modeDe(d: Pick<Choix, 'service' | 'mode'>): ModeRemise {
+export function modeDe(d: Pick<Choix, 'service' | 'mode'> & { modele?: string; pannes?: string[] }): ModeRemise {
   const possibles = modesPour(d.service)
-  return d.mode && possibles.includes(d.mode) ? d.mode : possibles[0]
+  // Migration 0034 : le nettoyage de clim se fait toujours chez le client.
+  if (d.pannes?.includes('nettoyage_clim')) return 'sur_place'
+  if (d.mode && possibles.includes(d.mode)) return d.mode
+  // Gros appareil (frigo, lave-linge, clim) : technicien sur place proposé d'abord.
+  return d.modele && serviceDe(d.service)?.surPlacePour?.includes(d.modele) ? 'sur_place' : possibles[0]
 }

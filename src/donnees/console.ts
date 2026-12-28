@@ -386,7 +386,7 @@ const dossiersMaquette: DossierConsole[] = [
     description: 'Installation de caméras de surveillance avec accès sécurisé sur téléphone.',
     estimation: '37 000 FCFA – 50 000 FCFA',
     tarif: 45000,
-    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 15000 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 2500 }],
+    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 12500 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 5000 }],
     prestataire: 'aminata',
     statut: 'cours',
     arrivee: '09 h 10',

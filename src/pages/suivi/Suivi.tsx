@@ -6,6 +6,7 @@ import { Bouton } from '../../components/Bouton'
 import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
 import { fcfa } from '../../donnees/format'
+import { deplacementDevis } from '../../donnees/deplacement'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
@@ -173,7 +174,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
             )}
             {dossier.diagnostic && !dossier.retourGarantie && (dossier.statut !== 'termine' || dossier.diagnostic.du) && (
               <div>
-                <dt>Diagnostic :</dt>
+                <dt>{deplacementDevis(dossier.lignes) > 0 ? 'Diagnostic et déplacement' : 'Diagnostic'} :</dt>
                 <dd className={dossier.diagnostic.du && !dossier.diagnostic.regleLe && !dossier.diagnostic.offert ? styles.aRegler : undefined}>
                   {dossier.diagnostic.du && dossier.diagnostic.offert ? (
                     <span className={styles.phrase}>Offert par Hud Hud</span>
@@ -624,7 +625,11 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
   // Migration 0032 : le diagnostic est compris dans le prix si le client accepte.
-  const diagnostic = dossier.diagnostic ? ` Le diagnostic (${fcfa(dossier.diagnostic.montant)}) est compris dans ce prix.` : ''
+  const diagnostic = dossier.diagnostic
+    ? deplacementDevis(dossier.lignes) > 0
+      ? ` Le diagnostic et le déplacement (${fcfa(dossier.diagnostic.montant)}) sont compris dans ce prix.`
+      : ` Le diagnostic (${fcfa(dossier.diagnostic.montant)}) est compris dans ce prix.`
+    : ''
 
   async function repondre(reponse: 'acceptee' | 'refusee') {
     setErreur('')

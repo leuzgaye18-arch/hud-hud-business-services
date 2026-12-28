@@ -175,7 +175,7 @@ export const dossiers: Dossier[] = [
     devis: '37 000 FCFA – 50 000 FCFA',
     confirme: '45 000 FCFA',
     reponseDevis: { montant: 45000, reponse: null, le: null, rappel: false },
-    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 15000 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 2500 }],
+    lignes: [{ type: 'main_oeuvre', libelle: 'Pose et paramétrage', montant: 12500 }, { type: 'piece', libelle: 'Caméra IP extérieure', montant: 22500 }, { type: 'piece', libelle: 'Câbles et fixations', montant: 5000 }, { type: 'deplacement', libelle: 'Déplacement Almadies', montant: 5000 }],
     remise: { code: 'BIENVENUE', type: 'montant', valeur: 3000, parrainage: false, avoir: 0, montant: 3000 },
     etape: 3,
     resume: 'Almadies - Ngor · Montant confirmé 45 000 FCFA',

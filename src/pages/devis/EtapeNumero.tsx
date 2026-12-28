@@ -36,6 +36,8 @@ export function EtapeNumero() {
   const aujourdhui = jourIso()
   const demain = jourIso(1)
   const [autreJour, setAutreJour] = useState(Boolean(demande.jour && demande.jour !== aujourdhui && demande.jour !== demain))
+  // Migration 0034 : le nettoyage de clim se fait sur place, sans autre choix.
+  const modesClient: ModeRemise[] = demande.pannes.includes('nettoyage_clim') ? ['sur_place'] : modesPour(demande.service)
   const choisirJour = (jour?: string) => modifier({ jour, ...(!jour && { moment: undefined }) })
 
   async function envoyer(e: FormEvent) {
@@ -87,13 +89,13 @@ export function EtapeNumero() {
         ← Changer la panne ou la photo
       </Link>
 
-      {modesPour(demande.service).length > 1 && (
+      {modesClient.length > 1 && (
         <fieldset className={cartes.groupe}>
           <legend>
             <h2>Comment souhaitez-vous nous confier votre appareil&nbsp;?</h2>
           </legend>
           <div className={cartes.modeles}>
-            {modesPour(demande.service).map((m) => {
+            {modesClient.map((m) => {
               const Icone = icones[m]
               const choisi = modeDe(demande) === m
               return (

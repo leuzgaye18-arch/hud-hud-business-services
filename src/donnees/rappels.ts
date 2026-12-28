@@ -1,4 +1,5 @@
-import type { DossierConsole } from './console'
+import type { CommandeConsole, DossierConsole } from './console'
+import { concerneClim, FORFAIT_CLIM, textePrix } from './deplacement'
 import type { Contrat } from './contrats'
 import { dateFr, estDemain, jourIso } from './dates'
 
@@ -89,16 +90,24 @@ export function entretiensAProposer(dossiers: DossierConsole[], maintenant = new
     if (retard < 0 || retard > 30 * 864e5) continue
     // Déjà revenu depuis pour le même appareil : pas besoin de rappel.
     if (dossiers.some((x) => x.code !== d.code && x.telephone === d.telephone && x.appareil === d.appareil && (x.creeLe ?? '') > fin)) continue
+    // Migration 0034 : pour une clim, le message propose le forfait de nettoyage.
+    const clim = concerneClim(d)
     liste.push({
       cle: `entretien:${d.code}`,
       titre: `${d.code} · ${d.client}`,
       quand: echeance.toISOString(),
-      detail: `Entretien conseillé · ${minuscule(d.appareil)} réparé le ${dateFr(fin, false).toLowerCase()}`,
+      detail: clim
+        ? `Nettoyage de clim conseillé · intervention du ${dateFr(fin, false).toLowerCase()}`
+        : `Entretien conseillé · ${minuscule(d.appareil)} réparé le ${dateFr(fin, false).toLowerCase()}`,
       telephone: d.telephone,
       message: [
         `Bonjour ${prenom(d.client)},`,
-        `il y a six mois, Hud Hud est intervenu sur votre ${minuscule(d.appareil)} (dossier *${d.code}*).`,
-        'Un petit entretien (nettoyage, contrôle, mises à jour) le garde en forme plus longtemps. Voulez-vous fixer un rendez-vous ?',
+        clim
+          ? `il y a six mois, Hud Hud est intervenu sur votre climatiseur (dossier *${d.code}*).`
+          : `il y a six mois, Hud Hud est intervenu sur votre ${minuscule(d.appareil)} (dossier *${d.code}*).`,
+        clim
+          ? `Un nettoyage tous les six mois garde la clim efficace et réduit la facture d’électricité : ${textePrix(FORFAIT_CLIM)} par clim, déplacement compris. Voulez-vous fixer un rendez-vous ?`
+          : 'Un petit entretien (nettoyage, contrôle, mises à jour) le garde en forme plus longtemps. Voulez-vous fixer un rendez-vous ?',
         `Demandez votre devis ici : ${location.origin}/client/devis`,
         '',
         signature,
@@ -107,4 +116,55 @@ export function entretiensAProposer(dossiers: DossierConsole[], maintenant = new
     })
   }
   return liste
+}
+
+/* ---------- Migration 0034 : campagne de nettoyage des clims, en mars ---------- */
+
+/** Mois de la campagne (0 = janvier) : mars, avant la chaleur. */
+export const MOIS_CAMPAGNE_CLIM = 2
+const chiffres = (t: string) => t.replace(/\D/g, '')
+const achatClim = (c: CommandeConsole) => c.statut === 'livree' && c.lignes.some(([nom]) => /climatis|\bsplit\b/i.test(nom))
+
+/**
+ * En mars, chaque client qui a une clim (intervention terminée sur une clim, ou clim achetée en boutique)
+ * est à prévenir une fois : clé « clim:ANNÉE:NUMÉRO ». Pas de rappel s'il a déjà demandé une intervention clim cette année.
+ */
+export function campagneClim(dossiers: DossierConsole[], commandes: CommandeConsole[], maintenant = new Date()): Rappel[] {
+  // Jusqu'au 30 mars : un client noté « prévenu » le 1er reste lu comme prévenu (rappels des 30 derniers jours).
+  if (maintenant.getMonth() !== MOIS_CAMPAGNE_CLIM || maintenant.getDate() > 30) return []
+  const annee = maintenant.getFullYear()
+  const debut = `${annee}-01-01`
+  const clients = new Map<string, { nom: string; telephone: string; vers: string; origine: string }>()
+  for (const d of dossiers) {
+    if (d.statut !== 'terminee' || !d.telephone || !concerneClim(d)) continue
+    const n = chiffres(d.telephone)
+    if (!clients.has(n)) clients.set(n, { nom: d.client, telephone: d.telephone, vers: `/admin/dossiers?dossier=${d.code}`, origine: `intervention ${d.code}` })
+  }
+  for (const c of commandes) {
+    if (!achatClim(c) || !c.telephone) continue
+    const n = chiffres(c.telephone)
+    if (!clients.has(n)) clients.set(n, { nom: c.client, telephone: c.telephone, vers: `/admin/commandes/${c.numero}`, origine: `achat ${c.numero}` })
+  }
+  const liste: Rappel[] = []
+  for (const [n, c] of clients) {
+    const dejaFait = dossiers.some((d) => chiffres(d.telephone) === n && concerneClim(d) && (d.creeLe ?? '') >= debut)
+    if (dejaFait) continue
+    liste.push({
+      cle: `clim:${annee}:${n}`,
+      titre: c.nom,
+      quand: `${annee}-03-01T09:00:00`,
+      detail: `Campagne clim avant la chaleur · ${c.origine}`,
+      telephone: c.telephone,
+      message: [
+        `Bonjour ${prenom(c.nom)},`,
+        'la chaleur arrive : c’est le bon moment pour faire nettoyer votre climatiseur.',
+        `Un nettoyage garde la clim efficace et réduit la facture d’électricité : ${textePrix(FORFAIT_CLIM)} par clim, déplacement compris.`,
+        `Demandez votre rendez-vous ici : ${location.origin}/client/devis ou répondez simplement à ce message.`,
+        '',
+        signature,
+      ].join('\n'),
+      vers: c.vers,
+    })
+  }
+  return liste.sort((a, b) => a.titre.localeCompare(b.titre))
 }

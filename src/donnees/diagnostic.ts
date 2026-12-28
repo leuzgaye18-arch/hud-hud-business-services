@@ -3,6 +3,8 @@
  * Mêmes règles que le serveur (frais_diagnostic, diagnostic_du, admin_attente_client, admin_decider_recuperee).
  */
 
+import { deplacementDevis } from './deplacement'
+
 /* ---------- Frais de diagnostic ---------- */
 
 export const DIAGNOSTIC_ORDINATEUR = 5000
@@ -17,10 +19,25 @@ export const moyensDiagnostic: Record<MoyenDiagnostic, string> = { especes: 'Esp
 /** Côté administration : encaissement noté (ou frais offerts). */
 export type DiagnosticDossier = { moyen: MoyenDiagnostic; montant: number; le: string; par?: string }
 
+/** Migration 0034 : le diagnostic, plus le déplacement du devis (toujours dû). */
+export const fraisRefus = (d: { appareil: string; lignes?: { type: string; montant: number }[] }) =>
+  fraisDiagnostic(d.appareil) + deplacementDevis(d.lignes)
+
 /** Dû quand le client a refusé : dossier annulé après un prix confirmé, jamais pour un retour sous garantie. */
-export function diagnosticDu(d: { statut: string; tarif?: number; retourDe?: string; appareil: string; diagnostic?: DiagnosticDossier }) {
-  return d.statut === 'annulee' && d.tarif !== undefined && !d.retourDe ? (d.diagnostic?.montant ?? fraisDiagnostic(d.appareil)) : 0
+export function diagnosticDu(d: {
+  statut: string
+  tarif?: number
+  retourDe?: string
+  appareil: string
+  lignes?: { type: string; montant: number }[]
+  diagnostic?: DiagnosticDossier
+}) {
+  return d.statut === 'annulee' && d.tarif !== undefined && !d.retourDe ? (d.diagnostic?.montant ?? fraisRefus(d)) : 0
 }
+
+/** « Frais de diagnostic » ou « Diagnostic et déplacement » selon le devis. */
+export const nomFraisRefus = (lignes?: { type: string; montant: number }[]) =>
+  deplacementDevis(lignes) > 0 ? 'Diagnostic et déplacement' : 'Frais de diagnostic'
 
 /** Dû et pas encore réglé (ni offert). */
 export const diagnosticAEncaisser = (d: Parameters<typeof diagnosticDu>[0]) => diagnosticDu(d) > 0 && !d.diagnostic
