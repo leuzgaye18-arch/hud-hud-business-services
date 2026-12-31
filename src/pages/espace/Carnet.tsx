@@ -69,9 +69,14 @@ export function Carnet() {
       <EnTetePage
         titre="Carnet de mes appareils"
         actions={
-          <Bouton variante="contour" taille="large" to="/client/espace">
-            Retour à mon espace
-          </Bouton>
+          <>
+            <Bouton variante="marine" taille="large" to="/client/parc">
+              Mon parc d’équipements
+            </Bouton>
+            <Bouton variante="contour" taille="large" to="/client/espace">
+              Retour à mon espace
+            </Bouton>
+          </>
         }
       >
         Toutes les interventions Hud Hud sur vos appareils : travaux, pièces posées, garanties et bons signés.

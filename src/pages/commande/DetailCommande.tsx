@@ -8,6 +8,7 @@ import { dateHeure, dateLongue, fcfa } from '../../donnees/format'
 import { Chargement } from '../../components/Chargement'
 import { useCommandesClient } from '../../donnees/espaceClient'
 import { annulerCommande, libelles, lieuDe, nomMoyen, statuts, totalCommandeClient, type Commande } from '../../donnees/magasin'
+import { compteOuvert } from '../../serveur'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { PageIntrouvable } from '../PageIntrouvable'
 import styles from './commande.module.css'
@@ -118,6 +119,12 @@ export function DetailCommande() {
             <Bouton taille="large" to={`/client/commandes/${numero}/facture`}>
               Télécharger la facture
             </Bouton>
+            {/* Passeport numérique : proposé une fois le matériel livré, sur un compte Google. */}
+            {commande.statut === 'livree' && compteOuvert() && (
+              <Bouton variante="marine" taille="large" to="/client/parc">
+                Ajouter à mon parc d’équipements
+              </Bouton>
+            )}
             {!remise && (
               <Bouton variante="contour" taille="large" to={`/client/commandes/${numero}/recu`}>
                 Voir le reçu

@@ -52,6 +52,10 @@ const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
 const Espace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.Espace })))
 const Carnet = lazy(() => import('./pages/espace/Carnet').then((m) => ({ default: m.Carnet })))
+const Parc = lazy(() => import('./pages/parc/Parc').then((m) => ({ default: m.Parc })))
+const Passeport = lazy(() => import('./pages/parc/Passeport').then((m) => ({ default: m.Passeport })))
+const FichePublique = lazy(() => import('./pages/parc/FichePublique').then((m) => ({ default: m.FichePublique })))
+const Equipements = lazy(() => import('./pages/admin/Equipements').then((m) => ({ default: m.Equipements })))
 const Reprise = lazy(() => import('./pages/reprise/Reprise').then((m) => ({ default: m.Reprise })))
 const SuiviReprise = lazy(() => import('./pages/reprise/Reprise').then((m) => ({ default: m.SuiviReprise })))
 const PageLegale = lazy(() => import('./pages/informations/PageLegale').then((m) => ({ default: m.PageLegale })))
@@ -169,6 +173,9 @@ const routeur = createBrowserRouter([
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
           { path: 'carnet', element: charger(<Carnet />) },
+          { path: 'parc', element: charger(<Parc />) },
+          { path: 'parc/:id', element: charger(<Passeport />) },
+          { path: 'e/:jeton', element: charger(<FichePublique />) },
           { path: 'reprise', element: charger(<Reprise />) },
           { path: 'reprise/:code', element: charger(<SuiviReprise />) },
           ...(['conditions', 'confidentialite', 'garantie', 'zones', 'reclamations'] as const).map((page) => ({
@@ -214,6 +221,7 @@ const routeur = createBrowserRouter([
           { path: 'catalogue', element: charger(<Catalogue />) },
           { path: 'materiels', element: charger(<Materiels />) },
           { path: 'clients', element: charger(<Clients />) },
+          { path: 'equipements', element: charger(<Equipements />) },
           { path: 'clients/:telephone', element: charger(<FicheClient />) },
           { path: 'factures-mensuelles/:numero', element: charger(<FactureMensuelleAdmin />) },
           { path: 'depot/:code', element: charger(<FicheDepot />) },

@@ -23,6 +23,7 @@ import {
   Calculator,
   Recycle,
   ClipboardCheck,
+  MonitorSmartphone,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -53,6 +54,7 @@ const liens = [
   { vers: '/admin/inventaire', icone: ClipboardCheck, nom: 'Inventaire du stock' },
   { vers: '/admin/fournisseurs', icone: Truck, nom: 'Fournisseurs' },
   { vers: '/admin/clients', icone: Users, nom: 'Clients & factures' },
+  { vers: '/admin/equipements', icone: MonitorSmartphone, nom: 'Équipements clients' },
   { vers: '/admin/contrats', icone: Building2, nom: 'Contrats entreprises' },
   { vers: '/admin/encaissements', icone: Wallet, nom: 'Encaissements' },
   { vers: '/admin/caisse', icone: Calculator, nom: 'Caisse du jour' },

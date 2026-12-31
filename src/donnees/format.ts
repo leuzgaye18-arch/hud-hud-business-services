@@ -9,3 +9,6 @@ export const dateLongue = (iso: string) =>
 
 export const dateHeure = (iso: string) =>
   `${dateLongue(iso)} · ${new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+
+/** Pour chercher sans tenir compte des accents ni des majuscules. */
+export const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()

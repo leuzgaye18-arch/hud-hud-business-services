@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react'
 import { DoorOpen } from 'lucide-react'
 import { Navigate, Outlet, useBlocker, useLocation, useOutletContext } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
-import { Modale } from '../../components/ui'
+import { Encart, Modale } from '../../components/ui'
 import styles from './Devis.module.css'
 import { Etapes } from './Etapes'
 import { Recapitulatif } from './Recapitulatif'
 import { etape2Complete, type ModeRemise } from './services'
 import type { Moment } from '../../donnees/dates'
 import type { ApercuCode } from '../../donnees/promo'
+import { choisirEquipement, compteOuvert, equipementChoisi } from '../../serveur'
 
 /**
  * service, modele, format, pannes, autrePanne et photo : étapes 1 et 2 (voir services.ts).
@@ -48,6 +49,8 @@ export const useDevis = () => useOutletContext<Contexte>()
 export function Devis() {
   const [demande, setDemande] = useState<Demande>({ detail: '', pannes: [], autrePanne: '' })
   const [apercu, setApercu] = useState<string>()
+  // Équipement choisi depuis son passeport : la demande lui sera rattachée à l’envoi.
+  const [equipement, setEquipement] = useState(() => (compteOuvert() ? equipementChoisi() : null))
   const etape = useLocation().pathname.split('/')[3] ?? ''
 
   useEffect(() => {
@@ -89,6 +92,21 @@ export function Devis() {
           puis laissez votre zone et votre numéro.
         </p>
       </header>
+      {equipement && (
+        <Encart rond={false}>
+          Cette demande sera ajoutée au passeport de « {equipement.nom} ».{' '}
+          <Bouton
+            variante="contour"
+            taille="petit"
+            onClick={() => {
+              choisirEquipement(null)
+              setEquipement(null)
+            }}
+          >
+            Ne pas rattacher
+          </Bouton>
+        </Encart>
+      )}
       <Etapes courante={etape === 'panne' ? 2 : etape === 'numero' ? 3 : 1} demande={demande} />
       <div className={styles.colonnes}>
         <Outlet context={contexte} />

@@ -83,6 +83,9 @@ export function Espace() {
         titre="Mon espace client & historique"
         actions={
           <>
+          <Bouton variante="marine" taille="large" to="/client/parc">
+            Mon parc d’équipements
+          </Bouton>
           <Bouton variante="contour" taille="large" to="/client/carnet">
             Carnet de mes appareils
           </Bouton>

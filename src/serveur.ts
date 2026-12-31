@@ -133,6 +133,7 @@ export async function envoyerDemande(demande: Demande) {
   // Base sans la migration 0020 : le mode reste écrit dans le détail.
   if (error?.code === 'PGRST202') ({ data, error } = await supabase.rpc('creer_demande', champs))
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
+  await rattacherEquipement(data as string)
   return data as string
 }
 
@@ -701,4 +702,66 @@ export async function chargerBoutique(): Promise<Produit[] | null> {
     photos: m.photos.length ? m.photos.map(urlPhotoProduit) : (photosDeSecours[m.id] ?? []),
     description: m.description ?? undefined,
   }))
+}
+
+/* ---------- Passeport des équipements (migration 0035) ---------- */
+
+type QuiAppelle = 'compte' | 'admin' | 'public'
+
+const clientDe = (qui: QuiAppelle) => (qui === 'compte' ? clientCompte() : qui === 'admin' ? clientAdmin() : client())
+
+/** Appelle une fonction de la base avec la session voulue ; l'erreur garde le code du serveur dans `message`. */
+export async function appeler<T>(qui: QuiAppelle, nom: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await (await clientDe(qui)).rpc(nom, args)
+  if (error) throw new Error(error.message)
+  return data as T
+}
+
+const extensions: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' }
+
+/** Dépose un fichier privé d'un équipement ; les photos sont réduites (position GPS effacée). */
+export async function deposerFichierEquipement(qui: 'compte' | 'admin', equipement: string, fichier: File) {
+  const image = fichier.type.startsWith('image/')
+  const contenu = image ? await reduire(fichier) : fichier
+  const type = image ? 'image/jpeg' : fichier.type
+  if (!extensions[type] || contenu.size > 5 * 1024 * 1024) throw new Error('fichier_refuse')
+  const chemin = `${equipement}/${crypto.randomUUID()}.${extensions[type]}`
+  const { error } = await (await clientDe(qui)).storage.from('equipements').upload(chemin, contenu, { contentType: type })
+  if (error) throw new Error('fichier_refuse')
+  return chemin
+}
+
+/** Lien privé valable 10 minutes. */
+export async function lienFichierEquipement(qui: 'compte' | 'admin', chemin: string) {
+  const { data } = await (await clientDe(qui)).storage.from('equipements').createSignedUrl(chemin, 600)
+  return data?.signedUrl ?? null
+}
+
+const CLE_EQUIPEMENT = 'hudhud-equipement'
+
+type EquipementChoisi = { id: string; nom: string; le: number }
+
+/** Équipement choisi depuis son passeport : la prochaine demande de devis lui sera rattachée. */
+export function choisirEquipement(e: { id: string; nom: string } | null) {
+  if (e) sessionStorage.setItem(CLE_EQUIPEMENT, JSON.stringify({ id: e.id, nom: e.nom, le: Date.now() }))
+  else sessionStorage.removeItem(CLE_EQUIPEMENT)
+}
+
+export function equipementChoisi(): EquipementChoisi | null {
+  const lu = sessionStorage.getItem(CLE_EQUIPEMENT)
+  const e = lu ? (JSON.parse(lu) as EquipementChoisi) : null
+  // Au bout d'une heure, le choix est oublié : il ne doit pas suivre une demande sans rapport.
+  return e && Date.now() - e.le < 3_600_000 ? e : null
+}
+
+/** Après l'envoi d'une demande : la rattache à l'équipement choisi. Un échec ne bloque pas la demande. */
+async function rattacherEquipement(code: string) {
+  const e = equipementChoisi()
+  if (!e || !compteOuvert()) return
+  try {
+    await appeler('compte', 'lier_demande_equipement', { p_code: code, p_equipement: e.id })
+    choisirEquipement(null)
+  } catch {
+    // La demande est partie ; le client peut la rattacher depuis le passeport.
+  }
 }

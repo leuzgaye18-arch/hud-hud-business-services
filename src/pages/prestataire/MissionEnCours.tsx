@@ -15,6 +15,7 @@ import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 import { PadSignature } from '../../components/PadSignature'
 import { AtelierMission } from './AtelierMission'
+import { EquipementMission } from './EquipementMission'
 import { controlesPour, type PointControle } from '../../donnees/restitution'
 
 const minutes = (h: string) => {
@@ -85,6 +86,7 @@ export function MissionEnCours() {
             <Photos code={d.code} />
           </Carte>
           <AtelierMission d={d} />
+          {reel && <EquipementMission code={d.code} />}
         </div>
         <div className={styles.colonne}>
           <Carte titre="Client">
