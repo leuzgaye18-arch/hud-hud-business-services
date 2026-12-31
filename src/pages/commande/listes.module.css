@@ -151,3 +151,24 @@
     grid-column: 2;
   }
 }
+
+.anciennes {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.anciennes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.anciennes span {
+  flex-basis: 100%;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}

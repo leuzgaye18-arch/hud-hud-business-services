@@ -1,0 +1,291 @@
+/* Figma : « HH / Enveloppe / Espace client ». Couleurs et polices du premier site (tokens communs). */
+
+.cadre {
+  --hauteur-basse: 64px;
+  /* Boutons WhatsApp et assistant : au-dessus de la barre basse. */
+  --decalage-bas: calc(var(--hauteur-basse) + env(safe-area-inset-bottom, 0px));
+  min-height: 100dvh;
+  background: var(--fond-page);
+}
+
+/* ---------- Barre latérale (ordinateur) ---------- */
+
+.laterale {
+  display: none;
+}
+
+.logo img,
+.logoMobile img {
+  display: block;
+  height: auto;
+}
+
+.logo img {
+  width: 140px;
+}
+
+.logoMobile img {
+  width: 104px;
+}
+
+.liens,
+.feuille nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.liens a,
+.feuille a,
+.feuille button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--cible-tactile);
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--texte-courant);
+  font: 400 14px/20px var(--police-corps);
+  text-align: left;
+  text-decoration: none;
+  transition: background-color var(--duree-etat), color var(--duree-etat);
+}
+
+.liens a:hover,
+.feuille a:hover,
+.feuille button:hover {
+  background: var(--fond-contour-survol);
+  color: var(--texte-titre);
+}
+
+.liens a[aria-current='page'],
+.feuille a[aria-current='page'] {
+  background: var(--fond-marine);
+  color: var(--texte-sur-marine);
+  font-weight: 600;
+}
+
+.ressort {
+  flex: 1;
+}
+
+.aide {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 10px;
+  background: var(--fond-gris);
+  text-decoration: none;
+}
+
+.aide b {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.aide span {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.aide:hover b {
+  color: var(--texte-orange);
+}
+
+/* ---------- En-tête ---------- */
+
+.principal {
+  min-width: 0;
+}
+
+.entete {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--hauteur-entete);
+  padding: 0 16px;
+  border-bottom: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.site {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--cible-tactile);
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--texte-secondaire);
+  font: var(--texte-fort);
+  text-decoration: none;
+}
+
+.site:hover {
+  color: var(--texte-titre);
+  background: var(--fond-contour-survol);
+}
+
+.ressortLigne {
+  flex: 1;
+}
+
+.rond {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible-tactile);
+  height: var(--cible-tactile);
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 10px;
+  color: var(--texte-titre);
+  transition: background-color var(--duree-etat);
+}
+
+.rond:hover {
+  background: var(--fond-contour-survol);
+}
+
+.rond[aria-current='page'] {
+  border-color: var(--fond-marine);
+}
+
+.avatar {
+  display: none;
+  border-radius: 999px;
+  background: var(--fond-gris);
+  font: 600 14px/20px var(--police-corps);
+  text-decoration: none;
+}
+
+.contenu {
+  min-width: 0;
+  /* La barre basse du téléphone ne cache pas la fin des pages. */
+  padding-bottom: calc(var(--hauteur-basse) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ---------- Barre basse (téléphone) ---------- */
+
+.basse {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--hauteur-basse) + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 1px solid var(--bordure-defaut);
+  background: var(--fond-carte);
+}
+
+.basse a,
+.basse button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  color: var(--texte-secondaire);
+  font: 500 11px/14px var(--police-corps);
+  text-decoration: none;
+}
+
+.basse span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.basse [aria-current='page'] {
+  color: var(--texte-orange);
+  font-weight: 700;
+}
+
+/* Le menu « Plus » s'ouvre au-dessus de la barre basse, qui reste visible pour le refermer. */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 28;
+  background: rgb(2 12 27 / 0.5);
+}
+
+.feuille {
+  position: fixed;
+  inset: auto 0 calc(var(--hauteur-basse) + env(safe-area-inset-bottom, 0px));
+  z-index: 29;
+  padding: 16px;
+  border-radius: 16px 16px 0 0;
+  background: var(--fond-carte);
+  box-shadow: 0 -8px 24px rgb(2 12 27 / 0.2);
+}
+
+.feuille button {
+  width: 100%;
+  color: var(--texte-erreur);
+}
+
+/* ---------- Ordinateur ---------- */
+
+@media (min-width: 1024px) {
+  .cadre {
+    --decalage-bas: 0px;
+    display: grid;
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+
+  .laterale {
+    position: sticky;
+    top: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 24px 16px;
+    border-right: 1px solid var(--bordure-defaut);
+    background: var(--fond-carte);
+  }
+
+  .logo {
+    margin-bottom: 16px;
+  }
+
+  .logoMobile,
+  .basse,
+  .voile,
+  .feuille {
+    display: none;
+  }
+
+  .entete {
+    padding: 0 32px;
+  }
+
+  .site,
+  .avatar {
+    display: flex;
+  }
+
+  .contenu {
+    padding-bottom: 0;
+  }
+}
+
+@media print {
+  .laterale,
+  .entete,
+  .basse {
+    display: none;
+  }
+
+  .cadre {
+    display: block;
+  }
+}

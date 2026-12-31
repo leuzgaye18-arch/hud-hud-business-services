@@ -51,6 +51,11 @@ const VerificationCode = lazy(() => import('./pages/compte/VerificationCode').th
 const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m.Suivi })))
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
 const Espace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.Espace })))
+const DemandesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.DemandesEspace })))
+const GarantiesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.GarantiesEspace })))
+const MessagesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.MessagesEspace })))
+const NotificationsEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.NotificationsEspace })))
+const ProfilEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.ProfilEspace })))
 const Carnet = lazy(() => import('./pages/espace/Carnet').then((m) => ({ default: m.Carnet })))
 const Parc = lazy(() => import('./pages/parc/Parc').then((m) => ({ default: m.Parc })))
 const Passeport = lazy(() => import('./pages/parc/Passeport').then((m) => ({ default: m.Passeport })))
@@ -172,6 +177,11 @@ const routeur = createBrowserRouter([
           { path: 'recu/:code', element: charger(<RecuIntervention />) },
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
+          { path: 'espace/demandes', element: charger(<DemandesEspace />) },
+          { path: 'espace/garanties', element: charger(<GarantiesEspace />) },
+          { path: 'espace/messages', element: charger(<MessagesEspace />) },
+          { path: 'espace/notifications', element: charger(<NotificationsEspace />) },
+          { path: 'espace/profil', element: charger(<ProfilEspace />) },
           { path: 'carnet', element: charger(<Carnet />) },
           { path: 'parc', element: charger(<Parc />) },
           { path: 'parc/:id', element: charger(<Passeport />) },

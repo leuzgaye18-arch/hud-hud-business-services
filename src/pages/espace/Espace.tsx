@@ -1,4 +1,4 @@
-import { Bell, Copy, FileText, Gift, Printer, Recycle, RefreshCw, Send, Star } from 'lucide-react'
+import { Bell, Copy, FileText, Gift, Recycle, RefreshCw, Send, Star } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -23,7 +23,7 @@ import {
 import { statutsReprise } from '../../donnees/reprises'
 import { etatConsole } from '../../donnees/console'
 import { fcfa } from '../../donnees/format'
-import { connecter, statuts, totalCommandeClient, useMagasin } from '../../donnees/magasin'
+import { connecter, useMagasin } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
 import { lienWhatsapp } from '../../mise-en-page/contact'
 import { deconnecterCompte, envoyerMessageServeur, ErreurEnvoi } from '../../serveur'
@@ -46,27 +46,24 @@ const etatAbonnement = { demande: ['Demande reçue', 'attente'], actif: ['Actif'
 
 const dateCourte = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' })
 
-/** Figma : « Client Mon Espace » (1325:170284). */
-export function Espace() {
+/** Données communes aux rubriques de l'espace client. */
+function useDonnees() {
   const { session } = useMagasin()
   const espace = useEspaceClient()
   const { commandes } = useCommandesClient()
-  const [filtre, setFiltre] = useState<(typeof filtres)[number]['valeur']>('toutes')
   const actif = espace !== null
   // Statuts à jour à chaque visite de l'espace.
   useEffect(() => {
     if (actif) rafraichirEspace()
   }, [actif])
-  if (!session) return <Navigate to="/client/connexion" replace />
 
   // espace nul : compte de démonstration. Sinon les vraies données du compte Google.
   const reel = espace?.etat === 'pret' ? espace.espace : null
   const demandes = espace ? (reel?.demandes ?? []) : dossiersDemo
-  const visibles = demandes.filter((d) => filtre === 'toutes' || d.groupe === filtre)
   const actives = commandes.filter((c) => c.statut !== 'annulee')
   const anciennes = reel?.anciennesCommandes ?? []
   const abonnements = reel?.abonnements ?? []
-  const reponses = (reel?.messages ?? []).filter((m) => m.reponse).slice(0, 3)
+  const reponses = (reel?.messages ?? []).filter((m) => m.reponse)
   // Compte de démonstration : un filleul déjà récompensé.
   const parrainage = espace ? reel?.parrainage : { code: CODE_DEMO, filleuls: 1, gagnes: 1, disponible: PARRAINAGE, enCours: 0 }
   // Migration 0029 : points de fidélité et reprises (démo : des points déjà gagnés, une offre à regarder).
@@ -76,34 +73,274 @@ export function Espace() {
     : etatConsole()
         .reprises.filter((r) => r.telephone === '+221 77 410 33 90')
         .map((r) => ({ code: r.code, modele: r.modele, statut: r.statut, offre: r.offre ?? null, creeLe: r.creeLe }))
+  return { session, espace, demandes, actives, anciennes, abonnements, reponses, parrainage, fidelite, reprises }
+}
+
+type Donnees = ReturnType<typeof useDonnees>
+
+function ErreurChargement({ espace }: { espace: Donnees['espace'] }) {
+  if (espace?.etat !== 'erreur') return null
+  return (
+    <Encart ton="erreur" rond={false} role="alert">
+      Vos données n’ont pas pu être chargées.{' '}
+      <button type="button" className={styles.relire} onClick={() => void rechargerEspace()}>
+        <RefreshCw size={14} aria-hidden="true" />
+        Réessayer
+      </button>
+    </Encart>
+  )
+}
+
+const prenom = (nom: string) => nom.trim().split(/\s+/)[0] ?? ''
+
+/** Figma : « Phase 3 · Tableau de bord » (1983:26771). Ce qui attend une action, puis les raccourcis. */
+export function Espace() {
+  const d = useDonnees()
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  const enCours = d.demandes.filter((x) => x.groupe !== 'termine')
+  const prochaine = enCours.find((x) => x.groupe === 'attente') ?? enCours[0]
+  const chargement = d.espace?.etat === 'chargement'
 
   return (
     <Page>
-      <EnTetePage
-        titre="Mon espace client & historique"
-        actions={
+      <EnTetePage titre="Tableau de bord">
+        Bonjour {prenom(d.session.nom)}. Voici ce qui attend une action.
+      </EnTetePage>
+      <ErreurChargement espace={d.espace} />
+
+      <section className={styles.prochaine} aria-label="Prochaine étape">
+        {prochaine ? (
           <>
-          <Bouton variante="marine" taille="large" to="/client/parc">
-            Mon parc d’équipements
-          </Bouton>
-          <Bouton variante="contour" taille="large" to="/client/carnet">
-            Carnet de mes appareils
-          </Bouton>
-          <Bouton variante="contour" taille="large" onClick={() => {
-            connecter(null)
-            oublierEspace()
-            void deconnecterCompte()
-          }}>
-            Se déconnecter
-          </Bouton>
+            <p className={styles.surtitre}>Prochaine étape · {prochaine.badge}</p>
+            <p className={styles.action}>
+              Suivre le dossier <span className={styles.code}>{prochaine.code}</span> · {prochaine.objet}
+            </p>
+            <Bouton variante="primaire" to={`/client/suivi/${prochaine.code}`}>
+              Voir le suivi
+            </Bouton>
           </>
+        ) : (
+          <>
+            <p className={styles.surtitre}>Prochaine étape</p>
+            <p className={styles.action}>{chargement ? 'Chargement de vos dossiers…' : 'Aucune action en attente. Un appareil à réparer ?'}</p>
+            <Bouton variante="primaire" to="/client/devis">
+              Demander un devis
+            </Bouton>
+          </>
+        )}
+      </section>
+
+      <Carte titre={`Demandes en cours (${enCours.length})`}>
+        {enCours.length ? (
+          <ListeDemandes demandes={enCours.slice(0, 3)} />
+        ) : (
+          <p>{chargement ? 'Chargement de vos demandes…' : 'Aucune demande en cours.'}</p>
+        )}
+        {enCours.length > 3 && (
+          <p>
+            <Link to="/client/espace/demandes">Voir toutes les demandes</Link>
+          </p>
+        )}
+      </Carte>
+
+      <section className={styles.raccourcis} aria-labelledby="mon-materiel">
+        <h2 id="mon-materiel">Mon matériel</h2>
+        <div>
+          <Bouton variante="contour" to="/client/parc">
+            Mes équipements
+          </Bouton>
+          <Bouton variante="primaire" to="/client/devis">
+            Demander un dépannage
+          </Bouton>
+          <Bouton variante="contour" to="/client/abonnements">
+            Contrats de maintenance
+          </Bouton>
+        </div>
+      </section>
+
+      <section className={styles.raccourcis} aria-labelledby="suivre-aussi">
+        <h2 id="suivre-aussi">Suivre aussi</h2>
+        <div>
+          <Bouton variante="contour" to="/client/espace/garanties">
+            Garanties et abonnements
+          </Bouton>
+          <Bouton variante="contour" to="/client/carnet">
+            Historique des réparations
+          </Bouton>
+          <Bouton variante="contour" to="/client/espace/notifications">
+            Notifications
+          </Bouton>
+          <Bouton variante="contour" to="/client/commandes">
+            Mes commandes
+          </Bouton>
+        </div>
+      </section>
+    </Page>
+  )
+}
+
+function ListeDemandes({ demandes }: { demandes: DemandeClient[] }) {
+  return (
+    <ul className={styles.liste}>
+      {demandes.map((d) => (
+        <li key={d.code} className={styles.dossier}>
+          <div>
+            <p className={styles.haut}>
+              <b className={styles.code}>{d.code}</b>
+              <Badge ton={d.badge === 'Annulée' ? 'neutre' : tonDossier[d.groupe]}>{d.badge}</Badge>
+            </p>
+            <p className={styles.objet}>{d.objet}</p>
+            <p>{d.resume}</p>
+          </div>
+          <Bouton variante="contour" to={`/client/suivi/${d.code}`} aria-label={`Ouvrir le suivi ${d.code}`}>
+            Ouvrir
+          </Bouton>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** Rubrique « Demandes » : toutes les demandes de réparation, avec filtre. */
+export function DemandesEspace() {
+  const d = useDonnees()
+  const [filtre, setFiltre] = useState<(typeof filtres)[number]['valeur']>('toutes')
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  const visibles = d.demandes.filter((x) => filtre === 'toutes' || x.groupe === filtre)
+  return (
+    <Page>
+      <EnTetePage
+        titre="Mes demandes"
+        actions={
+          <Bouton variante="primaire" taille="large" to="/client/devis">
+            Demander un devis
+          </Bouton>
         }
       >
-        <span className={styles.compte}>
-          Compte actif : <b>{session.nom}</b>
-        </span>
+        Chaque demande garde son code de suivi.
       </EnTetePage>
+      <ErreurChargement espace={d.espace} />
+      <Carte titre={`Mes demandes de réparation (${d.demandes.length})`}>
+        <Filtres label="Filtrer les demandes" options={filtres} valeur={filtre} onChange={setFiltre} />
+        {d.espace?.etat === 'chargement' ? (
+          <p className={styles.attente}>Chargement de vos demandes…</p>
+        ) : visibles.length === 0 ? (
+          d.demandes.length === 0 ? (
+            <EtatVide
+              icone={FileText}
+              titre="Aucune demande pour l’instant"
+              action={
+                <Bouton variante="marine" to="/client/devis">
+                  Demander un devis
+                </Bouton>
+              }
+            >
+              Vos demandes de réparation apparaîtront ici avec leur code de suivi.
+            </EtatVide>
+          ) : (
+            <EtatVide icone={FileText} titre="Aucune demande">
+              Aucune demande ne correspond à ce filtre.
+            </EtatVide>
+          )
+        ) : (
+          <ListeDemandes demandes={visibles} />
+        )}
+      </Carte>
+    </Page>
+  )
+}
 
+/** Rubrique « Garanties et abonnements » : contrats de maintenance ; les garanties sont sur chaque passeport. */
+export function GarantiesEspace() {
+  const d = useDonnees()
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  return (
+    <Page>
+      <EnTetePage
+        titre="Garanties et abonnements"
+        actions={
+          <Bouton variante="contour" taille="large" to="/client/abonnements">
+            Voir les formules
+          </Bouton>
+        }
+      >
+        La garantie de chaque appareil est écrite sur son passeport, dans Mes équipements.
+      </EnTetePage>
+      <ErreurChargement espace={d.espace} />
+      <Carte titre={`Abonnements maintenance (${d.abonnements.filter((b) => b.statut === 'actif').length})`}>
+        {d.abonnements.length ? (
+          d.abonnements.map((b) => {
+            const [nom, ton] = etatAbonnement[b.statut]
+            return (
+              <div key={b.cree_le} className={styles.commande}>
+                <p>
+                  <b>{b.formule}</b>
+                  <Badge ton={ton}>{nom}</Badge>
+                </p>
+                <p>
+                  {b.entreprise ? `${b.entreprise} · ` : ''}Demandé le {dateCourte(b.cree_le)}
+                </p>
+                {b.contrat && <ResumeContrat c={b.contrat} />}
+              </div>
+            )
+          })
+        ) : (
+          <p>
+            Aucun abonnement TPE actif sur ce compte. <Link to="/client/abonnements">Voir les formules</Link>
+          </p>
+        )}
+      </Carte>
+      <Carte titre="Garanties de mes appareils">
+        <p>
+          Dates de début et de fin, conditions et qui les a saisies : tout est sur le passeport de l’appareil.{' '}
+          <Link to="/client/parc">Ouvrir mes équipements</Link> · <Link to="/client/carnet">Carnet des interventions</Link>
+        </p>
+      </Carte>
+    </Page>
+  )
+}
+
+function Reponses({ reponses, vide }: { reponses: Donnees['reponses']; vide: string }) {
+  return reponses.length ? (
+    <ul className={styles.reponses}>
+      {reponses.map((m) => (
+        <li key={m.cree_le}>
+          <b>Réponse de l’équipe{m.objet ? ` · ${m.objet}` : ''}</b>
+          <span>{m.reponse}</span>
+          {m.repondu_le && <small>{dateCourte(m.repondu_le)}</small>}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>{vide}</p>
+  )
+}
+
+/** Rubrique « Messages » : écrire à l'équipe et lire ses réponses. */
+export function MessagesEspace() {
+  const d = useDonnees()
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  return (
+    <Page>
+      <EnTetePage titre="Messages">Une question, une réclamation : l’équipe Hud Hud vous répond ici.</EnTetePage>
+      <ErreurChargement espace={d.espace} />
+      <Assistance nom={d.session.nom} contact={d.session.contact} />
+      <Carte titre="Réponses de l’équipe">
+        <Reponses reponses={d.reponses} vide={d.espace?.etat === 'chargement' ? 'Chargement…' : 'Aucune réponse pour l’instant.'} />
+      </Carte>
+    </Page>
+  )
+}
+
+/** Rubrique « Notifications » : dernières réponses et état des dossiers ouverts. */
+export function NotificationsEspace() {
+  const d = useDonnees()
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  const ouvertes = d.demandes.filter((x) => x.groupe !== 'termine')
+  return (
+    <Page>
+      <EnTetePage titre="Notifications">Ce qui a changé sur vos dossiers et les messages de l’équipe.</EnTetePage>
+      <ErreurChargement espace={d.espace} />
       <Carte
         titre={
           <span className={styles.titre}>
@@ -112,155 +349,65 @@ export function Espace() {
           </span>
         }
       >
-        {espace?.etat === 'erreur' && (
-          <Encart ton="erreur" rond={false} role="alert">
-            Vos données n’ont pas pu être chargées.{' '}
-            <button type="button" className={styles.relire} onClick={() => void rechargerEspace()}>
-              <RefreshCw size={14} aria-hidden="true" />
-              Réessayer
-            </button>
-          </Encart>
-        )}
-        {reponses.length ? (
-          <ul className={styles.reponses}>
-            {reponses.map((m) => (
-              <li key={m.cree_le}>
-                <b>Réponse de l’équipe{m.objet ? ` · ${m.objet}` : ''}</b>
-                <span>{m.reponse}</span>
-                {m.repondu_le && <small>{dateCourte(m.repondu_le)}</small>}
+        <Reponses
+          reponses={d.reponses.slice(0, 10)}
+          vide={d.espace?.etat === 'chargement' ? 'Chargement de vos données…' : 'Aucune notification récente.'}
+        />
+      </Carte>
+      {ouvertes.length > 0 && (
+        <Carte titre="Dossiers ouverts">
+          <ul className={styles.etatsDossiers}>
+            {ouvertes.map((x) => (
+              <li key={x.code}>
+                <Link to={`/client/suivi/${x.code}`} className={styles.code}>
+                  {x.code}
+                </Link>
+                <Badge ton={tonDossier[x.groupe]}>{x.badge}</Badge>
               </li>
             ))}
           </ul>
-        ) : (
-          <p>{espace?.etat === 'chargement' ? 'Chargement de vos données…' : 'Aucune notification récente.'}</p>
-        )}
-      </Carte>
-
-      <div className={styles.colonnes}>
-        <Carte titre={`Mes demandes de réparation (${demandes.length})`}>
-          <Filtres label="Filtrer les demandes" options={filtres} valeur={filtre} onChange={setFiltre} />
-          {espace?.etat === 'chargement' ? (
-            <p className={styles.attente}>Chargement de vos demandes…</p>
-          ) : visibles.length === 0 ? (
-            demandes.length === 0 ? (
-              <EtatVide
-                icone={FileText}
-                titre="Aucune demande pour l’instant"
-                action={
-                  <Bouton variante="marine" to="/client/devis">
-                    Demander un devis
-                  </Bouton>
-                }
-              >
-                Vos demandes de réparation apparaîtront ici avec leur code de suivi.
-              </EtatVide>
-            ) : (
-              <EtatVide icone={FileText} titre="Aucune demande">
-                Aucune demande ne correspond à ce filtre.
-              </EtatVide>
-            )
-          ) : (
-            <ul className={styles.liste}>
-              {visibles.map((d) => (
-                <li key={d.code} className={styles.dossier}>
-                  <div>
-                    <p className={styles.haut}>
-                      <b className={styles.code}>{d.code}</b>
-                      <Badge ton={d.badge === 'Annulée' ? 'neutre' : tonDossier[d.groupe]}>{d.badge}</Badge>
-                    </p>
-                    <p className={styles.objet}>{d.objet}</p>
-                    <p>{d.resume}</p>
-                  </div>
-                  <Bouton variante="marine" to={`/client/suivi/${d.code}`} aria-label={`Ouvrir le suivi ${d.code}`}>
-                    Ouvrir suivi
-                  </Bouton>
-                </li>
-              ))}
-            </ul>
-          )}
         </Carte>
-
-        <div className={styles.cote}>
-          <Carte
-            titre={
-              <Link to="/client/commandes" className={styles.titre}>
-                <FileText size={16} aria-hidden="true" />
-                Commandes & factures ({actives.length})
-              </Link>
-            }
-          >
-            {actives.slice(0, 2).map((c) => {
-              const livree = c.statut === 'livree'
-              const n = c.articles.reduce((s, a) => s + a.qte, 0)
-              return (
-                <div key={c.numero} className={styles.commande}>
-                  <p>
-                    <b>{livree ? c.facture : c.numero}</b>
-                    <span className={livree ? styles.livree : styles.encours}>{statuts[c.statut].nom}</span>
-                  </p>
-                  <p>
-                    {n} article{n > 1 ? 's' : ''} · {c.articles.map((a) => a.nom).join(', ')}
-                  </p>
-                  <p>
-                    <b className={styles.code}>{fcfa(totalCommandeClient(c))}</b>
-                    <Link to={`/client/commandes/${c.numero}${livree ? '/facture' : ''}`}>
-                      <Printer size={14} aria-hidden="true" />
-                      {livree ? 'Facture' : 'Détail'}
-                    </Link>
-                  </p>
-                </div>
-              )
-            })}
-            {anciennes.slice(0, 3).map((c) => (
-              <div key={c.numero} className={styles.commande}>
-                <p>
-                  <b>{c.numero}</b>
-                  <span className={c.statut === 'livree' ? styles.livree : styles.encours}>{statuts[c.statut].nom}</span>
-                </p>
-                <p>Passée le {dateCourte(c.date)} avec votre numéro, avant la connexion.</p>
-              </div>
-            ))}
-            {espace && actives.length + anciennes.length === 0 && (
-              <p>
-                Aucune commande pour l’instant. <Link to="/client/boutique">Voir la boutique</Link>
-              </p>
-            )}
-          </Carte>
-          <Carte titre={`Abonnements maintenance (${abonnements.filter((b) => b.statut === 'actif').length})`}>
-            {abonnements.length ? (
-              abonnements.map((b) => {
-                const [nom, ton] = etatAbonnement[b.statut]
-                return (
-                  <div key={b.cree_le} className={styles.commande}>
-                    <p>
-                      <b>{b.formule}</b>
-                      <Badge ton={ton}>{nom}</Badge>
-                    </p>
-                    <p>
-                      {b.entreprise ? `${b.entreprise} · ` : ''}Demandé le {dateCourte(b.cree_le)}
-                    </p>
-                    {b.contrat && <ResumeContrat c={b.contrat} />}
-                  </div>
-                )
-              })
-            ) : (
-              <p>
-                Aucun abonnement TPE actif sur ce compte. <Link to="/client/abonnements">Voir les formules</Link>
-              </p>
-            )}
-          </Carte>
-          {fidelite && <CarteFidelite f={fidelite} />}
-          <CarteReprises reprises={reprises} />
-          {parrainage && <CarteParrainage p={parrainage} />}
-        </div>
-      </div>
-
-      <Assistance nom={session.nom} contact={session.contact} />
+      )}
     </Page>
   )
 }
 
-/** Migration 0029 : 1 % de chaque réparation payée, déduit sur une prochaine réparation (1 point = 1 FCFA). */
+/** Rubrique « Mon profil » : compte, avantages (fidélité, parrainage, reprises) et déconnexion. */
+export function ProfilEspace() {
+  const d = useDonnees()
+  if (!d.session) return <Navigate to="/client/connexion" replace />
+  return (
+    <Page>
+      <EnTetePage
+        titre="Mon profil"
+        actions={
+          <Bouton
+            variante="contour"
+            taille="large"
+            onClick={() => {
+              connecter(null)
+              oublierEspace()
+              void deconnecterCompte()
+            }}
+          >
+            Se déconnecter
+          </Bouton>
+        }
+      >
+        <span className={styles.compte}>
+          Compte actif : <b>{d.session.nom}</b> · {d.session.contact}
+        </span>
+      </EnTetePage>
+      <ErreurChargement espace={d.espace} />
+      <div className={styles.avantages}>
+        {d.fidelite && <CarteFidelite f={d.fidelite} />}
+        {d.parrainage && <CarteParrainage p={d.parrainage} />}
+        <CarteReprises reprises={d.reprises} />
+      </div>
+    </Page>
+  )
+}
+
 function CarteFidelite({ f }: { f: FideliteClient }) {
   return (
     <Carte

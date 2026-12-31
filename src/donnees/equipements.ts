@@ -107,6 +107,7 @@ const erreurs: Record<string, string> = {
   saisie_invalide: 'Une valeur n’est pas acceptée. Vérifiez les dates, le prix et la longueur des textes.',
   equipement_introuvable: 'Équipement introuvable.',
   dossier_introuvable: 'Dossier introuvable, ou déjà rattaché à un équipement.',
+  autre_client: 'Ce dossier appartient à un autre client : il ne peut pas rejoindre ce passeport.',
   achat_introuvable: 'Cet achat ne peut pas être enregistré.',
   statut_reserve: 'Ce statut est géré par l’équipe Hud Hud.',
   contrat_introuvable: 'Ce contrat n’est pas actif sur votre compte.',

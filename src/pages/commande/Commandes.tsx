@@ -34,6 +34,9 @@ function Onglets({ commandes }: { commandes: Commande[] }) {
 /** Figma : « Client Mes commandes » (1325:172727). */
 export function Commandes() {
   const { commandes } = useCommandesClient()
+  const espace = useEspaceClient()
+  // Commandes passées avec le numéro avant l'ouverture du compte : listées, sans détail.
+  const anciennes = espace?.etat === 'pret' ? espace.espace.anciennesCommandes : []
   const [filtre, setFiltre] = useState<Filtre>('toutes')
   const visibles = commandes.filter((c) => filtre === 'toutes' || c.statut === filtre)
 
@@ -65,6 +68,19 @@ export function Commandes() {
           />
         )}
       </div>
+      {anciennes.length > 0 && (
+        <Carte titre={`Commandes passées avant la connexion (${anciennes.length})`}>
+          <ul className={styles.anciennes}>
+            {anciennes.map((c) => (
+              <li key={c.numero}>
+                <b>{c.numero}</b>
+                <Badge ton={statuts[c.statut].ton}>{statuts[c.statut].nom}</Badge>
+                <span>Passée le {dateLongue(c.date)} avec votre numéro, avant la connexion.</span>
+              </li>
+            ))}
+          </ul>
+        </Carte>
+      )}
       <Encart>Besoin d’aide sur une commande ? Écrivez-nous sur WhatsApp au {contact.whatsapp}.</Encart>
     </Page>
   )

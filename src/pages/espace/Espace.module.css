@@ -287,3 +287,82 @@
   align-items: center;
   gap: 8px;
 }
+
+/* ---------- Tableau de bord (Figma « Phase 3 · Tableau de bord ») ---------- */
+
+.prochaine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-orange-clair);
+}
+
+.surtitre {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.action {
+  color: var(--texte-titre);
+  font: 700 16px/22px var(--police-corps);
+  overflow-wrap: anywhere;
+}
+
+.raccourcis {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.raccourcis h2 {
+  color: var(--texte-titre);
+  font: var(--texte-h3);
+}
+
+.raccourcis > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .raccourcis > div {
+    flex-direction: column;
+  }
+
+  .prochaine > a {
+    align-self: stretch;
+  }
+}
+
+.etatsDossiers {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etatsDossiers li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.avantages {
+  display: grid;
+  gap: var(--espace-24);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .avantages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
