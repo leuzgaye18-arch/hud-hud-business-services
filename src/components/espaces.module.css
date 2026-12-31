@@ -1657,3 +1657,53 @@ tr > td.celluleLarge {
   margin: 0;
   padding: 0;
 }
+
+/* Lot 5 (Figma « Phase 5 ») : notifications et propositions du technicien, une carte cliquable par ligne. */
+.listeCartes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carteLien {
+  composes: etat-carte from global;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: var(--cible-tactile);
+  padding: 16px 20px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 12px;
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  text-decoration: none;
+}
+
+.carteLien:hover {
+  border-color: var(--bordure-orange);
+}
+
+/* Pas encore lue : liseré orange à gauche. */
+.carteLien[data-nonlu] {
+  box-shadow: inset 4px 0 0 var(--texte-orange);
+}
+
+.prochaine {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--bordure-orange);
+  border-radius: 12px;
+  background: var(--fond-orange-clair);
+}
+
+.prochaine > p:first-child {
+  color: var(--texte-secondaire);
+  font-size: var(--texte-legende);
+}

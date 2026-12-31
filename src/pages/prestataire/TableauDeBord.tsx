@@ -10,6 +10,8 @@ import { dateLongue, fcfa } from '../../donnees/format'
 import { EnTeteProfil, useMoi } from './moi'
 import { VisitesEntretien } from './Visites'
 import { atteint, type ObjectifTechnicien } from '../../donnees/objectifs'
+import type { DossierConsole } from '../../donnees/console'
+import { useNonLuesTechnicien } from './PropositionMission'
 
 const etapes = [
   [Inbox, '1. Recevoir & accepter', 'Consultez la demande et acceptez la mission'],
@@ -62,10 +64,12 @@ export function TableauDeBord() {
   const { moi, missions, objectif } = useMoi()
   const combien = (...statuts: string[]) => missions.filter((d) => statuts.includes(d.statut)).length
   const actives = missions.filter(estActive)
+  const nonLues = useNonLuesTechnicien()
+  // Lot 5 (Figma « Phase 5 · Accueil ») : à accepter, en cours, rapports en validation, terminées.
   const stats = [
-    ['Missions reçues', combien('sollicite')],
-    ['Missions acceptées', combien('acceptee')],
-    ['En cours', combien('diagnostic', 'cours'), 'orange'],
+    ['À accepter', combien('sollicite'), 'orange'],
+    ['En cours', combien('acceptee', 'diagnostic', 'cours')],
+    ['Rapports en validation', missions.filter((d) => d.rapportEnvoye && d.statut !== 'terminee').length],
     ['Terminées (total)', moi.terminees, 'succes'],
     ['Mes gains', moi.gagne !== undefined ? fcfa(moi.gagne) : moi.volume, 'montant'],
   ] as const
@@ -73,6 +77,15 @@ export function TableauDeBord() {
   return (
     <PageConsole>
       <EnTeteProfil page="Tableau de bord" />
+      <ProchaineEtape missions={missions} />
+      <div className={styles.rangee}>
+        <Bouton variante="contour" to="/prestataire/notifications">
+          Notifications ({nonLues})
+        </Bouton>
+        <Bouton variante="contour" to="/prestataire/propositions">
+          Mes propositions
+        </Bouton>
+      </div>
       <Carte>
         <div className={styles.entre}>
           <div>
@@ -131,6 +144,27 @@ export function TableauDeBord() {
         ))}
       </Carte>
     </PageConsole>
+  )
+}
+
+/** Lot 5 : la seule action qui attend le technicien, la plus urgente d'abord. */
+function ProchaineEtape({ missions }: { missions: DossierConsole[] }) {
+  const aAccepter = missions.find((d) => d.statut === 'sollicite')
+  const aCorriger = missions.find((d) => d.propositions?.[0]?.statut === 'correction')
+  const enCours = missions.find((d) => ['acceptee', 'diagnostic', 'cours'].includes(d.statut) && !d.rapportEnvoye)
+  const etape = aAccepter
+    ? { titre: `Répondre à la mission ${aAccepter.code}`, vers: `/prestataire/missions?dossier=${aAccepter.code}`, bouton: 'Voir la mission' }
+    : aCorriger
+      ? { titre: `Corriger la proposition ${aCorriger.code}`, vers: `/prestataire/missions/${aCorriger.code}/proposition`, bouton: 'Corriger' }
+      : enCours
+        ? { titre: `Continuer la mission ${enCours.code}`, vers: `/prestataire/missions?dossier=${enCours.code}`, bouton: 'Ouvrir la mission' }
+        : undefined
+  return (
+    <div className={styles.prochaine}>
+      <p>Prochaine étape · Responsable : Vous</p>
+      <h2 className={styles.h3}>{etape?.titre ?? 'Aucune action en attente'}</h2>
+      {etape ? <Bouton to={etape.vers}>{etape.bouton}</Bouton> : <p className={styles.moyen}>Hud Hud vous prévient dès qu’une mission vous est proposée.</p>}
+    </div>
   )
 }
 

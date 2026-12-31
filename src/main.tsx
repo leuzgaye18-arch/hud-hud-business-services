@@ -108,6 +108,9 @@ const FicheDepot = lazy(() => import('./pages/admin/FicheDepot').then((m) => ({ 
 const Inventaire = lazy(() => import('./pages/admin/Inventaire').then((m) => ({ default: m.Inventaire })))
 const FicheClient = lazy(() => import('./pages/admin/FicheClient').then((m) => ({ default: m.FicheClient })))
 const FactureMensuelleAdmin = lazy(() => import('./pages/admin/FicheClient').then((m) => ({ default: m.FactureMensuelleAdmin })))
+const PagePropositionTechnique = lazy(() => import('./pages/prestataire/PropositionMission').then((m) => ({ default: m.PagePropositionTechnique })))
+const MesPropositions = lazy(() => import('./pages/prestataire/PropositionMission').then((m) => ({ default: m.MesPropositions })))
+const NotificationsTechnicien = lazy(() => import('./pages/prestataire/PropositionMission').then((m) => ({ default: m.NotificationsTechnicien })))
 const DevisAdmin = lazy(() => import('./pages/admin/Devis').then((m) => ({ default: m.Devis })))
 const Propositions = lazy(() => import('./pages/admin/Devis').then((m) => ({ default: m.Propositions })))
 const Equipe = lazy(() => import('./pages/admin/Equipe').then((m) => ({ default: m.Equipe })))
@@ -210,6 +213,9 @@ const routeur = createBrowserRouter([
           { path: 'missions/:code', element: charger(<MissionEnCours />) },
           { path: 'missions/:code/rapport', element: charger(<Rapport />) },
           { path: 'missions/:code/terminee', element: charger(<MissionTerminee />) },
+          { path: 'missions/:code/proposition', element: charger(<PagePropositionTechnique />) },
+          { path: 'propositions', element: charger(<MesPropositions />) },
+          { path: 'notifications', element: charger(<NotificationsTechnicien />) },
           { path: 'disponibilites', element: charger(<Disponibilites />) },
           { path: 'messagerie', element: charger(<Messagerie />) },
           { path: 'historique', element: charger(<Historique />) },

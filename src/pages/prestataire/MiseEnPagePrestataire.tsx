@@ -1,4 +1,4 @@
-import { Briefcase, Calendar, History, LayoutDashboard, MessageSquare, RefreshCw, UserPlus, WifiOff } from 'lucide-react'
+import { Bell, Briefcase, Calendar, FileText, History, LayoutDashboard, MessageSquare, RefreshCw, UserPlus, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -21,6 +21,7 @@ import { envoyerPhotosEnAttente } from '../../donnees/photosEnAttente'
 import { contact } from '../../mise-en-page/contact'
 import { deconnecterCompte, serveurActif } from '../../serveur'
 import { useMoi } from './moi'
+import { useNonLuesTechnicien } from './PropositionMission'
 
 const publiques = ['/prestataire/connexion', '/prestataire/google', '/prestataire/devenir', '/prestataire/candidature']
 
@@ -31,6 +32,7 @@ export function MiseEnPagePrestataire() {
   const publique = publiques.some((p) => pathname.startsWith(p))
   const actif = Boolean(reel)
   // Pastille « 4. Messagerie » : messages de la coordination pas encore lus.
+  const notifications = useNonLuesTechnicien()
   const nonLus = useNonLusPrestataire(reel?.etat === 'pret' && !pathname.startsWith('/prestataire/messagerie'))
 
   // Vraies missions : relues à l'ouverture, à chaque écran et au retour sur l'application.
@@ -82,6 +84,8 @@ export function MiseEnPagePrestataire() {
                   texte: 'Accepter & exécuter',
                   compteur: missions.filter(estActive).length,
                 },
+                { vers: '/prestataire/notifications', icone: Bell, nom: 'Notifications', texte: 'Envoyées par Hud Hud', compteur: notifications },
+                { vers: '/prestataire/propositions', icone: FileText, nom: 'Mes propositions', texte: 'Sans prix, validées par Hud Hud' },
                 { vers: '/prestataire/disponibilites', icone: Calendar, nom: '3. Disponibilités', texte: 'Statut, horaires & zones' },
                 {
                   vers: '/prestataire/messagerie',
