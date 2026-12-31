@@ -1,0 +1,77 @@
+/* Migration 0037 : pages Devis et Propositions à valider (Figma page 03), couleurs et polices du site. */
+.tete {
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.filtres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.detail {
+  display: block;
+  margin-top: 4px;
+  color: var(--texte-secondaire);
+  font-size: var(--texte-legende);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Fiche à gauche (constat, matériel), récapitulatif à droite. */
+.decision {
+  display: grid;
+  gap: 16px;
+}
+
+.decision > * {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .decision {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.liens a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-tactile);
+  color: var(--texte-orange);
+  font-weight: 600;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--bordure-defaut);
+  color: var(--texte-titre);
+}
+
+.danger {
+  align-self: flex-start;
+  border-color: var(--texte-erreur);
+  color: var(--texte-erreur);
+}
+
+.montant {
+  white-space: nowrap;
+}

@@ -579,3 +579,12 @@
 .controle li[data-etat='nv'] {
   opacity: 0.8;
 }
+
+/* Migration 0037 : date limite de réponse au devis (15 jours). */
+.validite {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-orange);
+  font-weight: 600;
+}

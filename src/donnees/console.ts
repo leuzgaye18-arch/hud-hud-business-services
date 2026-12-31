@@ -21,6 +21,7 @@ import { notesMaquette, type Acompte, type AttentePiece, type ClientMensuel, typ
 import { objectifsMaquette, type Objectif } from './objectifs'
 import type { OptionDevis, PointControle, RelanceImpaye, Restitution } from './restitution'
 import type { AttentePieceClient, DiagnosticDossier, PieceRecuperee } from './diagnostic'
+import type { BrouillonDevis, PropositionDevis, PropositionMission } from './devis'
 import { commandesFournisseursMaquette, fournisseurDesPieces, fournisseursMaquette, type CommandeFournisseur, type Fournisseur } from './fournisseurs'
 
 /**
@@ -118,6 +119,10 @@ export type DossierConsole = {
   diagnostic?: DiagnosticDossier
   /** Espace du technicien : pièces récupérables qu'il a notées sur cette mission (comme mes_missions). */
   recuperees?: Pick<PieceRecuperee, 'id' | 'nom' | 'quantite' | 'note' | 'statut' | 'le'>[]
+  /** Migration 0037 : date d'envoi du prix au client (15 jours pour répondre), brouillon du gérant pas encore envoyé ; espace technicien : ses propositions. */
+  devisEnvoyeLe?: string
+  devisBrouillon?: BrouillonDevis
+  propositions?: PropositionMission[]
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -298,6 +303,8 @@ const dossiersMaquette: DossierConsole[] = [
     description: 'Écran cassé après une chute, le tactile ne répond plus en bas.',
     estimation: '25 000 FCFA – 70 000 FCFA',
     tarif: 32000,
+    // Démo de la migration 0037 : devis envoyé il y a 2 jours, en attente du client.
+    devisEnvoyeLe: new Date(Date.now() - 2 * 24 * 3600e3).toISOString(),
     devisOptions: [
       { libelle: 'Écran compatible', montant: 32000 },
       { libelle: 'Écran d’origine', montant: 58000 },
@@ -362,6 +369,8 @@ const dossiersMaquette: DossierConsole[] = [
     description:
       'L’ordinateur portable ne s’allume plus après une coupure de courant. Voyant de charge clignote.',
     estimation: '22 000 FCFA – 30 000 FCFA',
+    // Démo de la migration 0037 : prix préparé par le gérant, pas encore envoyé.
+    devisBrouillon: { montant: 27000, note: 'Carte d’alimentation à remplacer', par: 'Administration Hud Hud', le: new Date(Date.now() - 3600e3).toISOString() },
     statut: 'attente',
     // Démo de la migration 0029 : en attente d’un technicien depuis 6 h, signalé comme bloqué.
     statutLe: new Date(Date.now() - 6 * 3600e3).toISOString(),
@@ -411,6 +420,8 @@ const dossiersMaquette: DossierConsole[] = [
     description: 'Ordinateur extrêmement lent, ventilation bruyante et redémarrages aléatoires.',
     estimation: '17 000 FCFA – 23 000 FCFA',
     tarif: 20000,
+    // Démo de la migration 0037 : devis envoyé il y a 17 jours, sans réponse : expiré.
+    devisEnvoyeLe: new Date(Date.now() - 17 * 24 * 3600e3).toISOString(),
     instructions: 'Prévoir pâte thermique haute conductivité et contrôle de santé du disque dur.',
     prestataire: 'moussa',
     statut: 'sollicite',
@@ -843,6 +854,10 @@ const initial = {
     { id: 'rc1', code: 'HH-2026-0031', appareil: 'Ordinateur portable', nom: 'Barrette mémoire 8 Go', quantite: 1, note: 'Testée, fonctionne', par: 'Moussa Diop', role: 'technicien', le: new Date(Date.now() - 24 * 3600e3).toISOString(), statut: 'proposee' },
     { id: 'rc2', code: 'HH-2026-0031', appareil: 'Ordinateur portable', nom: 'Disque SSD 256 Go', quantite: 1, note: 'Données effacées', par: 'Moussa Diop', role: 'technicien', le: new Date(Date.now() - 24 * 3600e3).toISOString(), statut: 'proposee' },
   ] as PieceRecuperee[],
+  /** Migration 0037 : propositions techniques des techniciens (sans prix), validées par le gérant. */
+  propositionsDevis: [
+    { id: 'pd1', code: 'HH-2026-0043', appareil: 'Ordinateur portable', par: 'Moussa Diop', constat: 'Carte mère oxydée près du connecteur de charge. Nettoyage et remplacement du connecteur nécessaires.', materiel: 'Connecteur de charge DC, pâte thermique', statut: 'attente', note: '', le: new Date(Date.now() - 3 * 3600e3).toISOString() },
+  ] as PropositionDevis[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }
@@ -956,6 +971,8 @@ export function majDossier(code: string, changement: Partial<DossierConsole>, te
             ...changement,
             // Comme le serveur (0028) : un nouveau prix est un nouveau devis, la réponse précédente s'efface.
             ...(changement.tarif !== undefined && changement.tarif !== d.tarif && { reponseDevis: undefined }),
+            // Comme le serveur (0037) : chaque nouveau prix de l'équipe est un envoi (15 jours), le brouillon s'efface. Le choix d'une option n'en est pas un.
+            ...(changement.tarif !== undefined && changement.tarif !== d.tarif && !('devisChoix' in changement && changement.devisChoix) && { devisEnvoyeLe: new Date().toISOString(), devisBrouillon: undefined }),
             // Comme le serveur (0029) : un prix changé sans les lignes efface les lignes ; un nouveau statut repart à zéro.
             ...(changement.tarif !== undefined && changement.tarif !== d.tarif && !changement.lignes && { lignes: undefined }),
             ...(changement.statut && changement.statut !== d.statut && { statutLe: new Date().toISOString() }),

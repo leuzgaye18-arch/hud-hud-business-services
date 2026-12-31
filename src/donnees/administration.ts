@@ -42,6 +42,7 @@ import {
   type MoyenDiagnostic,
   type PieceRecuperee,
 } from './diagnostic'
+import { messagesDevis, type BrouillonDevis, type PropositionDevis } from './devis'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -113,6 +114,7 @@ const vide: Etat = {
   caisses: [],
   objectifs: [],
   reprises: [],
+  propositionsDevis: [],
   conges: [],
   fidelite: {},
   notes: [],
@@ -242,6 +244,9 @@ type Reponse = {
     devis_motif?: string
     devis_rappel?: boolean
     devis_montant?: number | null
+    /** Migration 0037. */
+    devis_envoye_le?: string | null
+    devis_brouillon?: BrouillonDevis | null
     /** Migration 0024. */
     pieces?: { piece: string; nom: string; quantite: number; prix_achat?: number; par: string }[]
     /** Migration 0026. */
@@ -385,6 +390,20 @@ type Reponse = {
     decide_par: string | null
     decide_le: string | null
     note_decision: string
+  }[]
+  /** Migration 0037 : propositions techniques (à l'étude, ou décidées depuis 90 jours). */
+  propositions_devis?: {
+    id: string
+    code: string
+    appareil: string
+    par: string
+    constat: string
+    materiel: string
+    statut: PropositionDevis['statut']
+    note: string
+    le: string
+    decide_par: string | null
+    decide_le: string | null
   }[]
   factures_mensuelles?: {
     id: string
@@ -541,6 +560,8 @@ function traduire(r: Reponse) {
         : undefined,
     devisOptions: d.devis_options ?? undefined,
     devisChoix: d.devis_choix ?? undefined,
+    devisEnvoyeLe: d.devis_envoye_le ?? undefined,
+    devisBrouillon: d.devis_brouillon ?? undefined,
     controle: d.controle ?? undefined,
     restitution: d.restitution_le
       ? {
@@ -813,6 +834,19 @@ function traduire(r: Reponse) {
       decideLe: x.decide_le ?? undefined,
       noteDecision: x.note_decision || undefined,
     })),
+    propositionsDevis: (r.propositions_devis ?? []).map((p): PropositionDevis => ({
+      id: p.id,
+      code: p.code,
+      appareil: p.appareil,
+      par: p.par,
+      constat: p.constat,
+      materiel: p.materiel,
+      statut: p.statut,
+      note: p.note,
+      le: p.le,
+      decidePar: p.decide_par ?? undefined,
+      decideLe: p.decide_le ?? undefined,
+    })),
     facturesMensuelles: (r.factures_mensuelles ?? []).map((f): FactureMensuelle => ({
       id: f.id,
       numero: f.numero,
@@ -972,6 +1006,8 @@ export async function majDossier(code: string, ch: Partial<DossierConsole>, text
     }
     // Comme demandes_exiger_restitution et demandes_options_devis (0031).
     if (d && ch.restitue && !d.restitue && bonRestitutionRequis(d) && !d.restitution && !ch.restitution) throw new Error('restitution_requise')
+    // Comme demandes_envoi_devis (0037) : seul le gérant change le prix.
+    if (d && ch.tarif !== undefined && ch.tarif !== d.tarif && demo.etatConsole().role === 'secretaire') throw new Error('reserve_gerant')
     if (d && ch.tarif !== undefined && ch.tarif !== d.tarif && !('devisOptions' in ch) && !('devisChoix' in ch))
       ch = { ...ch, devisOptions: undefined, devisChoix: undefined }
     return demo.majDossier(code, ch, texte)
@@ -2339,3 +2375,71 @@ export const deciderRecuperee = (r: PieceRecuperee, accepte: boolean, v: { piece
     demo.ecrire({ pieces, piecesRecuperees: etat.piecesRecuperees.map((x) => (x.id === r.id ? { ...x, statut: 'acceptee', piece: id, ...decision } : x)) })
     demo.journaliser('STOCK', cible.nom, `Pièce récupérée sur ${r.code} : +${r.quantite} (prix d’achat 0).`)
   }, messagesRecuperee)
+
+/* ---------- Devis en six états (migration 0037) ---------- */
+
+/** Gérant : valide la proposition du technicien (le prix part au client), demande une correction ou refuse. */
+export const deciderProposition = (p: PropositionDevis, decision: 'valider' | 'corriger' | 'refuser', v: { note?: string; montant?: number } = {}) =>
+  essayer(() => {
+    const note = (v.note ?? '').trim().slice(0, 500)
+    const montant = v.montant ?? 0
+    if (decision === 'valider' && (!Number.isInteger(montant) || montant < 1 || montant > 10_000_000)) return 'montant_requis'
+    if (decision === 'corriger' && note.length < 3) return 'note_requise'
+    if (serveurActif)
+      return agir('admin_decider_proposition', { p_id: p.id, p_decision: decision, p_note: note, p_montant: decision === 'valider' ? montant : null })
+    const etat = demo.etatConsole()
+    if (etat.role === 'secretaire') return 'reserve_gerant'
+    const actuelle = (etat.propositionsDevis ?? []).find((x) => x.id === p.id)
+    if (!actuelle) return 'proposition_introuvable'
+    if (actuelle.statut !== 'attente') return 'proposition_deja_traitee'
+    const statut = decision === 'valider' ? 'validee' : decision === 'corriger' ? 'correction' : 'refusee'
+    demo.ecrire({
+      propositionsDevis: etat.propositionsDevis.map((x) => (x.id === p.id ? { ...x, statut, note, decidePar: moiDemo().nom, decideLe: new Date().toISOString() } : x)),
+    })
+    if (decision === 'valider') envoiDemo(p.code, montant, 'Devis validé et envoyé au client')
+    else demo.journaliser('PROPOSITION DEVIS', p.code, decision === 'corriger' ? 'Correction demandée au technicien.' : 'Proposition refusée.')
+  }, messagesDevis)
+
+/** Comme admin_maj_demande après 0037 : nouvel envoi, même au même prix (15 jours, nouvelle réponse attendue). */
+function envoiDemo(code: string, montant: number, texte: string) {
+  const d = demo.etatConsole().dossiers.find((x) => x.code === code)
+  if (!d) return
+  demo.majDossier(
+    code,
+    {
+      tarif: montant,
+      devisOptions: undefined,
+      devisChoix: undefined,
+      lignes: d.tarif === montant ? d.lignes : undefined,
+      devisEnvoyeLe: new Date().toISOString(),
+      devisBrouillon: undefined,
+      reponseDevis: undefined,
+    },
+    `${texte} : ${fcfa(montant)}.`,
+  )
+}
+
+/** Gérant : prépare le prix sans l'envoyer (le client ne le voit pas). Montant null : brouillon effacé. */
+export const preparerBrouillon = (d: DossierConsole, montant: number | null, note = '') =>
+  essayer(() => {
+    const propre = note.trim().slice(0, 300)
+    if (montant !== null && (!Number.isInteger(montant) || montant < 1 || montant > 10_000_000)) return 'montant_requis'
+    if (serveurActif) return agir('admin_devis_brouillon', { p_code: d.code, p_montant: montant, p_note: propre })
+    if (demo.etatConsole().role === 'secretaire') return 'reserve_gerant'
+    if (d.statut === 'terminee' || d.statut === 'annulee') return 'devis_clos'
+    demo.majDossier(
+      d.code,
+      { devisBrouillon: montant === null ? undefined : { montant, note: propre, par: moiDemo().nom, le: new Date().toISOString() } },
+      montant === null ? 'Brouillon de devis effacé.' : `Brouillon de devis enregistré : ${fcfa(montant)}.`,
+    )
+  }, messagesDevis)
+
+/** Gérant : envoie le brouillon au client, valable 15 jours. */
+export const envoyerBrouillon = (d: DossierConsole) =>
+  essayer(() => {
+    if (serveurActif) return agir('admin_envoyer_devis', { p_code: d.code })
+    if (demo.etatConsole().role === 'secretaire') return 'reserve_gerant'
+    if (!d.devisBrouillon) return 'pas_de_brouillon'
+    if (d.statut === 'terminee' || d.statut === 'annulee') return 'devis_clos'
+    envoiDemo(d.code, d.devisBrouillon.montant, 'Devis envoyé au client')
+  }, messagesDevis)

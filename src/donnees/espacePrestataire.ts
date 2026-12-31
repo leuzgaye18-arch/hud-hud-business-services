@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, prestataireNote, prestataireRecuperee, prestataireRetirerRecuperee, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
+import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, prestataireNote, prestataireProposerDevis, prestataireRecuperee, prestataireRetirerRecuperee, envoyerCompteRendu, lireMissions, noterPiecesMission, type ActionMission } from '../serveur'
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
@@ -10,6 +10,7 @@ import { envoyerPhotosEnAttente } from './photosEnAttente'
 import { messagesAcompte, messagesNote, type NoteDossier, type RoleNote } from './atelier'
 import { messagesControle, type PointControle } from './restitution'
 import { messagesRecuperee, type PieceRecuperee } from './diagnostic'
+import { messagesDevis, type PropositionMission } from './devis'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -114,6 +115,8 @@ type Reponse = {
     controle?: PointControle[] | null
     /** Migration 0032 : pièces récupérables notées par le technicien et décision du gérant. */
     pieces_recuperees?: { id: string; nom: string; quantite: number; note: string; statut: PieceRecuperee['statut']; le: string }[]
+    /** Migration 0037 : ses propositions techniques et la réponse de Hud Hud (sans prix). */
+    propositions?: { id: string; constat: string; materiel: string; statut: PropositionMission['statut']; note: string; le: string; decide_le: string | null }[]
   }[]
 }
 
@@ -218,6 +221,7 @@ function traduire(r: Reponse): Contenu {
     optionsEnAttente: m.options_en_attente || undefined,
     controle: m.controle ?? undefined,
     recuperees: m.pieces_recuperees ?? [],
+    propositions: (m.propositions ?? []).map((p): PropositionMission => ({ id: p.id, constat: p.constat, materiel: p.materiel, statut: p.statut, note: p.note, le: p.le, decideLe: p.decide_le ?? undefined })),
     historique: [],
   }))
   const visites: VisiteTechnicien[] = (r.visites ?? []).map((v) => ({
@@ -381,6 +385,18 @@ export async function recupereeMission(action: { code: string; nom: string; quan
   } catch (e) {
     const c = (e as { message?: string }).message ?? ''
     return messagesRecuperee[c] ?? messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
+  }
+}
+
+/** Migration 0037 : proposition technique sans prix. Rend '' ou le message d'erreur. */
+export async function proposerDevisMission(code: string, constat: string, materiel: string) {
+  try {
+    await prestataireProposerDevis(code, constat.trim(), materiel.trim())
+    await rechargerMissions()
+    return ''
+  } catch (e) {
+    const c = (e as { message?: string }).message ?? ''
+    return messagesDevis[c] ?? messages[c] ?? 'Envoi impossible pour le moment. Vérifiez votre connexion et réessayez.'
   }
 }
 

@@ -35,6 +35,10 @@ export function useMoi() {
       recuperees: (etat.piecesRecuperees ?? [])
         .filter((r) => r.code === d.code && r.par === trouve.nom)
         .map(({ id, nom, quantite, note, statut, le }) => ({ id, nom, quantite, note, statut, le })),
+      // Migration 0037 : ses propositions techniques, sans prix, comme mes_missions.
+      propositions: (etat.propositionsDevis ?? [])
+        .filter((p) => p.code === d.code)
+        .map(({ id, constat, materiel, statut, note, le, decideLe }) => ({ id, constat, materiel, statut, note, le, decideLe })),
     }))
   // Démonstration : mêmes calculs que le serveur (part des réparations encaissées, versements notés par l'équipe).
   const versementsRecus = (etat.versements ?? []).filter((v) => v.prestataire === MOI)

@@ -5,6 +5,7 @@ import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
 import { messagesAcompte, messagesFactureMensuelle } from '../../donnees/atelier'
 import { messagesRestitution } from '../../donnees/restitution'
+import { etatDevis } from '../../donnees/devis'
 import { useNonLusAdmin } from '../../donnees/messagerie'
 import { lirePhotosDossier, serveurActif, type PhotoIntervention } from '../../serveur'
 
@@ -25,9 +26,27 @@ export function EnTeteAdmin({ children }: { children: ReactNode }) {
 
 /** Ce qui attend une décision. La longueur de l'historique rend l'alerte nouvelle après un refus de mission. */
 export function useAlertes() {
-  const { dossiers, prestataires, reclamations, abonnements = [], alertesLues } = useAdmin()
+  const { dossiers, prestataires, reclamations, abonnements = [], alertesLues, role, propositionsDevis = [] } = useAdmin()
   const messages = useNonLusAdmin()
+  // Migration 0037 : le gérant seul fixe les prix ; il est prévenu des propositions et des devis expirés.
+  const gerant = role !== 'secretaire'
   const alertes = [
+    ...(gerant ? propositionsDevis : [])
+      .filter((p) => p.statut === 'attente')
+      .map((p) => ({
+        id: `proposition-${p.id}-${p.le}`,
+        titre: 'Proposition à valider',
+        texte: `${p.code} : ${p.par} attend votre prix.`,
+        vers: `/admin/propositions?id=${p.id}`,
+      })),
+    ...(gerant ? dossiers : [])
+      .filter((d) => etatDevis(d, propositionsDevis) === 'expire')
+      .map((d) => ({
+        id: `devis-expire-${d.code}-${d.devisEnvoyeLe ?? ''}`,
+        titre: 'Devis expiré',
+        texte: `${d.code} (${d.client}) : relancez le client, le message WhatsApp est prêt.`,
+        vers: '/admin/devis?etat=expire',
+      })),
     ...dossiers
       .filter((d) => d.statut === 'attente' || d.statut === 'nouvelle')
       .map((d) => ({

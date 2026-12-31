@@ -2,10 +2,10 @@ import { CalendarClock, FileText, PenLine, Printer, Receipt, Search, ShieldCheck
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
-import { fcfa } from '../../donnees/format'
+import { dateLongue, fcfa } from '../../donnees/format'
 import { deplacementDevis } from '../../donnees/deplacement'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
@@ -675,9 +675,30 @@ function DevisEnLigne({ dossier, devis, estServeur }: { dossier: Dossier; devis:
       </Carte>
     )
 
+  // Migration 0037 : 15 jours pour répondre ; ensuite le prix doit être renvoyé par notre équipe.
+  if (dossier.devisExpire)
+    return (
+      <Carte titre="Votre devis">
+        <p className={styles.devisRefuse} role="status">
+          Ce devis de {fcfa(etat.montant)} a expiré{dossier.devisValableJusqu ? ` le ${dateLongue(dossier.devisValableJusqu)}` : ''} : il ne peut plus être accepté en
+          ligne. Écrivez-nous pour recevoir un prix à jour.
+        </p>
+        <div className={styles.boutonsDevis}>
+          <BoutonExterne href={lienWhatsapp(`Bonjour Hud Hud, mon devis du dossier ${dossier.code} a expiré. Pouvez-vous me renvoyer un prix ?`)}>
+            Demander un nouveau prix sur WhatsApp
+          </BoutonExterne>
+        </div>
+      </Carte>
+    )
+
   return (
     <Carte titre="Votre devis à valider">
       <div className={styles.devisEnLigne}>
+        {dossier.devisValableJusqu && (
+          <p className={styles.validite}>
+            <CalendarClock size={16} aria-hidden="true" /> Valable jusqu’au <b>{dateLongue(dossier.devisValableJusqu)}</b>
+          </p>
+        )}
         {options.length ? (
           <>
             <p>

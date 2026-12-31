@@ -185,6 +185,9 @@ type DossierServeur = {
   /** Migration 0032. */
   diagnostic?: { montant: number; du: boolean; regle_le: string | null; offert: boolean } | null
   liste_attente?: { le: string; prevenu: boolean } | null
+  /** Migration 0037 : état du devis vu par le client (jamais le brouillon) et date limite de réponse. */
+  devis_etat?: 'attente_client' | 'accepte' | 'refuse' | 'expire' | null
+  devis_valable_jusqu?: string | null
 }
 
 /** Consulte un dossier réel par son code public sans exposer le numéro du client. */
@@ -248,6 +251,8 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
         ? { montant: d.diagnostic.montant, du: d.diagnostic.du, regleLe: d.diagnostic.regle_le ?? undefined, offert: d.diagnostic.offert }
         : undefined,
       listeAttente: d.liste_attente ?? undefined,
+      devisExpire: d.devis_etat === 'expire',
+      devisValableJusqu: d.devis_valable_jusqu ?? undefined,
     },
     note: d.note,
   }
@@ -260,6 +265,7 @@ const refusDevis: Record<string, string> = {
   devis_deja_repondu: 'Vous avez déjà répondu à ce devis. Rechargez la page.',
   devis_clos: 'Ce dossier est terminé ou annulé : le devis ne peut plus changer.',
   pas_de_devis: 'Le prix n’est pas encore confirmé par notre équipe.',
+  devis_expire: 'Ce devis a expiré. Contactez-nous pour recevoir un prix à jour.',
 }
 
 /** Migration 0028 : le client accepte ou refuse le prix confirmé, depuis son suivi. */
@@ -562,6 +568,12 @@ export async function prestataireRecuperee(code: string, nom: string, quantite: 
 }
 export async function prestataireRetirerRecuperee(id: string) {
   const { error } = await (await clientCompte()).rpc('prestataire_retirer_recuperee', { p_id: id })
+  if (error) throw error
+}
+
+/** Migration 0037 : le technicien envoie à Hud Hud sa proposition technique (constat, matériel), sans prix. */
+export async function prestataireProposerDevis(code: string, constat: string, materiel: string) {
+  const { error } = await (await clientCompte()).rpc('prestataire_proposer_devis', { p_code: code, p_constat: constat, p_materiel: materiel })
   if (error) throw error
 }
 

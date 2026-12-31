@@ -24,6 +24,8 @@ import {
   Recycle,
   ClipboardCheck,
   MonitorSmartphone,
+  FileText,
+  ClipboardPen,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -46,6 +48,8 @@ const liens = [
   { vers: '/admin', exact: true, icone: LayoutDashboard, nom: 'Tableau de bord' },
   { vers: '/admin/dossiers', icone: Wrench, nom: 'Supervision dossiers' },
   { vers: '/admin/affectations', icone: GitMerge, nom: 'Affectation missions' },
+  { vers: '/admin/devis', icone: FileText, nom: 'Devis' },
+  { vers: '/admin/propositions', icone: ClipboardPen, nom: 'Propositions à valider' },
   { vers: '/admin/planning', icone: CalendarDays, nom: 'Planning de l’équipe' },
   { vers: '/admin/prestataires', icone: UserCheck, nom: 'Prestataires' },
   { vers: '/admin/catalogue', icone: ShieldCheck, nom: 'Catalogue services' },
@@ -71,7 +75,7 @@ const liens = [
 /** Figma : cadre « Admin ». */
 export function MiseEnPageAdmin() {
   const { pathname } = useLocation()
-  const { adminConnecte, acces, nomAdmin, role } = useAdmin()
+  const { adminConnecte, acces, nomAdmin, role, propositionsDevis = [] } = useAdmin()
   const { alertes, nonLues } = useAlertes()
   const messagesNonLus = Object.values(useNonLusAdmin()).reduce((a, n) => a + n, 0)
   const publique = ['/admin/connexion', '/admin/verification'].includes(pathname)
@@ -117,7 +121,13 @@ export function MiseEnPageAdmin() {
               // Pastille « Prestataires » : leurs messages pas encore lus.
               liens: liens
                 .filter((l) => gerant || !reserveeGerant(l.vers))
-                .map((l) => (l.vers === '/admin/prestataires' ? { ...l, compteur: messagesNonLus } : l)),
+                .map((l) =>
+                  l.vers === '/admin/prestataires'
+                    ? { ...l, compteur: messagesNonLus }
+                    : l.vers === '/admin/propositions'
+                      ? { ...l, compteur: propositionsDevis.filter((p) => p.statut === 'attente').length }
+                      : l,
+                ),
               alertes: (
                 <div className={styles.alertesMenu}>
                   <p>

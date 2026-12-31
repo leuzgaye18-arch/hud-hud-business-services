@@ -15,6 +15,7 @@ import { etapeDe, lieu, MOI, useMoi } from './moi'
 import { Photos } from './photos'
 import { PadSignature } from '../../components/PadSignature'
 import { AtelierMission } from './AtelierMission'
+import { PropositionMission } from './PropositionMission'
 import { EquipementMission } from './EquipementMission'
 import { controlesPour, type PointControle } from '../../donnees/restitution'
 
@@ -85,6 +86,7 @@ export function MissionEnCours() {
           <Carte titre="Photos de l’intervention">
             <Photos code={d.code} />
           </Carte>
+          {!d.retourDe && <PropositionMission key={`proposition-${d.code}-${d.propositions?.[0]?.statut ?? ''}`} d={d} />}
           <AtelierMission d={d} />
           {reel && <EquipementMission code={d.code} />}
         </div>

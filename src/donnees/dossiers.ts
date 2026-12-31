@@ -33,6 +33,9 @@ export type Dossier = {
   signature?: SignatureDossier
   /** Migration 0028 : devis à accepter ou refuser en ligne (prix confirmé par l'équipe). */
   reponseDevis?: ReponseDevis
+  /** Migration 0037 : 15 jours pour répondre ; ensuite le devis expire et ne peut plus être accepté. */
+  devisValableJusqu?: string
+  devisExpire?: boolean
   /** Migration 0029 : détail du prix confirmé (main-d'œuvre, pièces, déplacement). */
   lignes?: LigneDevis[]
   /** Migration 0030 : acompte demandé (sans date) ou reçu, fiche de dépôt (sans remarques internes), attente de pièce (sans la note). */
@@ -128,6 +131,8 @@ export const dossiers: Dossier[] = [
     confirme: '32 000 FCFA',
     mode: 'depot',
     reponseDevis: { montant: 32000, reponse: null, le: null, rappel: false },
+    // Migration 0037 : devis envoyé il y a 2 jours, valable 15 jours.
+    devisValableJusqu: new Date(Date.now() + 13 * 24 * 3600e3).toISOString(),
     devisOptions: [
       { libelle: 'Écran compatible', montant: 32000 },
       { libelle: 'Écran d’origine', montant: 58000 },
@@ -193,6 +198,22 @@ export const dossiers: Dossier[] = [
         photo: cameras,
       },
     ],
+  },
+  {
+    // Migration 0037 : devis resté sans réponse plus de 15 jours.
+    code: 'HH-2026-0039',
+    statut: 'attente',
+    badge: 'Affectée',
+    lieu: 'Mermoz - Sacré-Cœur · Créneau à confirmer',
+    objet: 'Réparation informatique · Ordinateur portable',
+    devis: '17 000 FCFA – 23 000 FCFA',
+    confirme: '20 000 FCFA',
+    reponseDevis: { montant: 20000, reponse: null, le: null, rappel: false },
+    devisValableJusqu: new Date(Date.now() - 2 * 24 * 3600e3).toISOString(),
+    devisExpire: true,
+    etape: 2,
+    resume: 'Mermoz - Sacré-Cœur · Devis expiré',
+    journal: [{ date: '10/12/2026 10:00:00', etape: 1, texte: 'Demande reçue : ordinateur lent et bruyant.' }],
   },
   {
     code: 'HH-2026-0036',

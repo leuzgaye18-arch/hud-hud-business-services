@@ -37,6 +37,7 @@ import { EnTeteAdmin, PhotoDemande, PhotosIntervention, useAction, useEssai } fr
 import { MessageWhatsapp } from './MessageWhatsapp'
 import { AcompteAdmin, AttentePieceAdmin, DepotAdmin, NotesDossier } from './Atelier'
 import { BonRestitution, ControleAdmin, OptionsDevisAdmin } from './Restitution'
+import { DevisDossierAdmin } from './Devis'
 import { DiagnosticAdmin, RecupereesDossier } from './PiecesClients'
 import { bonRestitutionRequis } from '../../donnees/restitution'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
@@ -366,7 +367,7 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
         Paiement de l’intervention et reçu client
       </p>
       {!d.tarif ? (
-        <p className={styles.orange}>Confirmez d’abord le tarif (« Fixer prix ») pour encaisser et créer le reçu.</p>
+        <p className={styles.orange}>Envoyez d’abord le prix au client (« Envoyer ce prix au client ») pour encaisser et créer le reçu.</p>
       ) : d.factureMensuelle ? (
         <p className={d.paiement ? styles.vert : styles.orange} role="status">
           {d.paiement
@@ -435,6 +436,8 @@ function Fiche({ d }: { d: DossierConsole }) {
   const [statut, setStatut] = useState(d.statut)
   const [prix, setPrix] = useState(d.tarif ? String(d.tarif) : '')
   const [erreur, setErreur] = useState('')
+  // Migration 0037 : seul le gérant fixe et envoie les prix.
+  const gerant = useAdmin().role !== 'secretaire'
   const enregistrer = (changement: Partial<DossierConsole>, texte: string) => {
     void agir(() => majDossier(d.code, changement, texte), 'Action enregistrée', texte)
   }
@@ -552,8 +555,9 @@ function Fiche({ d }: { d: DossierConsole }) {
             )}
           </div>
         </div>
-        {!d.retourDe && <OptionsDevisAdmin key={`options-${d.code}-${d.tarif}-${d.devisOptions?.length ?? 0}`} d={d} />}
-        {!d.retourDe && !d.devisOptions?.length && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
+        {!d.retourDe && <DevisDossierAdmin key={`devis-${d.code}-${d.devisBrouillon?.montant ?? ''}-${d.devisEnvoyeLe ?? ''}`} d={d} />}
+        {gerant && !d.retourDe && <OptionsDevisAdmin key={`options-${d.code}-${d.tarif}-${d.devisOptions?.length ?? 0}`} d={d} />}
+        {gerant && !d.retourDe && !d.devisOptions?.length && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
         <ControleAdmin d={d} />
         <BonRestitution key={`restitution-${d.code}`} d={d} />
         <div className={styles.section}>
@@ -569,6 +573,7 @@ function Fiche({ d }: { d: DossierConsole }) {
                 </option>
               ))}
             </Liste>
+            {gerant && (
             <Champ
               label="Tarif confirmé (FCFA)"
               inputMode="numeric"
@@ -580,6 +585,7 @@ function Fiche({ d }: { d: DossierConsole }) {
                 setErreur('')
               }}
             />
+            )}
           </div>
           <div className={styles.rangee}>
             <Bouton
@@ -594,9 +600,11 @@ function Fiche({ d }: { d: DossierConsole }) {
             >
               Appliquer le statut
             </Bouton>
-            <Bouton variante="marine" onClick={fixerPrix}>
-              Fixer prix
-            </Bouton>
+            {gerant && (
+              <Bouton variante="marine" onClick={fixerPrix}>
+                Envoyer ce prix au client
+              </Bouton>
+            )}
           </div>
           <div className={styles.rangee}>
             <Bouton
