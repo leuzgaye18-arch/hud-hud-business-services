@@ -4,6 +4,7 @@ import { Bouton } from '../../components/Bouton'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Filtres } from '../../components/ui'
+import { Repartition } from '../../components/hh'
 import { useAdmin } from '../../donnees/administration'
 import { statutsDossier, type DossierConsole } from '../../donnees/console'
 import { prixDe } from '../../donnees/contrats'
@@ -71,17 +72,7 @@ function Barres({ lignes, format = String }: { lignes: [string, number][]; forma
   const haut = Math.max(1, ...lignes.map(([, n]) => n))
   if (!lignes.length) return <p className={styles.discret}>Rien sur cette période.</p>
   return (
-    <ul className={styles.lignesBarres}>
-      {lignes.map(([nom, n]) => (
-        <li key={nom}>
-          <span title={nom}>{nom}</span>
-          <span className={styles.barre} aria-hidden="true">
-            <span style={{ width: `${(n / haut) * 100}%` }} />
-          </span>
-          <b>{format(n)}</b>
-        </li>
-      ))}
-    </ul>
+    <Repartition donnees={lignes} format={format} sur={haut} />
   )
 }
 

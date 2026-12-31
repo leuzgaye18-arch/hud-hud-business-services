@@ -5,6 +5,7 @@ import { dossiersBloques, duree } from '../../donnees/bloques'
 import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte } from '../../components/ui'
+import { GraphiqueBarres, Repartition } from '../../components/hh'
 import { useAdmin } from '../../donnees/administration'
 import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
@@ -74,7 +75,6 @@ export function TableauDeBordAdmin() {
   const candidats = prestataires.filter((p) => p.statut === 'attente').length
   const valides = prestataires.filter((p) => p.statut === 'valide')
   const semaines = serveurActif ? parSemaine(dossiers.map((d) => d.creeLe!)) : semainesFictives
-  const haut = Math.max(24, ...semaines.map(([, n]) => n))
   const stats = [
     ['Demandes clients', dossiers.length],
     ['En attente affectation', attente, 'orange'],
@@ -125,28 +125,11 @@ export function TableauDeBordAdmin() {
       <div className={styles.duo}>
         <Carte>
           <h2 className={styles.fort}>{serveurActif ? 'Demandes reçues par semaine' : 'Volume et évolution des interventions par période'}</h2>
-          <ul className={styles.barres}>
-            {semaines.map(([nom, n]) => (
-              <li key={nom}>
-                <b>{n}</b>
-                <i style={{ height: (n / haut) * 110 }} aria-hidden="true" />
-                {nom}
-              </li>
-            ))}
-          </ul>
+          <GraphiqueBarres donnees={semaines} hauteur={120} />
         </Carte>
         <Carte>
           <h2 className={styles.fort}>Répartition par commune</h2>
-          {compter(dossiers.map((d) => d.zone)).map(([zone, n]) => (
-            <div key={zone} className={styles.repartition}>
-              <p className={styles.entre}>
-                {zone} <b>{n}</b>
-              </p>
-              <div className={styles.jauge} aria-hidden="true">
-                <i style={{ width: `${(n / dossiers.length) * 100}%` }} />
-              </div>
-            </div>
-          ))}
+          <Repartition donnees={compter(dossiers.map((d) => d.zone))} sur={dossiers.length} />
           <h2 className={`${styles.fort} ${styles.separe}`}>Répartition par catégorie de service</h2>
           {compter(dossiers.map((d) => d.service)).map(([service, n]) => (
             <p key={service} className={`${styles.repartition} ${styles.entre}`}>

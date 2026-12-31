@@ -1,0 +1,337 @@
+/*
+ * Composants de la refonte (Figma 01, Phase 2) : structure de la maquette,
+ * mais couleurs et polices du site d'origine (choix du gérant, 31 déc. 2026).
+ */
+
+/* ---------- Pagination ---------- */
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pagination button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--cible-tactile);
+  height: var(--cible-tactile);
+  padding: 0;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+  cursor: pointer;
+}
+
+.pagination button:disabled {
+  color: var(--texte-secondaire);
+}
+
+.pagination [aria-current='page'] {
+  border-color: var(--fond-marine);
+  background: var(--fond-marine);
+  color: var(--texte-sur-marine);
+}
+
+@media (hover: hover) {
+  .pagination button:not(:disabled, [aria-current='page']):hover {
+    background: var(--fond-contour-survol);
+  }
+}
+
+/* ---------- Barre de filtres ---------- */
+
+.barreFiltres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  padding: 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-bloc);
+  background: var(--fond-carte);
+}
+
+.recherche {
+  flex: 1 1 280px;
+  max-width: 360px;
+}
+
+.filtresListe {
+  display: flex;
+  flex: 10 1 auto;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.filtresListe > :not(button) {
+  flex: 1 1 180px;
+  max-width: 240px;
+}
+
+.boutonFiltres,
+.reinitialiser {
+  min-height: var(--cible-tactile);
+  padding: 0 16px;
+  border: 1px solid var(--fond-marine);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+  cursor: pointer;
+}
+
+.reinitialiser {
+  margin-left: auto;
+}
+
+.boutonFiltres {
+  display: none;
+}
+
+@media (hover: hover) {
+  :is(.boutonFiltres, .reinitialiser):not(:disabled):hover {
+    background: var(--fond-contour-survol);
+  }
+}
+
+@media (max-width: 600px) {
+  .barreFiltres {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .recherche,
+  .filtresListe > :not(button) {
+    max-width: none;
+  }
+
+  .boutonFiltres {
+    display: block;
+  }
+
+  .filtresListe {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filtresListe:not([data-ouvert]) {
+    display: none;
+  }
+
+  .reinitialiser {
+    margin-left: 0;
+  }
+}
+
+/* ---------- Graphiques ---------- */
+
+.carteGraphique {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-bloc);
+  background: var(--fond-carte);
+}
+
+.carteGraphique h2 {
+  margin: 0;
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.barres {
+  display: flex;
+  gap: 24px;
+  align-items: flex-end;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+}
+
+.barres li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  min-width: 48px;
+}
+
+.barres b {
+  color: var(--texte-courant);
+  font: 700 12px/16px var(--police-chiffres);
+}
+
+.barres i {
+  width: 48px;
+  border-radius: 6px;
+  background: light-dark(#13315c, #3b5f94);
+}
+
+.barres li:last-child i {
+  background: var(--couleur-graphique);
+}
+
+.barres span {
+  color: var(--texte-secondaire);
+  font: 500 12px/18px var(--police-corps);
+  white-space: nowrap;
+}
+
+.repartition {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.repartition p {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  margin: 0 0 4px;
+  color: var(--texte-courant);
+  font: var(--texte-fort);
+}
+
+.repartition p span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.repartition p b {
+  flex-shrink: 0;
+  color: var(--texte-titre);
+  font: 700 12px/16px var(--police-chiffres);
+}
+
+.jauge {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: light-dark(#f1f5f9, #1e3a63);
+}
+
+.jauge i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--couleur-graphique);
+}
+
+/* ---------- Statut métier ---------- */
+
+.statut {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-radius: 50px;
+  background: var(--fond-gris);
+  font: var(--texte-legende);
+  white-space: nowrap;
+}
+
+.statut > span {
+  color: var(--texte-secondaire);
+}
+
+.statut b {
+  font-weight: 400;
+  color: var(--texte-titre);
+}
+
+.statut[data-ton='info'] {
+  background: var(--fond-info);
+}
+
+.statut[data-ton='info'] b {
+  color: var(--texte-info);
+}
+
+.statut[data-ton='attente'] {
+  background: var(--fond-attente);
+}
+
+.statut[data-ton='attente'] b {
+  color: var(--texte-attente);
+}
+
+.statut[data-ton='succes'] {
+  background: var(--fond-succes);
+}
+
+.statut[data-ton='succes'] b {
+  color: var(--texte-succes);
+}
+
+.statut[data-ton='erreur'] {
+  background: var(--fond-erreur);
+}
+
+.statut[data-ton='erreur'] b {
+  color: var(--texte-erreur);
+}
+
+/* ---------- États d'écran ---------- */
+
+/* Même style que EtatVide (ui.tsx) : cadre en pointillés, symbole dans un rond gris. */
+.etat {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: center;
+  padding: 28px 20px;
+  border: 2px dashed var(--bordure-forte);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+  text-align: center;
+}
+
+.etat > svg {
+  box-sizing: content-box;
+  padding: 15px;
+  border-radius: 50%;
+  background: var(--fond-gris);
+  color: var(--texte-orange);
+}
+
+.etat p {
+  margin: 0;
+}
+
+.etatTitre {
+  color: var(--texte-titre);
+  font: 700 14px/18px var(--police-titre);
+}
+
+.tourne {
+  animation: tourne 1s linear infinite;
+}
+
+@keyframes tourne {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tourne {
+    animation: none;
+  }
+}

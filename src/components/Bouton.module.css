@@ -116,3 +116,12 @@
     min-height: 40px;
   }
 }
+
+/* Refonte (Figma 01, Phase 2) : zone tactile d'au moins 44 px sur les écrans tactiles. */
+@media (pointer: coarse) {
+  .moyen,
+  .petit,
+  .large {
+    min-height: var(--cible-tactile);
+  }
+}

@@ -71,6 +71,11 @@
   --rayon-puce: 15px;
   --rayon-carte: 30px;
   --hauteur-entete: 64px;
+  /* Refonte (Figma 01, Phase 2) : zone tactile d'au moins 44 px, blocs arrondis à 16 px. */
+  --cible-tactile: 44px;
+  --rayon-bloc: 16px;
+  /* Barres et jauges des graphiques, comme sur le site d'origine. */
+  --couleur-graphique: var(--action-orange);
 
   --police-titre: 'Plus Jakarta Sans Variable', sans-serif;
   --police-corps: 'DM Sans Variable', sans-serif;

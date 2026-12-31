@@ -897,39 +897,6 @@ a.gris {
   font: var(--texte-fort);
 }
 
-.barres {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 8px;
-  height: 200px;
-}
-
-.barres li {
-  display: grid;
-  flex: 0 1 60px;
-  justify-items: center;
-  gap: 6px;
-  font: 500 12px/18px var(--police-corps);
-  white-space: nowrap;
-}
-
-.barres b {
-  color: var(--texte-courant);
-  font: 700 12px/16px var(--police-chiffres);
-}
-
-.barres i {
-  width: 100%;
-  max-width: 52px;
-  border-radius: 6px;
-  background: light-dark(#13315c, #3b5f94);
-}
-
-.barres li:last-child i {
-  background: var(--action-orange);
-}
-
 .jauge {
   height: 8px;
   overflow: hidden;
@@ -1459,52 +1426,6 @@ tr > td.celluleLarge {
 
 .lignePiece > button {
   margin-bottom: 4px;
-}
-
-/* Barres horizontales des statistiques. */
-.lignesBarres {
-  display: grid;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.lignesBarres > li {
-  display: grid;
-  grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  font: var(--texte-legende);
-}
-
-.lignesBarres > li > span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.barre {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--bordure-defaut);
-  overflow: hidden;
-}
-
-.barre > span {
-  display: block;
-  height: 100%;
-  border-radius: 5px;
-  background: var(--action-orange);
-}
-
-@media (max-width: 560px) {
-  .lignesBarres > li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .lignesBarres > li > .barre {
-    grid-column: 1 / -1;
-    grid-row: 2;
-  }
 }
 
 /* Planning de l'équipe : une ligne par technicien, une colonne par jour ; défile sur mobile. */

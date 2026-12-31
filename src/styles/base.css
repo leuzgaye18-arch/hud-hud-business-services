@@ -63,3 +63,40 @@ button {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/*
+ * Figma « HH / Formulaires / Bouton radio » (1981:5517) : rond de 20 px, bord de 2 px,
+ * coché = bord terracotta de 6 px, erreur = bord rouge (toujours avec un message écrit), désactivé = grisé.
+ * :where() laisse les modules régler la taille ou la marge.
+ */
+:where(input[type='radio']) {
+  appearance: none;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 2px solid var(--bordure-forte);
+  border-radius: 50%;
+  background: var(--fond-carte);
+  cursor: pointer;
+}
+
+:where(input[type='radio']:checked) {
+  border: 6px solid var(--action-orange);
+}
+
+:where(input[type='radio'][aria-invalid='true']) {
+  border-color: var(--bordure-erreur);
+}
+
+:where(input[type='radio']:disabled) {
+  border-color: var(--bordure-forte);
+  background: var(--fond-gris);
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  :where(input[type='radio']:not(:checked, :disabled):hover) {
+    border-color: var(--action-orange);
+  }
+}

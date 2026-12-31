@@ -407,8 +407,10 @@
   gap: 8px;
 }
 
+/* Refonte : cible de 44 px. */
 .filtres button {
-  padding: 8px 12px;
+  min-height: var(--cible-tactile);
+  padding: 8px 14px;
   border: 1px solid var(--bordure-forte);
   border-radius: var(--rayon-champ);
   background: var(--fond-carte);

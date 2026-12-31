@@ -6,6 +6,7 @@ import { choixValides, EditeurPieces, piecesChangees } from '../../components/Ed
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
+import { decouper, Pagination } from '../../components/hh'
 import {
   changerGarantie,
   changerPiecesDossier,
@@ -41,6 +42,8 @@ import { bonRestitutionRequis } from '../../donnees/restitution'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
 
 const cles = Object.keys(statutsDossier) as StatutDossier[]
+/** Figma « Pagination complète » : les longues listes passent par pages de 20. */
+const PAR_PAGE = 20
 /** Sur une vraie demande, l'équipe peut aussi intervenir elle-même : seul « sollicité » exige un prestataire. */
 const sansPrestataire: StatutDossier[] = serveurActif ? cles.filter((c) => c !== 'sollicite') : ['nouvelle', 'attente', 'annulee']
 const sansAccent = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
@@ -57,6 +60,7 @@ export function Dossiers() {
   const [params, setParams] = useSearchParams()
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<'toutes' | StatutDossier>('toutes')
+  const [page, setPage] = useState(1)
   const mots = sansAccent(recherche).split(/\s+/)
   const visibles = dossiers.filter(
     (d) =>
@@ -64,6 +68,7 @@ export function Dossiers() {
       mots.every((m) => sansAccent(`${d.code} ${d.client} ${d.telephone} ${d.telephone.replace(/\s/g, '')} ${d.zone} ${d.service} ${d.appareil}`).includes(m)),
   )
   const choisi = visibles.find((d) => d.code === params.get('dossier')) ?? visibles[0]
+  const { pages, courante, elements } = decouper(visibles, page, PAR_PAGE)
 
   return (
     <PageConsole>
@@ -77,7 +82,10 @@ export function Dossiers() {
             type="search"
             placeholder="Rechercher par code HH-2026, client, commune..."
             value={recherche}
-            onChange={(e) => setRecherche(e.target.value)}
+            onChange={(e) => {
+              setRecherche(e.target.value)
+              setPage(1)
+            }}
           />
           <p className={styles.petit} role="status">
             {visibles.length} dossier{visibles.length > 1 && 's'} affiché{visibles.length > 1 && 's'}
@@ -87,7 +95,10 @@ export function Dossiers() {
           label="Filtrer par statut"
           options={[{ valeur: 'toutes' as const, libelle: 'Toutes' }, ...cles.map((c) => ({ valeur: c, libelle: statutsDossier[c].filtre }))]}
           valeur={filtre}
-          onChange={setFiltre}
+          onChange={(f) => {
+            setFiltre(f)
+            setPage(1)
+          }}
         />
       </Carte>
       {!choisi ? (
@@ -97,7 +108,7 @@ export function Dossiers() {
       ) : (
         <div className={styles.partage}>
           <div className={styles.liste}>
-            {visibles.map((d) => {
+            {elements.map((d) => {
               const p = prestataire(d.prestataire)
               return (
                 <button
@@ -126,6 +137,7 @@ export function Dossiers() {
                 </button>
               )
             })}
+            <Pagination page={courante} pages={pages} onChange={setPage} label="Pages des dossiers" />
           </div>
           <Fiche key={`${choisi.code} ${choisi.statut}`} d={choisi} />
         </div>
