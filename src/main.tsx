@@ -51,11 +51,17 @@ const VerificationCode = lazy(() => import('./pages/compte/VerificationCode').th
 const Suivi = lazy(() => import('./pages/suivi/Suivi').then((m) => ({ default: m.Suivi })))
 const Abonnements = lazy(() => import('./pages/abonnements/Abonnements').then((m) => ({ default: m.Abonnements })))
 const Espace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.Espace })))
-const DemandesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.DemandesEspace })))
-const GarantiesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.GarantiesEspace })))
-const MessagesEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.MessagesEspace })))
+const DevisEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.DevisEspace })))
+const InstallationsEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.InstallationsEspace })))
+const InterventionsEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.InterventionsEspace })))
+const GarantiesEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.GarantiesEspace })))
+const AbonnementsEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.AbonnementsEspace })))
+const DocumentsEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.DocumentsEspace })))
+const AssistanceEspace = lazy(() => import('./pages/espace/Rubriques').then((m) => ({ default: m.AssistanceEspace })))
 const NotificationsEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.NotificationsEspace })))
 const ProfilEspace = lazy(() => import('./pages/espace/Espace').then((m) => ({ default: m.ProfilEspace })))
+const ParametresEspace = lazy(() => import('./pages/espace/Parametres').then((m) => ({ default: m.ParametresEspace })))
+const OrganisationsEspace = lazy(() => import('./pages/espace/Organisations').then((m) => ({ default: m.OrganisationsEspace })))
 const Carnet = lazy(() => import('./pages/espace/Carnet').then((m) => ({ default: m.Carnet })))
 const Parc = lazy(() => import('./pages/parc/Parc').then((m) => ({ default: m.Parc })))
 const Passeport = lazy(() => import('./pages/parc/Passeport').then((m) => ({ default: m.Passeport })))
@@ -182,11 +188,20 @@ const routeur = createBrowserRouter([
           { path: 'recu/:code', element: charger(<RecuIntervention />) },
           { path: 'abonnements', element: charger(<Abonnements />) },
           { path: 'espace', element: charger(<Espace />) },
-          { path: 'espace/demandes', element: charger(<DemandesEspace />) },
+          // Note 0047 : 11 rubriques. Les anciennes adresses mènent aux nouvelles.
+          { path: 'espace/devis', element: charger(<DevisEspace />) },
+          { path: 'espace/installations', element: charger(<InstallationsEspace />) },
+          { path: 'espace/interventions', element: charger(<InterventionsEspace />) },
+          { path: 'espace/demandes', element: <Navigate to="/client/espace/interventions" replace /> },
           { path: 'espace/garanties', element: charger(<GarantiesEspace />) },
-          { path: 'espace/messages', element: charger(<MessagesEspace />) },
+          { path: 'espace/abonnements', element: charger(<AbonnementsEspace />) },
+          { path: 'espace/documents', element: charger(<DocumentsEspace />) },
+          { path: 'espace/assistance', element: charger(<AssistanceEspace />) },
+          { path: 'espace/messages', element: <Navigate to="/client/espace/assistance" replace /> },
           { path: 'espace/notifications', element: charger(<NotificationsEspace />) },
           { path: 'espace/profil', element: charger(<ProfilEspace />) },
+          { path: 'espace/profil/organisations', element: charger(<OrganisationsEspace />) },
+          { path: 'espace/profil/parametres', element: charger(<ParametresEspace />) },
           { path: 'carnet', element: charger(<Carnet />) },
           { path: 'parc', element: charger(<Parc />) },
           { path: 'parc/:id', element: charger(<Passeport />) },

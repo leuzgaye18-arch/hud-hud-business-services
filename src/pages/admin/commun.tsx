@@ -5,6 +5,7 @@ import { Encart, Liste } from '../../components/ui'
 import { lienPhoto, useAdmin } from '../../donnees/administration'
 import { messagesAcompte, messagesFactureMensuelle } from '../../donnees/atelier'
 import { messagesRestitution } from '../../donnees/restitution'
+import { messagesDroits } from '../../donnees/droits'
 import { etatDevis } from '../../donnees/devis'
 import { useNonLusAdmin } from '../../donnees/messagerie'
 import { lirePhotosDossier, serveurActif, type PhotoIntervention } from '../../serveur'
@@ -132,7 +133,7 @@ export function useAction() {
       const connu =
         code === 'acompte_requis' || code === 'facture_mensuelle' || code === 'restitution_requise'
           ? { ...messagesAcompte, ...messagesFactureMensuelle, ...messagesRestitution }[code]
-          : undefined
+          : messagesDroits[code]
       notifier('Action non enregistrée', connu ?? 'Vérifiez votre connexion, puis réessayez.', 'erreur')
       return false
     } finally {
@@ -199,7 +200,10 @@ export function PhotosIntervention({ code }: { code: string }) {
 /** Photo envoyée avec la demande. Le lien est privé et expire après dix minutes. */
 export function PhotoDemande({ nom }: { nom: string }) {
   const [lien, setLien] = useState<string | null>()
+  // Retour sous garantie ou installation d'une commande : pas de photo, un simple repère.
+  const sansPhoto = nom.startsWith('garantie/') || nom.startsWith('installation/')
   useEffect(() => {
+    if (sansPhoto) return
     let actif = true
     lienPhoto(nom).then(
       (l) => actif && setLien(l ?? null),
@@ -208,7 +212,9 @@ export function PhotoDemande({ nom }: { nom: string }) {
     return () => {
       actif = false
     }
-  }, [nom])
+  }, [nom, sansPhoto])
+  if (sansPhoto)
+    return <p className={styles.petit}>{nom.startsWith('garantie/') ? 'Retour sous garantie : pas de photo.' : 'Installation d’une commande de la boutique : pas de photo.'}</p>
   if (lien === undefined) return <p className={styles.petit}>Chargement de la photo…</p>
   if (lien === null) return <p className={styles.petit}>La photo ne peut pas être affichée pour le moment.</p>
   return (

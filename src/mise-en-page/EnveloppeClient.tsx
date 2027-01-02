@@ -1,16 +1,21 @@
 import {
   Bell,
   ExternalLink,
+  FileText,
+  FolderOpen,
   Home,
+  LifeBuoy,
   LogOut,
-  MessageSquare,
-  Monitor,
+  MonitorCheck,
   MoreHorizontal,
-  Receipt,
+  Package,
+  Repeat,
   ShieldCheck,
+  ShoppingBag,
   User,
   Wrench,
   X,
+  LayoutGrid,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -34,19 +39,60 @@ type Lien = {
   /** Autres adresses qui allument ce lien. */
   aussi?: string[]
   exact?: boolean
+  /** Groupe de la barre latérale (le tableau de bord n'en a pas). */
+  groupe?: string
 }
 
-/** Figma : « HH / Espace client / Barre latérale » (1983:26658), mêmes entrées dans le même ordre. */
+/**
+ * Espace client V2 (note 0047) : les 11 rubriques demandées, en 4 groupes.
+ * Téléphone : Accueil, Interventions, Mon parc et Boutique dans la barre basse ; le reste dans « Plus ».
+ */
 export const liensEspace: Lien[] = [
-  { vers: '/client/espace', nom: 'Accueil', court: 'Accueil', icone: Home, exact: true },
-  { vers: '/client/parc', nom: 'Mes équipements', court: 'Équipements', icone: Monitor, aussi: ['/client/carnet'] },
-  { vers: '/client/espace/demandes', nom: 'Demandes', court: 'Demandes', icone: Wrench },
-  { vers: '/client/commandes', nom: 'Commandes et factures', icone: Receipt, aussi: ['/client/factures'] },
-  { vers: '/client/espace/garanties', nom: 'Garanties et abonnements', icone: ShieldCheck },
-  { vers: '/client/espace/messages', nom: 'Messages', court: 'Messages', icone: MessageSquare },
-  { vers: '/client/espace/notifications', nom: 'Notifications', icone: Bell },
-  { vers: '/client/espace/profil', nom: 'Mon profil', icone: User },
+  { vers: '/client/espace', nom: 'Tableau de bord', court: 'Accueil', icone: Home, exact: true },
+  { vers: '/client/boutique', nom: 'Boutique', court: 'Boutique', icone: ShoppingBag, groupe: 'Acheter' },
+  { vers: '/client/commandes', nom: 'Mes commandes', icone: Package, aussi: ['/client/factures'], groupe: 'Acheter' },
+  { vers: '/client/espace/devis', nom: 'Mes devis', icone: FileText, groupe: 'Faire intervenir' },
+  { vers: '/client/espace/installations', nom: 'Mes installations', icone: MonitorCheck, groupe: 'Faire intervenir' },
+  {
+    vers: '/client/espace/interventions',
+    nom: 'Mes interventions',
+    court: 'Interventions',
+    icone: Wrench,
+    aussi: ['/client/espace/demandes', '/client/carnet'],
+    groupe: 'Faire intervenir',
+  },
+  { vers: '/client/parc', nom: 'Mon parc d’équipements', court: 'Mon parc', icone: LayoutGrid, groupe: 'Mon matériel' },
+  { vers: '/client/espace/garanties', nom: 'Mes garanties', icone: ShieldCheck, groupe: 'Mon matériel' },
+  { vers: '/client/espace/abonnements', nom: 'Mes abonnements', icone: Repeat, groupe: 'Mon matériel' },
+  { vers: '/client/espace/documents', nom: 'Mes documents', icone: FolderOpen, groupe: 'Papiers et aide' },
+  { vers: '/client/espace/assistance', nom: 'Assistance', icone: LifeBuoy, aussi: ['/client/espace/messages'], groupe: 'Papiers et aide' },
 ]
+
+/** Rubriques groupées, dans l'ordre de la barre latérale. */
+function groupes(liens: Lien[]) {
+  const sortie: { groupe?: string; liens: Lien[] }[] = []
+  for (const l of liens) {
+    const dernier = sortie.at(-1)
+    if (dernier && dernier.groupe === l.groupe) dernier.liens.push(l)
+    else sortie.push({ groupe: l.groupe, liens: [l] })
+  }
+  return sortie
+}
+
+function Groupes({ liens, chemin }: { liens: Lien[]; chemin: string }) {
+  return groupes(liens).map((g) => (
+    <div key={g.groupe ?? 'accueil'} className={styles.groupe} role="group" aria-label={g.groupe}>
+      {g.groupe && (
+        <p className={styles.nomGroupe} aria-hidden="true">
+          {g.groupe}
+        </p>
+      )}
+      {g.liens.map((l) => (
+        <Entree key={l.vers} lien={l} chemin={chemin} />
+      ))}
+    </div>
+  ))
+}
 
 /** Adresses de l'espace client : elles s'ouvrent dans l'enveloppe quand un compte est ouvert. */
 export function dansEspace(chemin: string) {
@@ -120,12 +166,10 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services, accueil de mon espace" />
         </Link>
         <nav aria-label="Mon espace client" className={styles.liens}>
-          {liensEspace.map((l) => (
-            <Entree key={l.vers} lien={l} chemin={pathname} />
-          ))}
+          <Groupes liens={liensEspace} chemin={pathname} />
         </nav>
         <div className={styles.ressort} />
-        <Link to="/client/espace/messages" className={styles.aide}>
+        <Link to="/client/espace/assistance" className={styles.aide}>
           <b>Besoin d’aide ?</b>
           <span>Écrivez à Hud Hud</span>
         </Link>
@@ -186,9 +230,20 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
           <div className={styles.voile} onClick={() => setPlus(false)} aria-hidden="true" />
           <div id="espace-plus" ref={feuille} className={styles.feuille} role="dialog" aria-modal="true" aria-label="Plus de rubriques">
             <nav aria-label="Autres rubriques">
-              {autres.map((l) => (
-                <Entree key={l.vers} lien={l} chemin={pathname} />
-              ))}
+              <Groupes liens={autres} chemin={pathname} />
+              <div className={styles.groupe} role="group" aria-label="Mon compte">
+                <p className={styles.nomGroupe} aria-hidden="true">
+                  Mon compte
+                </p>
+                <Link to="/client/espace/notifications" aria-current={pathname.startsWith('/client/espace/notifications') ? 'page' : undefined}>
+                  <Bell size={20} aria-hidden="true" />
+                  <span>Notifications</span>
+                </Link>
+                <Link to="/client/espace/profil" aria-current={pathname.startsWith('/client/espace/profil') ? 'page' : undefined}>
+                  <User size={20} aria-hidden="true" />
+                  <span>Mon profil</span>
+                </Link>
+              </div>
               <Link to="/client">
                 <ExternalLink size={20} aria-hidden="true" />
                 <span>Le site Hud Hud</span>

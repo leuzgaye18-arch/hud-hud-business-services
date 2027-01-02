@@ -16,6 +16,9 @@ import { AtelierDuJour } from './AtelierDuJour'
 import { Impayes } from './Restitution'
 import { RelancesDuJour } from './Relances'
 import { ClientsAPrevenir, StockBas } from './PiecesClients'
+import { RapportsAControler } from './ControleDossier'
+import { DifficultesSignalees } from './MissionExterne'
+import { ParcoursATraiter } from './ParcoursAdmin'
 
 const semainesFictives: [string, number][] = [
   ['Sem. 45', 14],
@@ -121,6 +124,9 @@ export function TableauDeBordAdmin() {
       <ClientsAPrevenir compact />
       <StockBas compact />
       <RelancesDuJour />
+      {serveurActif && <DifficultesSignalees />}
+      {serveurActif && <RapportsAControler />}
+      {serveurActif && <ParcoursATraiter />}
       <AlertesTelephone />
       <div className={styles.duo}>
         <Carte>

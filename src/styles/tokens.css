@@ -17,6 +17,8 @@
   --texte-titre: light-dark(#0b2545, #f1f5f9);
   --texte-secondaire: light-dark(#475569, #94a3b8);
   --texte-orange: light-dark(#c2410c, #f4792a);
+  /* Codes de dossier dans l'espace client (note 0047) : la teinte claire de l'orange, pour garder l'orange aux gestes. */
+  --texte-code: light-dark(#9a3412, #fbd1a6);
   --texte-sur-marine: #ffffff;
 
   --bordure-defaut: light-dark(#e2e8f0, #1e3a63);

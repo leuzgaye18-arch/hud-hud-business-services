@@ -1707,3 +1707,17 @@ tr > td.celluleLarge {
   color: var(--texte-secondaire);
   font-size: var(--texte-legende);
 }
+
+/* Migration 0042 : propositions de prix à valider par le gérant. */
+.prixListe {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.prixListe > li {
+  padding: 12px 0;
+  border-top: 1px solid var(--bordure-defaut);
+  gap: 10px;
+}

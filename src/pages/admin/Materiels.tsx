@@ -5,13 +5,14 @@ import { PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Badge, Carte, Case, Champ, Encart, EtatVide, Liste, Modale, Zone } from '../../components/ui'
-import { aRacheter, enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, reglerSeuil, supprimerMateriel, type MaterielAdmin } from '../../donnees/administration'
+import { aRacheter, enregistrerMateriel, envoyerPhotoMateriel, lireMateriels, reglerSeuil, supprimerMateriel, useAdmin, type MaterielAdmin } from '../../donnees/administration'
 import { lienRecherchePhoto, mettreSurFondBlanc } from '../../donnees/fondBlanc'
 import { fcfa } from '../../donnees/format'
 import { modeleMateriel } from '../../donnees/modelesFiches'
 import { rubriques } from '../../donnees/rubriques'
 import { serveurActif, urlPhotoProduit } from '../../serveur'
 import { EnTeteAdmin, useAction } from './commun'
+import { PrixAValider } from './PrixAValider'
 
 const sousRubriques = rubriques.flatMap((r) => r.sousRubriques.map((s) => ({ id: s.id, libelle: `${r.nom} — ${s.nom}` })))
 
@@ -136,6 +137,7 @@ export function Materiels() {
   return (
     <PageConsole>
       <EnTeteAdmin>Boutique matériels</EnTeteAdmin>
+      <PrixAValider genre="produit" />
       <div className={styles.entre}>
         <p className={styles.moyen}>
           {chargement
@@ -351,6 +353,7 @@ function FormulaireMateriel({
   onEnregistre: () => Promise<void>
 }) {
   const agir = useAction()
+  const secretaire = useAdmin().role === 'secretaire'
   const [photos, setPhotos] = useState<string[]>(enEdition?.photos ?? [])
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
@@ -459,6 +462,8 @@ function FormulaireMateriel({
     if (seuil > 1000) return setErreur('Le seuil d’alerte va de 0 à 1 000.')
     if (materiel.garantie.length < 1) return setErreur('Indiquez la garantie.')
     const id = enEdition?.id ?? null
+    // Migration 0042 : le prix saisi par la secrétaire attend le gérant.
+    const propose = secretaire && (!id || materiel.prix !== enEdition?.prix)
     const fait = await agir(
       async () => {
         const nouvelId = await enregistrerMateriel(id, materiel)
@@ -467,8 +472,12 @@ function FormulaireMateriel({
           if (refus) throw new Error(refus)
         }
       },
-      id ? 'Matériel modifié' : 'Matériel ajouté',
-      materiel.nom,
+      propose ? 'Prix proposé au gérant' : id ? 'Matériel modifié' : 'Matériel ajouté',
+      propose
+        ? id
+          ? `${materiel.nom} : ${fcfa(materiel.prix)} s’appliquera quand le gérant l’acceptera.`
+          : `${materiel.nom} sera mis en vente quand le gérant acceptera son prix.`
+        : materiel.nom,
     )
     if (fait) await onEnregistre()
   }
@@ -504,7 +513,13 @@ function FormulaireMateriel({
               <option value="Neuf">Neuf</option>
               <option value="Reconditionné">Reconditionné</option>
             </Liste>
-            <Champ label="Prix (FCFA) *" name="prix" inputMode="numeric" placeholder="185000" defaultValue={enEdition?.prix} />
+            <Champ
+              label="Prix (FCFA) *"
+              name="prix"
+              inputMode="numeric"
+              placeholder="185000"
+              defaultValue={enEdition?.prix}
+            />
             <Champ label="Stock" name="stock" inputMode="numeric" placeholder="5" defaultValue={enEdition?.stock} />
             <Champ label="Alerte de rachat à (stock)" name="seuil" inputMode="numeric" placeholder="2" defaultValue={enEdition?.seuil ?? 2} />
             <Champ label="Garantie *" name="garantie" maxLength={60} placeholder="12 mois" defaultValue={enEdition?.garantie} />
@@ -575,6 +590,11 @@ function FormulaireMateriel({
           <Case name="actif" defaultChecked={enEdition?.actif ?? true}>
             Visible sur la boutique
           </Case>
+          {secretaire && (
+            <p className={styles.petit}>
+              Un nouveau prix est proposé au gérant : il s’applique quand il l’accepte. Un nouveau matériel reste hors vente jusque-là.
+            </p>
+          )}
           {erreur && (
             <Encart ton="erreur" rond={false} role="alert">
               {erreur}

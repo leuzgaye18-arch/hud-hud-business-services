@@ -1,3 +1,4 @@
+import { fcfa } from '../../donnees/format'
 import { Ban, FileCheck, Inbox, MapPin, Navigation, PackageCheck, ShieldAlert, Wrench } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -14,6 +15,7 @@ import { aLAtelier, envoyerMessage, estActive, heure, majDossier, majPrestataire
 import { agir } from '../../donnees/espacePrestataire'
 import type { ActionMission } from '../../serveur'
 import { Tableau } from '../commande/Commandes'
+import { CreneauxMission, SignalerDifficulte } from './SuiviTerrain'
 import { EnTeteProfil, etapeDe, MOI, useMoi } from './moi'
 
 const phases = [
@@ -182,12 +184,26 @@ function DetailMission({ d }: { d: DossierConsole }) {
         <div className={styles.champs}>
           <div className={styles.gris}>
             <p>Description de la panne</p>
-            <p>{d.description}</p>
+            {/* Migration 0046 : détails du client transmis après acceptation, effacés 7 jours après la fin. */}
+            <p>
+              {d.infosMasquees === 'avant_acceptation'
+                ? 'Visible dès que vous acceptez la mission (description, adresse et repère donnés par le client).'
+                : d.infosMasquees === 'mission_close'
+                  ? 'Effacée 7 jours après la fin de la mission, pour protéger les informations du client.'
+                  : d.description}
+            </p>
           </div>
           <div className={styles.gris}>
             <p>Instructions du Super Administrateur</p>
             <p>{d.instructions ?? 'Aucune instruction particulière.'}</p>
             <p>Contact client : {d.telephoneAutorise ? d.telephone : 'sur autorisation de l’administration'}</p>
+            {/* Migration 0042 : sa part une fois le prix confirmé, jamais le prix payé par le client. */}
+            {!d.retourDe && (
+              <p>
+                Votre part :{' '}
+                {d.maPart !== undefined ? <b>{fcfa(d.maPart)}</b> : 'indiquée dès que Hud Hud confirme le prix'}
+              </p>
+            )}
           </div>
         </div>
         <p className={styles.regle}>
@@ -257,6 +273,8 @@ function DetailMission({ d }: { d: DossierConsole }) {
           )}
         </div>
       </Carte>
+      <CreneauxMission d={d} />
+      <SignalerDifficulte d={d} />
       {refus && (
         <Modale
           icone={Ban}

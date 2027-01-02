@@ -6,7 +6,7 @@ import espaces from '../../components/espaces.module.css'
 import { Encart, Liste } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
 import { messageErreur, typesDocument, type Equipement, type TypeDocument } from '../../donnees/equipements'
-import { appeler, deposerFichierEquipement, lienFichierEquipement } from '../../serveur'
+import { appeler, deposerFichierEquipement, effacerFichierEquipement, lienFichierEquipement } from '../../serveur'
 import { Options } from './Details'
 import styles from './Parc.module.css'
 
@@ -16,6 +16,8 @@ export function Documents({ e, qui, apres }: { e: Equipement; qui: 'compte' | 'a
   const [type, setType] = useState<TypeDocument>('facture')
   const [erreur, setErreur] = useState('')
   const [envoi, setEnvoi] = useState(false)
+  // Document dont le retrait attend une confirmation.
+  const [aRetirer, setARetirer] = useState<string | null>(null)
 
   async function deposer(evenement: ChangeEvent<HTMLInputElement>, photo: boolean) {
     const fichier = evenement.target.files?.[0]
@@ -31,6 +33,23 @@ export function Documents({ e, qui, apres }: { e: Equipement; qui: 'compte' | 'a
         p_type: photo ? '' : type,
         p_nom: fichier.name,
       })
+      await apres()
+    } catch (x) {
+      setErreur(messageErreur(x))
+    }
+    setEnvoi(false)
+  }
+
+  // Le client ne retire que ce qu'il a ajouté ; l'équipe peut tout retirer (vérifié aussi par le serveur).
+  const retirable = (source: string) => qui === 'admin' || source === 'client'
+
+  async function retirer(id: string) {
+    setEnvoi(true)
+    setErreur('')
+    try {
+      const chemin = await appeler<string>(qui, 'retirer_document_equipement', { p_id: id })
+      await effacerFichierEquipement(qui, chemin).catch(() => undefined)
+      setARetirer(null)
       await apres()
     } catch (x) {
       setErreur(messageErreur(x))
@@ -64,9 +83,26 @@ export function Documents({ e, qui, apres }: { e: Equipement; qui: 'compte' | 'a
                   {dateFr(d.cree_le, false)} · ajouté par {d.source === 'hudhud' ? 'Hud Hud' : 'le client'}
                 </small>
               </span>
-              <Bouton variante="contour" taille="petit" onClick={() => void ouvrir(d.chemin)} aria-label={`Ouvrir ${d.nom}`}>
-                Ouvrir
-              </Bouton>
+              <div className={styles.boutonsDocument}>
+                <Bouton variante="contour" taille="petit" onClick={() => void ouvrir(d.chemin)} aria-label={`Ouvrir ${d.nom}`}>
+                  Ouvrir
+                </Bouton>
+                {retirable(d.source) &&
+                  (aRetirer === d.id ? (
+                    <>
+                      <Bouton variante="marine" taille="petit" chargement={envoi} onClick={() => void retirer(d.id)} aria-label={`Confirmer le retrait de ${d.nom}`}>
+                        Confirmer le retrait
+                      </Bouton>
+                      <Bouton variante="contour" taille="petit" disabled={envoi} onClick={() => setARetirer(null)}>
+                        Garder
+                      </Bouton>
+                    </>
+                  ) : (
+                    <Bouton variante="contour" taille="petit" disabled={envoi} onClick={() => setARetirer(d.id)} aria-label={`Retirer ${d.nom}`}>
+                      Retirer
+                    </Bouton>
+                  ))}
+              </div>
             </li>
           ))}
         </ul>

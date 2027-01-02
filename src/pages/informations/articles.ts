@@ -6,7 +6,7 @@ export type ClePage = 'conditions' | 'confidentialite' | 'garantie' | 'zones' | 
 type PageTexte = { rubrique: 'Informations légales' | 'Informations'; titre: string; articles: [string, string][] }
 
 const parZone: Record<string, string> = {
-  Plateau: 'Interventions à domicile et en entreprise, avec prestataires validés disponibles dans le quartier.',
+  Plateau: 'Interventions à domicile et en entreprise, avec des techniciens validés disponibles dans le quartier.',
   'Mermoz - Sacré-Cœur': 'Interventions à domicile et en entreprise, suivi de dossier et rapport technique inclus.',
 }
 
@@ -64,7 +64,7 @@ export const lirePages = (): Record<ClePage, PageTexte> => ({
       ],
       [
         'Partage',
-        'Vos données ne sont jamais vendues. Elles sont partagées uniquement avec le prestataire affecté à votre intervention et avec nos partenaires de paiement et de livraison.',
+        'Vos données ne sont jamais vendues. Elles sont partagées uniquement avec le technicien affecté à votre intervention et avec nos partenaires de paiement et de livraison.',
       ],
       [
         'Conservation',
@@ -102,7 +102,7 @@ export const lirePages = (): Record<ClePage, PageTexte> => ({
       ],
       [
         'Faire jouer la garantie',
-        'Contactez-nous depuis Mon Espace ou par WhatsApp en indiquant le numéro de dossier. Un prestataire est affecté pour diagnostiquer le problème.',
+        'Contactez-nous depuis Mon Espace ou par WhatsApp en indiquant le numéro de dossier. Un technicien est affecté pour diagnostiquer le problème.',
       ],
       [
         'Preuve',
@@ -116,7 +116,7 @@ export const lirePages = (): Record<ClePage, PageTexte> => ({
     articles: [
       ...zones.map((z): [string, string] => [
         z,
-        parZone[z] ?? 'Interventions à domicile et en entreprise, selon les disponibilités des prestataires de la zone.',
+        parZone[z] ?? 'Interventions à domicile et en entreprise, selon les disponibilités des techniciens de la zone.',
       ]),
       [
         'Hors zone',
@@ -138,7 +138,7 @@ export const lirePages = (): Record<ClePage, PageTexte> => ({
       ],
       [
         'Traitement',
-        'Votre réclamation est étudiée par l’administration Hud Hud, qui peut affecter un prestataire pour une nouvelle intervention.',
+        'Votre réclamation est étudiée par l’administration Hud Hud, qui peut affecter un technicien pour une nouvelle intervention.',
       ],
       ['Suivi', 'Vous suivez l’avancement de votre réclamation dans Mon Espace et recevez une réponse écrite à la clôture.'],
       ['Contact', `Téléphone : ${contact.telephone} · WhatsApp : ${contact.whatsapp} · ${contact.courriel}`],

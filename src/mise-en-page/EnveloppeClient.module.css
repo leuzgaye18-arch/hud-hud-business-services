@@ -58,11 +58,47 @@
   color: var(--texte-titre);
 }
 
+/* 60/30/10 (note 0047) : la rubrique active est marine, un trait orange la désigne. */
+.liens a,
+.feuille a {
+  position: relative;
+}
+
 .liens a[aria-current='page'],
 .feuille a[aria-current='page'] {
   background: var(--fond-marine);
   color: var(--texte-sur-marine);
   font-weight: 600;
+}
+
+.liens a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  left: -16px;
+  width: 4px;
+  border-radius: 0 3px 3px 0;
+  background: var(--action-orange);
+}
+
+.groupe {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nomGroupe {
+  margin: 12px 0 2px;
+  padding: 0 12px;
+  color: var(--texte-discret);
+  font: 600 11px/16px var(--police-titre);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.liens a {
+  min-height: 40px;
 }
 
 .ressort {
@@ -110,7 +146,7 @@
   height: var(--hauteur-entete);
   padding: 0 16px;
   border-bottom: 1px solid var(--bordure-defaut);
-  background: var(--fond-carte);
+  background: var(--fond-page);
 }
 
 .site {
@@ -180,7 +216,7 @@
   height: calc(var(--hauteur-basse) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1px solid var(--bordure-defaut);
-  background: var(--fond-carte);
+  background: var(--fond-page);
 }
 
 .basse a,
@@ -203,9 +239,25 @@
   white-space: nowrap;
 }
 
+.basse a,
+.basse button {
+  position: relative;
+}
+
 .basse [aria-current='page'] {
-  color: var(--texte-orange);
+  color: var(--texte-titre);
   font-weight: 700;
+}
+
+.basse [aria-current='page']::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 30%;
+  right: 30%;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--action-orange);
 }
 
 /* Le menu « Plus » s'ouvre au-dessus de la barre basse, qui reste visible pour le refermer. */
@@ -231,6 +283,32 @@
   color: var(--texte-erreur);
 }
 
+.feuille {
+  max-height: 72dvh;
+  overflow-y: auto;
+}
+
+/* États (note 0047) : un point de couleur dans un contour ; ils informent sans colorer la page. */
+.contenu [data-ton] {
+  gap: 6px;
+  border-color: var(--bordure-defaut);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.contenu [data-ton]::before {
+  content: '';
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.contenu [data-ton='orange'] {
+  color: var(--texte-code);
+}
+
 /* ---------- Ordinateur ---------- */
 
 @media (min-width: 1024px) {
@@ -250,11 +328,11 @@
     overflow-y: auto;
     padding: 24px 16px;
     border-right: 1px solid var(--bordure-defaut);
-    background: var(--fond-carte);
+    background: var(--fond-page);
   }
 
   .logo {
-    margin-bottom: 16px;
+    margin-bottom: 8px;
   }
 
   .logoMobile,

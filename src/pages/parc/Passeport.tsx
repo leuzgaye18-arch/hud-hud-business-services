@@ -1,6 +1,6 @@
 import { CalendarPlus, MonitorSmartphone, Pencil, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { Carte, Encart, EnTetePage, EtatVide, Liste, Page } from '../../components/ui'
 import { useEspaceClient } from '../../donnees/espaceClient'
@@ -11,6 +11,7 @@ import { ErreurLecture, Etats, Historique, Informations } from './Details'
 import { Documents } from './Documents'
 import { Etiquette } from './Etiquette'
 import { Formulaire } from './Formulaire'
+import { FaireInstaller } from './Installer'
 import styles from './Parc.module.css'
 
 /** Passeport numérique d’un équipement, réservé à son propriétaire connecté. */
@@ -25,7 +26,11 @@ export function Passeport() {
   const [probleme, setProbleme] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
   const naviguer = useNavigate()
+  const [recherche, setRecherche] = useSearchParams()
   const e = donnees?.equipements.find((x) => x.id === id)
+  // Note 0047 : « Faire installer » depuis l'espace ouvre directement le formulaire.
+  const installer = recherche.get('installer') === '1'
+  const changerInstaller = (o: boolean) => setRecherche(o ? { installer: '1' } : {}, { replace: true })
 
   useEffect(() => {
     setPhoto(null)
@@ -144,6 +149,7 @@ export function Passeport() {
           </Carte>
         </div>
         <div className={styles.colonne}>
+          {e.statut !== 'archive' && <FaireInstaller e={e} ouvert={installer} changer={changerInstaller} />}
           <Carte titre="QR code">
             <Etiquette e={e} />
           </Carte>

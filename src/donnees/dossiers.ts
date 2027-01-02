@@ -1,10 +1,17 @@
 import cameras from '../assets/suivi/cameras.webp'
+import type { Ton } from '../components/ui'
 import type { OptionDevis, PointControle } from './restitution'
 
 export type Dossier = {
   code: string
   statut: 'attente' | 'cours' | 'termine'
   badge: string
+  /** Couleur du badge (statuts.ts). Absente : d'après le statut. */
+  ton?: Ton
+  /** Dossier annulé : plus d'étapes à venir. */
+  annule?: boolean
+  /** Migration 0041 : installation d'une commande de la boutique (numéro de la commande). */
+  commande?: string
   lieu: string
   objet: string
   devis: string
@@ -124,7 +131,7 @@ export const dossiers: Dossier[] = [
   {
     code: 'HH-2026-0044',
     statut: 'cours',
-    badge: 'Diagnostic',
+    badge: 'Diagnostic en cours',
     lieu: 'Médina · Dépôt à l’atelier',
     objet: 'Réparation téléphone · Smartphone',
     devis: '25 000 FCFA – 80 000 FCFA',
@@ -150,7 +157,7 @@ export const dossiers: Dossier[] = [
   {
     code: 'HH-2026-0043',
     statut: 'cours',
-    badge: 'Diagnostic',
+    badge: 'Diagnostic en cours',
     lieu: 'Parcelles Assainies · Dépôt à l’atelier',
     objet: 'Réparation informatique · Ordinateur portable',
     devis: '60 000 FCFA – 95 000 FCFA',
@@ -170,11 +177,11 @@ export const dossiers: Dossier[] = [
     ],
   },
   { ...recue, code: 'HH-2026-0042', badge: 'Demande reçue', lieu: 'Plateau · Créneau à confirmer' },
-  { ...recue, code: 'HH-2026-0041', badge: 'En attente d’affectation', lieu: 'Plateau · Créneau à confirmer' },
+  { ...recue, code: 'HH-2026-0041', badge: 'Recherche d’un technicien', lieu: 'Plateau · Créneau à confirmer' },
   {
     code: 'HH-2026-0040',
     statut: 'cours',
-    badge: 'En cours',
+    badge: 'Intervention en cours',
     lieu: 'Almadies - Ngor · Créneau : Demain · 10h – 12h',
     objet: 'Caméras de surveillance · Caméra IP / NVR',
     devis: '37 000 FCFA – 50 000 FCFA',
@@ -203,7 +210,7 @@ export const dossiers: Dossier[] = [
     // Migration 0037 : devis resté sans réponse plus de 15 jours.
     code: 'HH-2026-0039',
     statut: 'attente',
-    badge: 'Affectée',
+    badge: 'Technicien affecté',
     lieu: 'Mermoz - Sacré-Cœur · Créneau à confirmer',
     objet: 'Réparation informatique · Ordinateur portable',
     devis: '17 000 FCFA – 23 000 FCFA',

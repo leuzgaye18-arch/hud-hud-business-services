@@ -1,6 +1,7 @@
 import type { Dossier, LigneDevis, RecuDossier, RemiseDossier, ReponseDevis, SignatureDossier } from './donnees/dossiers'
 import { messagesReprise, type RepriseSuivie } from './donnees/reprises'
 import { fcfa } from './donnees/format'
+import { vueStatut } from './donnees/statuts'
 import { photosDeSecours, type Produit } from './donnees/produits'
 import type { Livraison, Moyen } from './donnees/magasin'
 import { messagesCode, type ApercuCode } from './donnees/promo'
@@ -149,6 +150,8 @@ type DossierServeur = {
   appareil: string
   estimation_min: number
   estimation_max: number
+  /** Migration 0041 : numéro de la commande de la boutique, pour une installation. */
+  commande?: string
   montant_confirme: number | null
   journal: { date: string; etape: number; texte: string }[]
   note: number | null
@@ -197,30 +200,32 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
   const { data, error } = await supabase.rpc('consulter_dossier', { p_code: code })
   if (error || !data) return null
   const d = data as DossierServeur
-  const mapping: Record<DossierServeur['statut'], { statut: Dossier['statut']; badge: string; etape: Dossier['etape'] }> = {
-    recue: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
-    attente: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
-    sollicite: { statut: 'attente', badge: 'Demande reçue', etape: 1 },
-    affectee: { statut: 'attente', badge: 'Affectée', etape: 2 },
-    diagnostic: { statut: 'cours', badge: 'Diagnostic', etape: 2 },
-    en_cours: { statut: 'cours', badge: 'En cours', etape: 3 },
-    suspendue: { statut: 'attente', badge: 'Suspendue', etape: 2 },
-    terminee: { statut: 'termine', badge: 'Terminée', etape: 4 },
-    annulee: { statut: 'attente', badge: 'Annulée', etape: 1 },
+  // Même nom, même étape et même couleur que dans l'espace client (statuts.ts).
+  const v = vueStatut(d.statut)
+  const m = {
+    statut: (d.statut === 'terminee' ? 'termine' : d.statut === 'diagnostic' || d.statut === 'en_cours' ? 'cours' : 'attente') as Dossier['statut'],
+    badge: v.client,
+    etape: v.etape,
   }
-  const m = mapping[d.statut]
   const estimation = `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`
   return {
     dossier: {
       code: d.code,
       statut: m.statut,
       badge: m.badge,
+      ton: v.ton,
+      annule: d.statut === 'annulee',
       lieu: `${d.zone} · ${d.creneau}`,
       objet: `${d.service} · ${d.appareil}`,
-      devis: d.retour_garantie ? 'Sans frais · garantie' : estimation,
+      devis: d.retour_garantie ? 'Sans frais · garantie' : d.commande ? 'Tarif d’installation à confirmer' : estimation,
       confirme: d.montant_confirme !== null ? fcfa(d.montant_confirme) : undefined,
       etape: m.etape,
-      resume: d.retour_garantie ? `${d.zone} · Retour sous garantie, sans frais` : `${d.zone} · Estimation ${estimation}`,
+      resume: d.retour_garantie
+        ? `${d.zone} · Retour sous garantie, sans frais`
+        : d.commande
+          ? `${d.zone} · Installation de la commande ${d.commande}`
+          : `${d.zone} · Estimation ${estimation}`,
+      ...(d.commande && { commande: d.commande }),
       journal: d.journal,
       mode: d.mode ?? 'sur_place',
       recu: d.recu
@@ -247,7 +252,7 @@ export async function consulterDossier(code: string): Promise<{ dossier: Dossier
       devisChoix: d.devis_choix ?? undefined,
       controle: d.controle ?? undefined,
       restitution: d.restitution ?? undefined,
-      diagnostic: d.diagnostic
+      diagnostic: d.diagnostic && !d.commande
         ? { montant: d.diagnostic.montant, du: d.diagnostic.du, regleLe: d.diagnostic.regle_le ?? undefined, offert: d.diagnostic.offert }
         : undefined,
       listeAttente: d.liste_attente ?? undefined,
@@ -353,7 +358,7 @@ export async function creerCommandeServeur(
     p_articles: articles,
   })
   if (error) throw messages[error.message] ? new ErreurEnvoi(messages[error.message]) : error
-  return data as { numero: string; facture: string; recu: string; total_ttc: number; remise?: number }
+  return data as { numero: string; facture: string; recu: string; total_ttc: number; remise?: number; installation?: string }
 }
 
 /** Enregistre une candidature prestataire côté serveur. */
@@ -555,6 +560,17 @@ export async function enregistrerDisponibilite(dispo: string, zones: string[]) {
   if (error) throw error
 }
 
+/**
+ * Migration 0040 : historique commun d'un dossier. L'équipe lit tout ; le technicien lit sa mission,
+ * sans les lignes d'argent ni les actions d'un autre technicien (le serveur fait le tri).
+ */
+export async function historiqueDossier(code: string, qui: 'equipe' | 'technicien') {
+  const supabase = await (qui === 'equipe' ? clientAdmin() : clientCompte())
+  const { data, error } = await supabase.rpc('historique_dossier', { p_code: code })
+  if (error) throw error
+  return (data ?? []) as unknown[]
+}
+
 /** Migration 0030 : note interne du technicien sur une de ses missions. */
 export async function prestataireNote(code: string, texte: string) {
   const { error } = await (await clientCompte()).rpc('prestataire_note', { p_code: code, p_texte: texte })
@@ -743,10 +759,36 @@ export async function deposerFichierEquipement(qui: 'compte' | 'admin', equipeme
   return chemin
 }
 
+/** Efface un fichier d'équipement déjà retiré de la liste (migration 0044). Un échec laisse seulement un fichier privé orphelin. */
+export async function effacerFichierEquipement(qui: 'compte' | 'admin', chemin: string) {
+  await (await clientDe(qui)).storage.from('equipements').remove([chemin])
+}
+
 /** Lien privé valable 10 minutes. */
 export async function lienFichierEquipement(qui: 'compte' | 'admin', chemin: string) {
   const { data } = await (await clientDe(qui)).storage.from('equipements').createSignedUrl(chemin, 600)
   return data?.signedUrl ?? null
+}
+
+/** Migration 0045 : justificatif d'un technicien (pièce d'identité, diplôme…), stockage privé de l'équipe. */
+export async function deposerJustificatif(prestataire: string, fichier: File) {
+  const image = fichier.type.startsWith('image/')
+  const contenu = image ? await reduire(fichier) : fichier
+  const type = image ? 'image/jpeg' : fichier.type
+  if (!extensions[type] || contenu.size > 5 * 1024 * 1024) throw new Error('fichier_refuse')
+  const chemin = `${prestataire}/${crypto.randomUUID()}.${extensions[type]}`
+  const { error } = await (await clientAdmin()).storage.from('prestataires').upload(chemin, contenu, { contentType: type })
+  if (error) throw new Error('fichier_refuse')
+  return chemin
+}
+
+export async function lienJustificatif(chemin: string) {
+  const { data } = await (await clientAdmin()).storage.from('prestataires').createSignedUrl(chemin, 600)
+  return data?.signedUrl ?? null
+}
+
+export async function effacerJustificatif(chemin: string) {
+  await (await clientAdmin()).storage.from('prestataires').remove([chemin])
 }
 
 const CLE_EQUIPEMENT = 'hudhud-equipement'

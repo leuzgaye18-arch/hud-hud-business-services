@@ -30,8 +30,8 @@ const suite = [
   },
   {
     icone: [prestataire, prestataireSombre],
-    titre: 'Affectation d’un prestataire',
-    texte: 'L’administration choisit le prestataire validé de votre zone.',
+    titre: 'Affectation d’un technicien',
+    texte: 'L’administration choisit le technicien validé de votre zone.',
   },
   {
     icone: [cle, cleSombre],

@@ -172,6 +172,19 @@
   list-style: none;
 }
 
+.etapes[hidden] {
+  display: none;
+}
+
+/* Dossier annulé : une phrase à la place des 4 étapes. */
+.annule {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: var(--rayon-bloc);
+  background: var(--fond-gris);
+  color: var(--texte-secondaire);
+}
+
 .etapes li {
   display: flex;
   flex-direction: column;
@@ -587,4 +600,55 @@
   gap: 8px;
   color: var(--texte-orange);
   font-weight: 600;
+}
+
+/* Note 0047 : cartes du parcours (compatibilité, validation, conversation). */
+.ligneIcone {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+}
+
+.ligneIcone svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--texte-code);
+}
+
+.motif {
+  margin: 8px 0 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--bordure-defaut);
+  color: var(--texte-titre);
+  white-space: pre-line;
+}
+
+.propose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+}
+
+.propose p {
+  margin: 0;
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.reserve {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
 }

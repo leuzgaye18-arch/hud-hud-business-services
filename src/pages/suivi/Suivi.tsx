@@ -1,21 +1,26 @@
 import { CalendarClock, FileText, PenLine, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
 import { dateLongue, fcfa } from '../../donnees/format'
 import { deplacementDevis } from '../../donnees/deplacement'
+import { tonDuGroupe } from '../../donnees/statuts'
 import { contact, lienWhatsapp } from '../../mise-en-page/contact'
 import { dossiers, libelleRemise, moyensRecu, phraseSignature, totalLignes, typesLigne, type Dossier, type LigneDevis, type ReponseDevis } from '../../donnees/dossiers'
 import { noter, useMagasin } from '../../donnees/magasin'
 import { choisirDevis, consulterDossier, ErreurEnvoi, inscrireAttentePiece, noterDossierServeur, repondreDevis, serveurActif, signalerGarantie } from '../../serveur'
 import { ATELIER } from '../devis/services'
+import { EchangesSuivi } from './EchangesSuivi'
+import { ParcoursSuivi } from './ParcoursSuivi'
+import { lignesRapport, type RapportClient } from '../../donnees/missionExterne'
+import { useAppel } from '../../donnees/suiviMission'
 import styles from './Suivi.module.css'
 
 /** Les 4 étapes du suivi : seules les phrases changent selon la façon dont l'appareil arrive chez Hud Hud. */
-function etapesPour(mode: Dossier['mode'] = 'sur_place') {
+function etapesPour(mode: Dossier['mode'] = 'sur_place', installation = false) {
   const priseEnCharge = {
     sur_place: ['Un technicien est affecté et se rend chez vous.', 'Un technicien sera affecté à votre dossier.'],
     livraison: ['Un livreur récupère votre appareil et l’apporte à l’atelier Hud Hud.', 'Un livreur passera récupérer votre appareil.'],
@@ -25,7 +30,9 @@ function etapesPour(mode: Dossier['mode'] = 'sur_place') {
   return [
     ['Demande reçue', 'Votre dossier est enregistré et vérifié par la coordination Hud Hud.', 'Votre demande est enregistrée. Notre coordination va l’analyser.'],
     ['Prise en charge', ...priseEnCharge],
-    ['Réparation ou maintenance', 'L’intervention technique et les tests qualité sont en cours d’exécution.', 'L’intervention démarrera après validation du devis.'],
+    installation
+      ? ['Installation', 'Le technicien installe et configure votre matériel sur place.', 'L’installation démarrera après confirmation du tarif.']
+      : ['Réparation ou maintenance', 'L’intervention technique et les tests qualité sont en cours d’exécution.', 'L’intervention démarrera après validation du devis.'],
     [fin, 'Contrôle final validé par Hud Hud. Rapport et facture disponibles.', 'Le rapport et la facture seront disponibles après intervention.'],
   ]
 }
@@ -130,17 +137,19 @@ export function Suivi() {
   )
 }
 
-const tonDe = { attente: 'succes', cours: 'orange', termine: 'succes' } as const
 
 function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean }) {
-  const nouveau = dossier.etape === 1
+  const nouveau = dossier.etape === 1 && !dossier.annule
+  // Migration 0046 : le rapport du technicien, seulement une fois validé par l'équipe.
+  const { donnees: rapportValide } = useAppel<RapportClient | null>('public', 'rapport_dossier', { p_code: dossier.code }, estServeur && dossier.statut === 'termine')
+  const rapport = dossier.rapport ?? (estServeur && rapportValide ? lignesRapport(rapportValide) : undefined)
   return (
     <>
       <Carte className={styles.resume}>
         <div className={styles.informations}>
           <div className={styles.code}>
             <h2>{dossier.code}</h2>
-            <Badge ton={tonDe[dossier.statut]}>{dossier.badge}</Badge>
+            <Badge ton={dossier.ton ?? tonDuGroupe[dossier.statut]}>{dossier.badge}</Badge>
             {dossier.retourGarantie && <Badge ton="orange">Retour garantie · sans frais</Badge>}
             <p>{dossier.lieu}</p>
           </div>
@@ -152,15 +161,25 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
             </p>
           )}
           <dl>
+            {dossier.commande && (
+              <div>
+                <dt>Installation de la commande :</dt>
+                <dd>
+                  <Link to={`/client/commandes/${dossier.commande}`}>{dossier.commande}</Link>
+                </dd>
+              </div>
+            )}
             <div>
-              <dt>Devis estimatif :</dt>
+              <dt>{dossier.commande ? 'Tarif :' : 'Devis estimatif :'}</dt>
               <dd>{dossier.devis}</dd>
             </div>
             <div>
               <dt>Montant confirmé :</dt>
-              <dd className={styles.confirme}>{dossier.confirme ?? 'En attente de validation'}</dd>
+              <dd className={dossier.annule && !dossier.confirme ? undefined : styles.confirme}>
+                {dossier.confirme ?? (dossier.annule ? 'Aucun, demande annulée' : 'En attente de validation')}
+              </dd>
             </div>
-            {dossier.remise && (
+            {dossier.remise && !dossier.annule && (
               <div>
                 <dt>{libelleRemise(dossier.remise)} :</dt>
                 <dd className={styles.confirme}>
@@ -172,7 +191,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                 </dd>
               </div>
             )}
-            {dossier.diagnostic && !dossier.retourGarantie && (dossier.statut !== 'termine' || dossier.diagnostic.du) && (
+            {dossier.diagnostic && !dossier.retourGarantie && ((dossier.statut !== 'termine' && !dossier.annule) || dossier.diagnostic.du) && (
               <div>
                 <dt>{deplacementDevis(dossier.lignes) > 0 ? 'Diagnostic et déplacement' : 'Diagnostic'} :</dt>
                 <dd className={dossier.diagnostic.du && !dossier.diagnostic.regleLe && !dossier.diagnostic.offert ? styles.aRegler : undefined}>
@@ -206,20 +225,34 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
         </div>
       </Carte>
 
-      {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.retourGarantie && (
+      {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.annule && !dossier.retourGarantie && (
         <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
       )}
 
+      {/* Note 0047 : compatibilité, validation des travaux, conversation à trois. */}
+      {estServeur && <ParcoursSuivi key={`p-${dossier.code}`} code={dossier.code} />}
+
+      {estServeur && !dossier.annule && <EchangesSuivi key={dossier.code} code={dossier.code} />}
+
       <AtelierSuivi dossier={dossier} estServeur={estServeur} />
 
-      <Carte className={styles.progression} titre={nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}>
+      <Carte
+        className={styles.progression}
+        titre={dossier.annule ? 'Demande annulée' : nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}
+      >
+        {dossier.annule && (
+          <p className={styles.annule}>
+            Cette demande est annulée : aucune intervention n’aura lieu. Pour un nouveau besoin, faites une nouvelle demande ou écrivez à
+            Hud Hud.
+          </p>
+        )}
         {nouveau && (
           <div className={styles.barre}>
             <span />
           </div>
         )}
-        <ol className={styles.etapes}>
-          {etapesPour(dossier.mode).map(([titre, texte, avant], i) => {
+        <ol className={styles.etapes} hidden={dossier.annule}>
+          {etapesPour(dossier.mode, Boolean(dossier.commande)).map(([titre, texte, avant], i) => {
             const n = i + 1
             const enCours = dossier.statut === 'cours' && n === dossier.etape
             const validee = !enCours && n <= dossier.etape
@@ -256,7 +289,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
       {dossier.statut === 'termine' && (
         <div className={styles.fin}>
           <div className={styles.colonne}>
-            {dossier.rapport && (
+            {rapport && (
               <Carte className={styles.rapport}>
                 <div className={styles.titreRapport}>
                   <h2>
@@ -269,7 +302,7 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
                   </Bouton>
                 </div>
                 <dl>
-                  {dossier.rapport.map(([nom, texte]) => (
+                  {rapport.map(([nom, texte]) => (
                     <div key={nom}>
                       <dt>{nom}</dt>
                       <dd>{texte}</dd>
@@ -493,7 +526,7 @@ function Evaluation({ dossier, estServeur }: { dossier: Dossier; estServeur: boo
 /** Migration 0030 : acompte à régler ou reçu, appareil déposé (état, accessoires), pièce commandée. */
 function AtelierSuivi({ dossier: d, estServeur }: { dossier: Dossier; estServeur: boolean }) {
   if (!d.acompte && !d.depot && !d.attentePiece && !d.restitution) return null
-  const annule = d.badge === 'Annulée'
+  const annule = Boolean(d.annule)
   const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <Carte titre="À l’atelier">

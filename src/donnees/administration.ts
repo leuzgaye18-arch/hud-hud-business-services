@@ -3,6 +3,7 @@ import { clientAdmin, serveurActif } from '../serveur'
 import * as demo from './console'
 import { moyensFrais, type MoyenFrais } from './console'
 import { dateHeure, fcfa } from './format'
+import { statutEquipe, statutServeurDe } from './statuts'
 import { echeanceContrat, formulesContrat, moyensContrat, preparerContrats, rythmes, type Contrat, type MoyenContrat, type VisiteContrat } from './contrats'
 import { relireNonLusAdmin } from './messagerie'
 import { appliquerPieces, coutPieces, messagesStock, type ChoixPiece, type Piece } from './stock'
@@ -43,6 +44,9 @@ import {
   type PieceRecuperee,
 } from './diagnostic'
 import { messagesDevis, type BrouillonDevis, type PropositionDevis } from './devis'
+import type { CompteClient } from './organisations'
+import type { ContactDirect } from './contactDirect'
+import type { AvisEquipe, PropositionPrix } from './droits'
 import { actualiserSite, contenuOrigine, type Contenu, type ServicePublie } from './site'
 import type {
   Abonnement,
@@ -55,7 +59,6 @@ import type {
   Service,
   Versement,
   StatutCommande,
-  StatutDossier,
   StatutPrestataire,
 } from './console'
 
@@ -115,6 +118,9 @@ const vide: Etat = {
   objectifs: [],
   reprises: [],
   propositionsDevis: [],
+  comptesClients: [],
+  contactsDirects: [],
+  propositionsPrix: [],
   conges: [],
   fidelite: {},
   notes: [],
@@ -153,17 +159,6 @@ export function useAdmin(): EtatConsole & Partial<Etat> {
 
 /* ---------- Du serveur vers les écrans ---------- */
 
-const versStatut: Record<string, StatutDossier> = {
-  recue: 'nouvelle',
-  attente: 'attente',
-  sollicite: 'sollicite',
-  affectee: 'acceptee',
-  diagnostic: 'diagnostic',
-  en_cours: 'cours',
-  suspendue: 'suspendue',
-  terminee: 'terminee',
-  annulee: 'annulee',
-}
 const versPrestataire: Record<string, StatutPrestataire> = {
   recue: 'attente',
   en_etude: 'attente',
@@ -266,6 +261,8 @@ type Reponse = {
     acompte_moyen?: MoyenFrais | null
     acompte_le?: string | null
     acompte_du?: number
+    /** Migration 0043 : dernière ligne du journal pour ce dossier, même si elle n'est plus envoyée. */
+    activite_le?: string | null
     attente_piece_le?: string | null
     attente_piece_note?: string
     attente_commande_id?: string | null
@@ -323,6 +320,10 @@ type Reponse = {
     part_pourcent?: number
     gagne?: number
     recu?: number
+    avis_equipe?: AvisEquipe | null
+    note_equipe?: string
+    note_equipe_par?: string | null
+    note_equipe_le?: string | null
   }[]
   versements?: { id: string; prestataire_id: string; montant: number; moyen: MoyenFrais; note: string; cree_le: string }[]
   /** Migration 0024. */
@@ -391,6 +392,10 @@ type Reponse = {
     decide_le: string | null
     note_decision: string
   }[]
+  /** Migration 0038 : comptes clients avec organisation, adresses ou type entreprise. */
+  comptes_clients?: CompteClient[]
+  /** Migration 0039 : contact direct des dossiers en cours. */
+  contacts_directs?: ContactDirect[]
   /** Migration 0037 : propositions techniques (à l'étude, ou décidées depuis 90 jours). */
   propositions_devis?: {
     id: string
@@ -423,6 +428,10 @@ type Reponse = {
   /** Migration 0027 : rappels faits (tous) ; fournisseurs et commandes (gérant). */
   rappels?: string[]
   fournisseurs?: { id: string; nom: string; whatsapp: string; note: string; actif: boolean }[]
+  /** Migration 0041 : commande de la boutique → dossier d'installation. */
+  installations?: { numero: string; code: string; statut: string }[]
+  /** Migration 0042. */
+  propositions_prix?: { id: string; genre: PropositionPrix['genre']; cible: string | null; nom: string; ancien: number | null; nouveau: number; propose_par: string; propose_le: string; statut: PropositionPrix['statut']; decide_par: string | null; decide_le: string | null; motif: string }[]
   commandes_fournisseurs?: {
     id: string
     numero: string
@@ -504,6 +513,8 @@ function traduire(r: Reponse) {
   const derniere = new Map<string, string>()
   for (const j of r.journal) if (!derniere.has(j.cible) || j.cree_le > derniere.get(j.cible)!) derniere.set(j.cible, j.cree_le)
 
+  const installationDe = new Map((r.installations ?? []).map((x) => [x.numero, x.code]))
+  const commandeDe = new Map((r.installations ?? []).map((x) => [x.code, x.numero]))
   const dossiers: DossierConsole[] = r.demandes.map((d) => ({
     code: d.code,
     client: noms.get(d.telephone) ?? 'Nom non renseigné',
@@ -514,12 +525,14 @@ function traduire(r: Reponse) {
     adresse: '',
     creneau: d.creneau ?? 'À confirmer',
     description: d.detail || 'Le client n’a pas ajouté de précision.',
-    estimation: `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`,
+    // Migration 0041 : une installation n'a pas d'estimation, le gérant fixe le tarif.
+    estimation: commandeDe.has(d.code) ? 'Tarif d’installation à fixer' : `${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`,
+    ...(commandeDe.has(d.code) && { commande: commandeDe.get(d.code) }),
     tarif: d.montant_confirme ?? undefined,
     instructions: d.instructions,
     prestataire: d.prestataire_id ?? undefined,
     ancienPrestataire: d.prestataire_nom ?? undefined,
-    statut: versStatut[d.statut],
+    statut: statutEquipe(d.statut),
     taches: d.taches ?? [],
     enRoute: d.en_route,
     mode: d.mode ?? 'sur_place',
@@ -588,7 +601,7 @@ function traduire(r: Reponse) {
     publicationBloquee: d.publication_bloquee,
     restitue: d.restitue,
     creeLe: d.creee_le,
-    activiteLe: derniere.get(d.code) ?? d.creee_le,
+    activiteLe: d.activite_le ?? derniere.get(d.code) ?? d.creee_le,
     photo: d.photo,
     avis: d.note
       ? {
@@ -633,11 +646,14 @@ function traduire(r: Reponse) {
       telephone: numero(p.telephone),
       competences: p.specialites.join(', '),
       appareils: p.presentation,
-      justificatifs: 'Justificatifs à demander au prestataire.',
+      justificatifs: 'Pièces déposées : voir la carte « Justificatifs » plus bas.',
       terminees: p.terminees,
       note: Number(p.note ?? 0),
       volume: fcfa(p.volume),
       part: p.part_pourcent ?? 70,
+      ...(p.avis_equipe && { avisEquipe: p.avis_equipe }),
+      ...(p.note_equipe && { noteEquipe: p.note_equipe }),
+      ...(p.note_equipe_par && { noteEquipePar: p.note_equipe_par, noteEquipeLe: p.note_equipe_le ?? undefined }),
       gagne: p.gagne ?? 0,
       recu: p.recu ?? 0,
     }
@@ -667,6 +683,7 @@ function traduire(r: Reponse) {
     creneau: c.creneau,
     statut: versCommande[c.statut],
     relance: c.relance_le ?? undefined,
+    ...(installationDe.has(c.numero) && { installation: installationDe.get(c.numero) }),
   }))
 
   const pieces: Piece[] = (r.pieces ?? []).map((p) => ({
@@ -833,6 +850,22 @@ function traduire(r: Reponse) {
       decidePar: x.decide_par ?? undefined,
       decideLe: x.decide_le ?? undefined,
       noteDecision: x.note_decision || undefined,
+    })),
+    comptesClients: (r.comptes_clients ?? []).map((c) => ({ ...c, telephone: numero(c.telephone) })),
+    contactsDirects: r.contacts_directs ?? [],
+    propositionsPrix: (r.propositions_prix ?? []).map((p): PropositionPrix => ({
+      id: p.id,
+      genre: p.genre,
+      ...(p.cible && { cible: p.cible }),
+      nom: p.nom,
+      ...(p.ancien !== null && { ancien: p.ancien }),
+      nouveau: p.nouveau,
+      proposePar: p.propose_par,
+      proposeLe: p.propose_le,
+      statut: p.statut,
+      ...(p.decide_par && { decidePar: p.decide_par }),
+      ...(p.decide_le && { decideLe: p.decide_le }),
+      motif: p.motif,
     })),
     propositionsDevis: (r.propositions_devis ?? []).map((p): PropositionDevis => ({
       id: p.id,
@@ -1015,7 +1048,7 @@ export async function majDossier(code: string, ch: Partial<DossierConsole>, text
   await agir('admin_maj_demande', {
     p_code: code,
     p_changement: {
-      statut: ch.statut && retour(versStatut, ch.statut),
+      statut: ch.statut && statutServeurDe(ch.statut),
       montant: ch.tarif,
       prestataire: 'prestataire' in ch ? (ch.prestataire ?? null) : undefined,
       instructions: ch.instructions,
@@ -1395,7 +1428,10 @@ export async function affecter(d: DossierConsole, p: Prestataire, instructions: 
 }
 
 export async function deciderPrestataire(p: Prestataire, statut: StatutPrestataire, motif: string) {
-  if (!serveurActif) return demo.deciderPrestataire(p, statut, motif)
+  if (!serveurActif) {
+    if (demo.etatConsole().role === 'secretaire') throw new Error('reserve_gerant')
+    return demo.deciderPrestataire(p, statut, motif)
+  }
   await agir('admin_decider_prestataire', { p_id: p.id, p_statut: retour(versPrestataire, statut), p_motif: motif })
 }
 
@@ -1411,13 +1447,48 @@ export async function noterRelance(c: CommandeConsole) {
   demo.journaliser('RELANCE PAIEMENT', c.facture, `Rappel noté pour ${c.client}.`)
 }
 
+/** Migration 0042 : le gérant accepte ou refuse un prix proposé par la secrétaire. */
+export async function deciderPrix(p: PropositionPrix, accepter: boolean, motif = '') {
+  if (serveurActif) {
+    await agir('admin_decider_prix', { p_id: p.id, p_accepter: accepter, p_motif: motif })
+    if (p.genre === 'service') void actualiserSite()
+    return
+  }
+  const etat = demo.etatConsole()
+  if (etat.role === 'secretaire') throw new Error('reserve_gerant')
+  if (accepter && p.genre === 'service' && p.cible)
+    demo.ecrire({ services: etat.services.map((s) => (s.id === p.cible ? { ...s, tarif: p.nouveau } : s)) })
+  demo.ecrire({
+    propositionsPrix: demo.etatConsole().propositionsPrix.map((x) =>
+      x.id === p.id ? { ...x, statut: accepter ? 'acceptee' : 'refusee', decidePar: moiDemo().nom, decideLe: new Date().toISOString(), motif } : x,
+    ),
+  })
+  demo.journaliser(accepter ? 'PRIX VALIDÉ' : 'PRIX REFUSÉ', p.nom, `${fcfa(p.nouveau)} proposé par ${p.proposePar}.`)
+}
+
+/** Migration 0042 : avis et note de l'équipe sur une candidature (la secrétaire prépare, le gérant décide). */
+export async function preparerCandidature(p: Prestataire, avis: AvisEquipe | null, note: string) {
+  if (serveurActif) return agir('admin_preparer_candidature', { p_id: p.id, p_avis: avis, p_note: note })
+  demo.majPrestataire(p.id, { avisEquipe: avis ?? undefined, noteEquipe: note, noteEquipePar: moiDemo().nom, noteEquipeLe: new Date().toISOString() })
+  demo.journaliser('CANDIDATURE PRÉPARÉE', p.nom, note || 'Avis enregistré.')
+}
+
 export async function enregistrerService(s: Service, nouveau: boolean) {
   if (serveurActif) {
     const { id, ...service } = s
     await agir('admin_enregistrer_service', { p_id: nouveau ? null : id, p_service: service })
     return void actualiserSite()
   }
-  const { services } = demo.etatConsole()
+  const { services, role, propositionsPrix } = demo.etatConsole()
+  const nomAdmin = moiDemo().nom
+  // Migration 0042 : la secrétaire propose le prix, le gérant le valide.
+  const avant = services.find((x) => x.id === s.id)
+  if (role === 'secretaire' && (nouveau || (avant && avant.tarif !== s.tarif))) {
+    const proposition: PropositionPrix = { id: `pp${Date.now()}`, genre: 'service', ...(!nouveau && { cible: s.id }), nom: s.nom, ...(avant && { ancien: avant.tarif }), nouveau: s.tarif, proposePar: nomAdmin, proposeLe: new Date().toISOString(), statut: 'en_attente', motif: '' }
+    demo.ecrire({ propositionsPrix: [proposition, ...propositionsPrix] })
+    if (nouveau) return
+    s = { ...s, tarif: avant!.tarif }
+  }
   demo.ecrire({ services: nouveau ? [...services, s] : services.map((x) => (x.id === s.id ? s : x)) })
   demo.journaliser(nouveau ? 'SERVICE CRÉÉ' : 'SERVICE MODIFIÉ', s.nom, `Tarif de départ : ${fcfa(s.tarif)}.`)
 }
@@ -1512,6 +1583,8 @@ export async function enregistrerMateriel(id: string | null, m: Omit<MaterielAdm
     p_actif: m.actif,
   })
   if (error) throw error
+  // Migration 0042 : une proposition de prix a pu être créée ; l'équipe la voit tout de suite.
+  void verifierAcces()
   return data as string
 }
 
@@ -2377,6 +2450,8 @@ export const deciderRecuperee = (r: PieceRecuperee, accepte: boolean, v: { piece
   }, messagesRecuperee)
 
 /* ---------- Devis en six états (migration 0037) ---------- */
+
+/* Migration 0045 : le contact direct par mission passe par suiviMission.ts (motif, durée, réponse du client). */
 
 /** Gérant : valide la proposition du technicien (le prix part au client), demande une correction ou refuse. */
 export const deciderProposition = (p: PropositionDevis, decision: 'valider' | 'corriger' | 'refuser', v: { note?: string; montant?: number } = {}) =>

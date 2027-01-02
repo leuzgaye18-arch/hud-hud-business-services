@@ -58,6 +58,12 @@ export function ConfirmationCommande() {
                 <dt>Paiement</dt>
                 <dd>{nomMoyen(commande)}</dd>
               </div>
+              {commande.installation && (
+                <div>
+                  <dt>Dossier d’installation</dt>
+                  <dd className={styles.code}>{commande.installation}</dd>
+                </div>
+              )}
               <div>
                 <dt>Réception</dt>
                 <dd>
@@ -74,7 +80,10 @@ export function ConfirmationCommande() {
               </li>
               <li>
                 <b>Un conseiller vous écrit sur WhatsApp</b>
-                <span>{conseils[l.mode]}</span>
+                <span>
+                  {conseils[l.mode]}
+                  {commande.installation && ` Un technicien Hud Hud vient ensuite installer le matériel : suivez-le avec le code ${commande.installation}.`}
+                </span>
               </li>
               <li>
                 <b>Vous {retrait ? 'retirez' : 'recevez'} votre matériel</b>
@@ -90,6 +99,11 @@ export function ConfirmationCommande() {
               Suivre ma commande
               <ArrowRight size={16} aria-hidden="true" />
             </Bouton>
+            {commande.installation && (
+              <Bouton variante="contour" taille="large" to={`/client/suivi/${commande.installation}`}>
+                Suivre l’installation
+              </Bouton>
+            )}
             <Bouton variante="contour" taille="large" to="/client/boutique">
               Retour à la boutique
             </Bouton>

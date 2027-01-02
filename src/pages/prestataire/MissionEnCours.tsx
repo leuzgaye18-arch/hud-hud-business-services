@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Bouton } from '../../components/Bouton'
+import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
 import { BadgeDossier, PageConsole } from '../../components/espaces'
+import { HistoriqueDossier } from '../../components/HistoriqueDossier'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
 import { Carte, Case, Champ, Encart, EnTetePage, Lignes, Zone } from '../../components/ui'
@@ -17,7 +18,10 @@ import { PadSignature } from '../../components/PadSignature'
 import { AtelierMission } from './AtelierMission'
 import { PropositionMission } from './PropositionMission'
 import { EquipementMission } from './EquipementMission'
+import { SignalerDifficulte } from './SuiviTerrain'
+import { FilMission } from './FilMission'
 import { controlesPour, type PointControle } from '../../donnees/restitution'
+import { fcfa } from '../../donnees/format'
 
 const minutes = (h: string) => {
   const [heures = 0, min = 0] = h.split(' h ').map(Number)
@@ -89,6 +93,16 @@ export function MissionEnCours() {
           {!d.retourDe && <PropositionMission key={`proposition-${d.code}-${d.propositions?.[0]?.statut ?? ''}`} d={d} />}
           <AtelierMission d={d} />
           {reel && <EquipementMission code={d.code} />}
+          {reel && <FilMission key={`fil-${d.code}`} code={d.code} />}
+          {reel && (
+            <Carte titre="Historique de la mission">
+              <HistoriqueDossier
+                code={d.code}
+                qui="technicien"
+                cle={`${d.statut}-${d.enRoute}-${d.arrivee ?? ''}-${d.propositions?.[0]?.statut ?? ''}-${d.telephoneAutorise}`}
+              />
+            </Carte>
+          )}
         </div>
         <div className={styles.colonne}>
           <Carte titre="Client">
@@ -98,7 +112,9 @@ export function MissionEnCours() {
                 { nom: d.adresse ? 'Adresse' : 'Zone', valeur: lieu(d) },
                 { nom: aLAtelier(d) ? 'Début' : 'Arrivée', valeur: d.arrivee ?? 'Non signalée' },
                 // Migration 0028 : le technicien sait si le client a validé le prix en ligne.
-                ...(d.tarif && !d.retourDe
+                // Migration 0042 : sa part une fois le prix confirmé, jamais le prix du client.
+                ...(d.maPart !== undefined && !d.retourDe ? [{ nom: 'Votre part', valeur: fcfa(d.maPart), ton: 'succes' as const }] : []),
+                ...((d.prixConfirme ?? Boolean(d.tarif)) && !d.retourDe
                   ? [
                       {
                         nom: 'Devis',
@@ -120,19 +136,31 @@ export function MissionEnCours() {
               <Bouton to={`/prestataire/missions/${d.code}/rapport`} taille="large">
                 Terminer et rédiger le rapport
               </Bouton>
-              <Bouton
-                variante="contour"
-                taille="large"
-                disabled={!d.telephoneAutorise}
-                onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun appel n’est lancé.`, 'info')}
-              >
-                Appeler le client
-              </Bouton>
+              {/* Migration 0039 : numéro reçu seulement avec l'accord du client et l'autorisation du gérant. */}
+              {reel && d.telephoneAutorise ? (
+                <>
+                  <BoutonExterne variante="contour" href={`tel:${d.telephone.replace(/\s/g, '')}`} target="_self">
+                    Appeler le client
+                  </BoutonExterne>
+                  <BoutonExterne href={`https://wa.me/${d.telephone.replace(/\D/g, '')}`}>Écrire sur WhatsApp</BoutonExterne>
+                  <p className={styles.petit}>Contact direct autorisé par Hud Hud pendant cette mission.</p>
+                </>
+              ) : (
+                <Bouton
+                  variante="contour"
+                  taille="large"
+                  disabled={!d.telephoneAutorise}
+                  onClick={() => notifier('Démonstration', `Numéro fictif ${d.telephone} : aucun appel n’est lancé.`, 'info')}
+                >
+                  Appeler le client
+                </Bouton>
+              )}
               <Bouton to={`/prestataire/messagerie?dossier=${d.code}`} variante="contour" taille="large">
-                Signaler un problème
+                Écrire à Hud Hud
               </Bouton>
             </div>
           </Carte>
+          <SignalerDifficulte d={d} />
         </div>
       </div>
     </PageConsole>
@@ -153,6 +181,8 @@ export function Rapport() {
   const [signataire, setSignataire] = useState('')
   const [sansSignature, setSansSignature] = useState(false)
   const [raison, setRaison] = useState('')
+  // Migration 0046 : réparation complémentaire conseillée.
+  const [complementaire, setComplementaire] = useState(() => ('d' in mission ? Boolean(mission.d.rapport?.complementaire) : false))
   // Migration 0031 : contrôle avant restitution, obligatoire pour terminer.
   const [controle, setControle] = useState<(Omit<PointControle, 'etat'> & { etat: PointControle['etat'] | '' })[]>(() =>
     'd' in mission ? controlesPour(mission.d.appareil).map((point) => ({ point, etat: '', note: '' })) : [],
@@ -176,13 +206,19 @@ export function Rapport() {
       materiel: texte('materiel'),
       duree: texte('duree'),
       observations: texte('observations'),
+      difficultes: texte('difficultes'),
+      equipements: texte('equipements'),
+      complementaire,
+      complementaire_texte: complementaire ? texte('complementaire_texte') : '',
       valide: champs.has('valide'),
     }
     const brouillon = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'brouillon'
     if (!brouillon && (!rapport.travaux || !rapport.duree)) {
-      setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez les travaux réalisés.')
+      setErreur(rapport.travaux ? 'Indiquez la durée de l’intervention.' : 'Décrivez le diagnostic ou les travaux réalisés.')
       return
     }
+    if (!brouillon && complementaire && rapport.complementaire_texte.length < 5)
+      return setErreur('Précisez la réparation complémentaire conseillée (5 caractères au moins).')
     if (!brouillon && !sansSignature && !signature) return setErreur('Faites signer le client dans le cadre, ou cochez « Client absent ou refus ».')
     if (!brouillon && sansSignature && raison.trim().length < 5) return setErreur('Écrivez pourquoi le client n’a pas signé (5 caractères au moins).')
     if (!brouillon && controle.some((c) => !c.etat)) return setErreur('Cochez chaque point de la liste de contrôle : « Vérifié » ou « Non vérifiable ».')
@@ -246,13 +282,19 @@ export function Rapport() {
   return (
     <PageConsole>
       <EnTetePage fil={fil(d.code, { libelle: 'Rapport' })} titre="Rapport d’intervention">
-        Résumez ce qui a été fait. Le rapport est transmis à Hud Hud et au client.
+        Résumez ce qui a été fait. Hud Hud relit le rapport avant de le communiquer au client.
       </EnTetePage>
       <form className={styles.principal} onSubmit={(e) => void soumettre(e)} onChange={() => setErreur('')} noValidate>
         <div className={styles.colonne}>
           <Carte titre="Compte rendu">
+            <Lignes
+              lignes={[
+                { nom: 'Mission', valeur: d.code, code: true },
+                { nom: 'Date d’intervention', valeur: d.arrivee ? `Aujourd’hui, arrivée à ${d.arrivee}` : 'Aujourd’hui' },
+              ]}
+            />
             <Zone
-              label="Travaux réalisés"
+              label="Diagnostic ou travaux réalisés"
               name="travaux"
               defaultValue={d.rapport?.travaux}
               placeholder="Remplacement de la pâte thermique et nettoyage du ventilateur."
@@ -263,13 +305,36 @@ export function Rapport() {
               defaultValue={d.rapport?.materiel}
               placeholder="1 × Pâte thermique haute conductivité"
             />
+            <Champ
+              label="Équipements concernés"
+              name="equipements"
+              defaultValue={d.rapport?.equipements ?? d.appareil}
+              placeholder="Imprimante du bureau, onduleur"
+            />
             <Champ label="Durée de l’intervention" name="duree" defaultValue={duree} placeholder="2 h 15" />
             <Champ
-              label="Observations pour le client"
+              label="Recommandations pour le client"
               name="observations"
               defaultValue={d.rapport?.observations}
-              placeholder="Ajoutez une remarque (facultatif)"
+              placeholder="Conseils d’utilisation ou d’entretien (facultatif)"
             />
+            <Zone
+              label="Difficultés rencontrées (pour Hud Hud seulement)"
+              name="difficultes"
+              defaultValue={d.rapport?.difficultes}
+              placeholder="Accès, pièce difficile à démonter… (facultatif, jamais montré au client)"
+            />
+            <Case checked={complementaire} onChange={(e) => setComplementaire(e.target.checked)}>
+              Une réparation complémentaire est nécessaire
+            </Case>
+            {complementaire && (
+              <Zone
+                label="Réparation complémentaire conseillée"
+                name="complementaire_texte"
+                defaultValue={d.rapport?.complementaire_texte}
+                placeholder="Batterie à remplacer dans les 3 mois"
+              />
+            )}
             <Case name="valide" defaultChecked={d.rapport?.valide}>
               Le client a validé l’intervention sur place
             </Case>
@@ -403,9 +468,24 @@ export function MissionTerminee() {
           lignes={[
             { nom: 'Dossier', valeur: d.code, code: true },
             { nom: 'Durée', valeur: d.rapport?.duree ?? 'Non renseignée' },
-            { nom: 'Rapport', valeur: 'Envoyé à Hud Hud et au client' },
+            {
+              nom: 'Rapport',
+              valeur:
+                d.rapportControle === 'valide'
+                  ? 'Validé par Hud Hud et communiqué au client'
+                  : d.rapportControle === 'a_completer'
+                    ? 'À compléter : voir votre tableau de bord'
+                    : 'Envoyé à Hud Hud, qui le relit avant de le communiquer au client',
+            },
           ]}
         />
+        {/* Migration 0046 : les informations du client ne restent pas chez le technicien après la mission. */}
+        {d.infosMasquees === 'mission_close' && (
+          <Encart>
+            Les informations du client (description, adresse, notes du dossier) ont été effacées 7 jours après la fin de la mission, pour
+            les protéger. Vous gardez le code, l’appareil, votre rapport et votre part.
+          </Encart>
+        )}
         <Encart ton="succes">Le client sera invité à noter votre intervention.</Encart>
         <div className={styles.groupe}>
           <Bouton to="/prestataire/missions/liste">Retour aux missions</Bouton>

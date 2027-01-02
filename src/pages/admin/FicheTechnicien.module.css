@@ -1,0 +1,11 @@
+/* Migration 0045 : formulaire d'ajout d'un technicien par l'équipe. */
+.formulaire {
+  display: grid;
+  gap: 12px;
+}
+
+.formulaire fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

@@ -1,6 +1,6 @@
 import { Ban, Boxes, Gift, ListOrdered, Plus, Trash2, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
 import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
@@ -38,6 +38,12 @@ import { MessageWhatsapp } from './MessageWhatsapp'
 import { AcompteAdmin, AttentePieceAdmin, DepotAdmin, NotesDossier } from './Atelier'
 import { BonRestitution, ControleAdmin, OptionsDevisAdmin } from './Restitution'
 import { DevisDossierAdmin } from './Devis'
+import { ContactDirectAdmin } from './ContactDirect'
+import { ControleRapport, PrecisionsAdmin } from './ControleDossier'
+import { CompatibiliteAdmin, FilAdminDossier, ReserveAdmin } from './ParcoursAdmin'
+import { CreneauxDossier, DifficultesDossier } from './MissionExterne'
+import { vueClientDe } from '../../donnees/statuts'
+import { HistoriqueDossier } from '../../components/HistoriqueDossier'
 import { DiagnosticAdmin, RecupereesDossier } from './PiecesClients'
 import { bonRestitutionRequis } from '../../donnees/restitution'
 import { conseilPourDossier, modelesDossier } from '../../donnees/messagesWhatsapp'
@@ -468,6 +474,12 @@ function Fiche({ d }: { d: DossierConsole }) {
               Remise : {remiseDe(d)}
               {aLAtelier(d) && (d.priseEnCharge ? ` · arrivé à l’atelier à ${d.priseEnCharge}` : ' · pas encore arrivé')}
             </p>
+            <p className={styles.petit}>Le client voit : « {vueClientDe(d.statut).client} »</p>
+            {d.commande && (
+              <p className={styles.petit}>
+                Installation de la commande <Link to={`/admin/commandes/${d.commande}`}>{d.commande}</Link> : tarif d’installation à fixer.
+              </p>
+            )}
           </div>
         </div>
         {d.retourDe && (
@@ -523,6 +535,14 @@ function Fiche({ d }: { d: DossierConsole }) {
         <AcompteAdmin key={`acompte-${d.code}-${d.acompte?.moyen ?? ''}`} d={d} />
         <AttentePieceAdmin key={`attente-${d.code}-${d.attentePiece?.depuis ?? ''}`} d={d} />
         {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
+        {serveurActif && d.statut !== 'terminee' && d.statut !== 'annulee' && <ContactDirectAdmin d={d} />}
+        {serveurActif && <PrecisionsAdmin key={`precisions-${d.code}`} d={d} />}
+        {serveurActif && d.prestataire && <DifficultesDossier key={`difficultes-${d.code}`} d={d} />}
+        {serveurActif && d.prestataire && <CreneauxDossier key={`creneaux-${d.code}`} d={d} />}
+        {serveurActif && d.rapportEnvoye && <ControleRapport key={`rapport-${d.code}`} d={d} />}
+        {serveurActif && <CompatibiliteAdmin key={`compat-${d.code}`} d={d} />}
+        {serveurActif && <ReserveAdmin key={`reserve-${d.code}`} d={d} />}
+        {serveurActif && <FilAdminDossier key={`fil-${d.code}`} d={d} />}
         {d.mode === 'livraison' && <SuiviLivraison d={d} />}
         <DiagnosticAdmin key={`diagnostic-${d.code}-${d.diagnostic?.moyen ?? ''}`} d={d} />
         {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
@@ -653,16 +673,14 @@ function Fiche({ d }: { d: DossierConsole }) {
           </div>
         </div>
         <NotesDossier d={d} />
-        <h3 className={styles.etiquette}>Historique complet du dossier ({d.historique.length})</h3>
-        {d.historique.map((h, i) => (
-          <div key={i} className={styles.cadre}>
-            <p className={styles.entre}>
-              <b className={styles.etiquette}>{h.acteur}</b>
-              <span className={styles.petit}>{h.date}</span>
-            </p>
-            <p className={styles.fort}>{h.texte}</p>
-          </div>
-        ))}
+        {/* Migration 0040 : le même historique que celui du technicien et du client, avec qui voit chaque ligne. */}
+        <HistoriqueDossier
+          code={d.code}
+          qui="equipe"
+          cle={`${d.historique.length}-${d.statut}-${d.tarif ?? ''}-${d.prestataire ?? ''}`}
+          secours={d.historique}
+          titre="Historique commun du dossier"
+        />
       </Carte>
     </div>
   )
@@ -788,6 +806,7 @@ export function DetailMissionAdmin() {
           {[d.appareil, d.adresse].filter(Boolean).join(', ')} · {d.zone}
         </p>
         <BadgeDossier statut={d.statut} />
+        <p>Le client voit : « {vueClientDe(d.statut).client} »</p>
         {d.retourDe && (
           <Bouton variante="contour" to={`/admin/missions/${d.retourDe}`}>
             <RotateCcw size={14} aria-hidden="true" /> Garantie · intervention d’origine {d.retourDe}
@@ -817,14 +836,29 @@ export function DetailMissionAdmin() {
               <p>{d.rapport.travaux}</p>
               <Lignes
                 lignes={[
+                  ...(d.rapport.intervention_le ? [{ nom: 'Date d’intervention', valeur: dateFr(d.rapport.intervention_le) }] : []),
+                  ...(d.rapport.equipements ? [{ nom: 'Équipements concernés', valeur: d.rapport.equipements }] : []),
                   { nom: 'Matériel', valeur: d.rapport.materiel || 'Aucun' },
                   { nom: 'Durée', valeur: d.rapport.duree },
-                  { nom: 'Observations', valeur: d.rapport.observations || 'Aucune' },
+                  { nom: 'Recommandations', valeur: d.rapport.observations || 'Aucune' },
+                  // Migration 0046 : internes, jamais montrées au client.
+                  { nom: 'Difficultés rencontrées (interne)', valeur: d.rapport.difficultes || 'Aucune' },
+                  {
+                    nom: 'Réparation complémentaire',
+                    valeur: d.rapport.complementaire ? d.rapport.complementaire_texte || 'Conseillée' : 'Non',
+                  },
+                  ...(d.rapport.complement ? [{ nom: 'Complément', valeur: d.rapport.complement }] : []),
                   { nom: 'Validé par le client sur place', valeur: d.rapport.valide ? 'Oui' : 'Non' },
                 ]}
               />
             </Carte>
           )}
+          {serveurActif && <CompatibiliteAdmin d={d} />}
+          {serveurActif && d.rapportEnvoye && <ControleRapport d={d} />}
+          {serveurActif && <ReserveAdmin d={d} />}
+          {serveurActif && <FilAdminDossier d={d} />}
+          {serveurActif && d.prestataire && <DifficultesDossier d={d} />}
+          {serveurActif && d.prestataire && <CreneauxDossier d={d} />}
         </div>
         <div className={styles.colonne}>
           <Carte titre="Client">

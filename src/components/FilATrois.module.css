@@ -1,0 +1,74 @@
+.fil {
+  display: grid;
+  gap: 14px;
+}
+
+.messages {
+  display: grid;
+  gap: 10px;
+  max-height: 420px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.messages li {
+  display: grid;
+  gap: 2px;
+  max-width: 85%;
+  padding: 10px 14px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 14px 14px 14px 4px;
+  color: var(--texte-corps, var(--texte-secondaire));
+  font: var(--texte-corps);
+}
+
+.messages li p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Mes messages à droite, sur la marine ; ceux de Hud Hud marqués d'un trait pêche. */
+.messages li[data-moi] {
+  justify-self: end;
+  border-color: transparent;
+  border-radius: 14px 14px 4px;
+  background: var(--fond-marine);
+  color: var(--texte-sur-marine, var(--texte-titre));
+}
+
+.messages li[data-auteur='equipe']:not([data-moi]) {
+  border-left: 3px solid var(--texte-code);
+}
+
+.qui {
+  color: var(--texte-discret);
+  font: var(--texte-legende);
+}
+
+.qui b {
+  color: var(--texte-titre);
+  font-weight: 600;
+}
+
+[data-moi] .qui,
+[data-moi] .qui b {
+  color: inherit;
+}
+
+.vide {
+  margin: 0;
+  color: var(--texte-secondaire);
+}
+
+.ecrire {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.ecrire > :first-child {
+  width: 100%;
+}

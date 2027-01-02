@@ -12,6 +12,7 @@ import { VisitesEntretien } from './Visites'
 import { atteint, type ObjectifTechnicien } from '../../donnees/objectifs'
 import type { DossierConsole } from '../../donnees/console'
 import { useNonLuesTechnicien } from './PropositionMission'
+import { RapportsACompleter } from './RapportsACompleter'
 
 const etapes = [
   [Inbox, '1. Recevoir & accepter', 'Consultez la demande et acceptez la mission'],
@@ -65,19 +66,30 @@ export function TableauDeBord() {
   const combien = (...statuts: string[]) => missions.filter((d) => statuts.includes(d.statut)).length
   const actives = missions.filter(estActive)
   const nonLues = useNonLuesTechnicien()
-  // Lot 5 (Figma « Phase 5 · Accueil ») : à accepter, en cours, rapports en validation, terminées.
+  // V2 (note 0046) : les 8 rubriques de l'espace prestataire, calculées sur ses seules missions.
+  const maintenant = Date.now()
+  const planifiee = (d: DossierConsole) => d.statut === 'acceptee' && Boolean(d.rdvLe) && new Date(d.rdvLe!).getTime() > maintenant
+  const attendHudHud = (d: DossierConsole) =>
+    d.propositions?.[0]?.statut === 'attente' ||
+    Boolean(d.difficultes?.some((x) => !x.regle_le)) ||
+    Boolean(d.creneauxProposes?.length && !d.creneauxProposes.some((c) => c.choisi) && d.statut === 'acceptee') ||
+    (d.rapportEnvoye === true && d.statut === 'terminee' && d.rapportControle === undefined && (d.rapportLe ?? d.creeLe ?? '') > new Date(maintenant - 7 * 864e5).toISOString())
   const stats = [
-    ['À accepter', combien('sollicite'), 'orange'],
-    ['En cours', combien('acceptee', 'diagnostic', 'cours')],
-    ['Rapports en validation', missions.filter((d) => d.rapportEnvoye && d.statut !== 'terminee').length],
-    ['Terminées (total)', moi.terminees, 'succes'],
-    ['Mes gains', moi.gagne !== undefined ? fcfa(moi.gagne) : moi.volume, 'montant'],
+    ['Nouvelles missions', combien('sollicite'), 'orange'],
+    ['En attente de réponse de Hud Hud', missions.filter(attendHudHud).length, 'attente'],
+    ['Missions acceptées', missions.filter((d) => d.statut === 'acceptee' && !planifiee(d)).length],
+    ['Interventions planifiées', missions.filter(planifiee).length],
+    ['Interventions en cours', combien('diagnostic', 'cours', 'suspendue'), 'orange'],
+    ['Rapports à compléter', missions.filter((d) => d.rapportControle === 'a_completer').length, 'attente'],
+    ['Missions terminées', moi.terminees, 'succes'],
+    ['Notifications de Hud Hud', nonLues],
   ] as const
 
   return (
     <PageConsole>
       <EnTeteProfil page="Tableau de bord" />
       <ProchaineEtape missions={missions} />
+      <RapportsACompleter />
       <div className={styles.rangee}>
         <Bouton variante="contour" to="/prestataire/notifications">
           Notifications ({nonLues})
@@ -104,7 +116,7 @@ export function TableauDeBord() {
           ))}
         </ol>
       </Carte>
-      <div className={styles.stats} data-n="5">
+      <div className={styles.stats} data-n="4">
         {stats.map(([nom, valeur, ton]) => (
           <p key={nom} className={styles.stat} data-ton={ton}>
             {nom}
@@ -231,7 +243,7 @@ function MesGains() {
   const versements = moi.versementsRecus ?? []
   return (
     <Carte>
-      <h2 className={styles.fort}>Mes gains · {moi.part ?? 70} % du prix payé, pièces déduites</h2>
+      <h2 className={styles.fort}>Mes gains · votre part : {moi.part ?? 70} %, pièces déduites</h2>
       <p className={gagne - recu > 0 ? styles.orange : styles.vert} role="status">
         Gagné {fcfa(gagne)} · reçu {fcfa(recu)} ·{' '}
         {gagne - recu > 0 ? `${fcfa(gagne - recu)} à recevoir de Hud Hud` : 'vous êtes à jour'}
@@ -247,8 +259,8 @@ function MesGains() {
                   {d.code} · {d.appareil}
                 </p>
                 <p className={styles.discret}>
-                  Prix payé {fcfa(d.tarif ?? 0)}
-                  {d.pieces?.length ? ` · pièces déduites : ${d.pieces.map((x) => `${x.quantite} × ${x.nom}`).join(', ')}` : ''}
+                  {/* Migration 0042 : sa part seulement, jamais le prix payé par le client. */}
+                  {d.pieces?.length ? `Pièces déduites : ${d.pieces.map((x) => `${x.quantite} × ${x.nom}`).join(', ')}` : 'Votre part'}
                   {d.paiement?.iso && ` · encaissé le ${dateLongue(d.paiement.iso)}`}
                 </p>
               </div>

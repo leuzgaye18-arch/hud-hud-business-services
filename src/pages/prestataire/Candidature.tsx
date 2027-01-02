@@ -40,6 +40,9 @@ const metiers = [
   [WashingMachine, 'Réparation d’électroménagers', 'Froid, lavage, climatisation, cuisson'],
 ] as const
 
+/** Les mêmes compétences, pour l'ajout d'un technicien par l'équipe (migration 0045). */
+export const nomsMetiers: string[] = metiers.map(([, nom]) => nom)
+
 const materiels = [
   [Laptop, 'Ordinateur portable'],
   [Monitor, 'Ordinateur de bureau / Serveur'],

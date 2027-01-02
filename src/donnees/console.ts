@@ -17,6 +17,10 @@ import { caissesMaquette, type Caisse } from './caisse'
 import { congesMaquette, type Conge } from './conges'
 import { reprisesMaquette, type Reprise } from './reprises'
 import type { LigneDevis } from './dossiers'
+import type { CompteClient } from './organisations'
+import type { CreneauMission, DifficulteMission } from './missionExterne'
+import type { AvisEquipe, PropositionPrix } from './droits'
+import type { ContactDirect } from './contactDirect'
 import { notesMaquette, type Acompte, type AttentePiece, type ClientMensuel, type Depot, type FactureMensuelle, type Inventaire, type NoteDossier } from './atelier'
 import { objectifsMaquette, type Objectif } from './objectifs'
 import type { OptionDevis, PointControle, RelanceImpaye, Restitution } from './restitution'
@@ -87,6 +91,11 @@ export type DossierConsole = {
   creneau: string
   description: string
   estimation: string
+  /** Migration 0042 (espace du technicien) : sa part, et si le prix est confirmé ; jamais le prix du client. */
+  maPart?: number
+  prixConfirme?: boolean
+  /** Migration 0041 : installation d'une commande de la boutique (numéro de la commande). */
+  commande?: string
   tarif?: number
   /** Migration 0029 : prix découpé en lignes (main-d'œuvre, pièces, déplacement), et points de fidélité déduits. */
   lignes?: LigneDevis[]
@@ -123,6 +132,11 @@ export type DossierConsole = {
   devisEnvoyeLe?: string
   devisBrouillon?: BrouillonDevis
   propositions?: PropositionMission[]
+  /** Migration 0046 : détails du client pas encore (avant acceptation) ou plus (7 jours après la fin) transmis. */
+  infosMasquees?: 'avant_acceptation' | 'mission_close'
+  rapportControle?: 'valide' | 'a_completer'
+  difficultes?: DifficulteMission[]
+  creneauxProposes?: CreneauMission[]
   /** Migration 0028 : réponse du client au devis (en ligne). */
   reponseDevis?: { reponse: 'acceptee' | 'refusee'; le: string; motif: string; rappel: boolean; montant?: number }
   instructions?: string
@@ -161,7 +175,20 @@ export type DossierConsole = {
   avoir?: number
   depart?: string
   taches: [string, boolean][]
-  rapport?: { travaux: string; materiel: string; duree: string; observations: string; valide: boolean }
+  /** Migration 0046 : difficultés (internes), équipements, réparation complémentaire, date d'intervention. */
+  rapport?: {
+    travaux: string
+    materiel: string
+    duree: string
+    observations: string
+    valide: boolean
+    difficultes?: string
+    equipements?: string
+    complementaire?: boolean
+    complementaire_texte?: string
+    intervention_le?: string
+    complement?: string
+  }
   rapportEnvoye?: boolean
   /** Date d'envoi du rapport (fin de mission), pour les objectifs des techniciens (migration 0028). */
   rapportLe?: string
@@ -206,6 +233,11 @@ export type Prestataire = {
   recu?: number
   /** Espace du technicien : les versements qu'il a reçus. */
   versementsRecus?: { montant: number; moyen: MoyenFrais; le: string }[]
+  /** Migration 0042 : avis et note de l'équipe sur la candidature (le gérant décide). */
+  avisEquipe?: AvisEquipe
+  noteEquipe?: string
+  noteEquipePar?: string
+  noteEquipeLe?: string
 }
 
 /** Versement fait à un technicien (migration 0023). */
@@ -227,6 +259,8 @@ export type CommandeConsole = {
   creneau: string
   statut: StatutCommande
   relance?: string
+  /** Migration 0041 : dossier d'installation créé avec la commande. */
+  installation?: string
 }
 
 export type Journal = { date: string; acteur: string; action: string; cible: string; details: string }
@@ -858,6 +892,23 @@ const initial = {
   propositionsDevis: [
     { id: 'pd1', code: 'HH-2026-0043', appareil: 'Ordinateur portable', par: 'Moussa Diop', constat: 'Carte mère oxydée près du connecteur de charge. Nettoyage et remplacement du connecteur nécessaires.', materiel: 'Connecteur de charge DC, pâte thermique', statut: 'attente', note: '', le: new Date(Date.now() - 3 * 3600e3).toISOString() },
   ] as PropositionDevis[],
+  /** Migration 0038 : comptes clients qui ont déclaré une organisation ou des adresses. */
+  comptesClients: [
+    {
+      telephone: '+221 77 892 14 55',
+      nom: 'Awa Ndiaye',
+      type_client: 'entreprise',
+      organisations: [{ id: 'org1', nom: 'Pharmacie Océan Almadies', activite: 'Pharmacie' }],
+      adresses: [
+        { id: 'adr1', libelle: 'Pharmacie', zone: 'Almadies - Ngor', repere: 'Route des Almadies, face à la station', organisation: 'org1', principale: true },
+        { id: 'adr2', libelle: 'Maison', zone: 'Ouakam', repere: 'Cité Avion, villa 14', organisation: null, principale: false },
+      ],
+    },
+  ] as CompteClient[],
+  /** Migration 0039 : contact direct des dossiers en cours (accord du client, autorisation du gérant). */
+  contactsDirects: [] as ContactDirect[],
+  /** Migration 0042 : prix proposés par la secrétaire, validés par le gérant. */
+  propositionsPrix: [] as PropositionPrix[],
   contenu: contenuInitial,
   horaires: jours.map((jour) => ({ jour, actif: true, heures: jour === 'Sam' ? '09:30 - 15:00' : '08:30 - 18:30' })),
 }

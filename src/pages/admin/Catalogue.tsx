@@ -11,10 +11,12 @@ import { modeleService } from '../../donnees/modelesFiches'
 import listes from '../commande/listes.module.css'
 import { serveurActif } from '../../serveur'
 import { AInstaller, EnTeteAdmin, useAction } from './commun'
+import { PrixAValider } from './PrixAValider'
 
 /** Figma : « Admin Catalogue services » (1325:171886) et la modale de suppression (1325:171951). */
 export function Catalogue() {
-  const { services, siteInstalle } = useAdmin()
+  const { services, siteInstalle, role } = useAdmin()
+  const secretaire = role === 'secretaire'
   const agir = useAction()
   const formulaire = useRef<HTMLFormElement>(null)
   const [enEdition, setEnEdition] = useState<Service>()
@@ -47,10 +49,16 @@ export function Catalogue() {
     if (services.some((s) => s.id !== service.id && s.nom.toLowerCase() === service.nom.toLowerCase()))
       return setErreur('Un service porte déjà ce nom.')
     if (!service.tarif || service.tarif > 100_000_000) return setErreur('Indiquez le tarif de départ en FCFA.')
+    // Migration 0042 : le prix saisi par la secrétaire attend le gérant.
+    const propose = secretaire && (!enEdition || service.tarif !== enEdition.tarif)
     const fait = await agir(
       () => enregistrerService(service, !enEdition),
-      enEdition ? 'Service modifié' : 'Service créé',
-      service.nom,
+      propose ? 'Prix proposé au gérant' : enEdition ? 'Service modifié' : 'Service créé',
+      propose
+        ? enEdition
+          ? `${service.nom} : ${fcfa(service.tarif)} s’appliquera quand le gérant l’acceptera.`
+          : `${service.nom} apparaîtra sur le site quand le gérant acceptera son tarif.`
+        : service.nom,
     )
     if (!fait) return
     setEnEdition(undefined)
@@ -60,6 +68,7 @@ export function Catalogue() {
   return (
     <PageConsole>
       <EnTeteAdmin>Catalogue services</EnTeteAdmin>
+      <PrixAValider genre="service" />
       <Carte grandTitre titre={enEdition ? `Modifier « ${enEdition.nom} »` : 'Ajouter un nouveau service'}>
         <form
           key={enEdition?.id ?? 'nouveau'}
@@ -77,6 +86,7 @@ export function Catalogue() {
             <Champ label="Garantie" name="garantie" maxLength={60} placeholder="3 mois" defaultValue={enEdition?.garantie} />
             <Champ label="Description courte" name="description" maxLength={300} defaultValue={enEdition?.description} />
           </div>
+          {secretaire && <p className={styles.petit}>Un nouveau tarif est proposé au gérant : il s’applique quand il l’accepte.</p>}
           {erreur && (
             <Encart ton="erreur" rond={false} role="alert">
               {erreur}

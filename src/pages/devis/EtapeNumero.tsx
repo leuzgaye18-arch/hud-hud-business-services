@@ -14,6 +14,8 @@ import { detailMode, modeDe, modesPour, modesRemise, type ModeRemise } from './s
 import { lienDemande } from './messageWhatsapp'
 import { EXEMPLE_NUMERO, lireNumero } from './telephone'
 import { ChampCode } from '../../components/ChampCode'
+import { ChoixAdresse } from '../espace/ChoixAdresse'
+import type { AdresseClient } from '../../donnees/organisations'
 
 const AUTRE_ZONE = 'Autre quartier'
 const moments: [Moment, string][] = [
@@ -38,6 +40,16 @@ export function EtapeNumero() {
   const [autreJour, setAutreJour] = useState(Boolean(demande.jour && demande.jour !== aujourdhui && demande.jour !== demain))
   // Migration 0034 : le nettoyage de clim se fait sur place, sans autre choix.
   const modesClient: ModeRemise[] = demande.pannes.includes('nettoyage_clim') ? ['sur_place'] : modesPour(demande.service)
+  // Migration 0038 : une adresse enregistrée donne la zone ; son repère rejoint le détail pour le technicien.
+  const prendreAdresse = (a: AdresseClient) => {
+    const ligne = `Adresse : ${[a.libelle, a.repere].filter(Boolean).join(' · ')}`
+    // Une seule ligne d'adresse : choisir une autre adresse remplace la précédente.
+    const reste = demande.detail.split('\n').filter((l) => !l.startsWith('Adresse : ')).join('\n').trim()
+    const detail = [reste, ligne].filter(Boolean).join('\n')
+    modifier({ zone: zones.includes(a.zone) ? a.zone : AUTRE_ZONE, detail })
+    setErreurZone(false)
+    setDetailOuvert(true)
+  }
   const choisirJour = (jour?: string) => modifier({ jour, ...(!jour && { moment: undefined }) })
 
   async function envoyer(e: FormEvent) {
@@ -197,6 +209,7 @@ export function EtapeNumero() {
           : 'WhatsApp s’ouvre avec votre demande déjà écrite : ajoutez votre photo, puis envoyez le message.'}
       </p>
 
+      <ChoixAdresse id="mes-adresses" classe={styles.saisie} vide={!demande.zone} choisir={prendreAdresse} />
       <div className={styles.saisie}>
         <label htmlFor="zone">Zone d’intervention *</label>
         <select

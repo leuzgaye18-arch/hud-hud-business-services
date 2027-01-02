@@ -6,6 +6,8 @@ import { Carte, Champ, EnTetePage, EtapesCommande, Liste, Page, Zone } from '../
 import { articlesDuPanier, creneaux, modifierLivraison, useMagasin, type Mode } from '../../donnees/magasin'
 import { useSite } from '../../donnees/site'
 import { zones } from '../../mise-en-page/zones'
+import { ChoixAdresse } from '../espace/ChoixAdresse'
+import type { AdresseClient } from '../../donnees/organisations'
 import { lireNumero } from '../devis/telephone'
 import styles from './commande.module.css'
 import { Recapitulatif } from './Recapitulatif'
@@ -28,6 +30,9 @@ export function Livraison() {
   const naviguer = useNavigate()
   const [erreurs, setErreurs] = useState<{ nom?: string; telephone?: string }>({})
   if (!panier.length) return <Navigate to="/client/panier" replace />
+  // Migration 0038 : une adresse enregistrée remplit la zone et le point de repère.
+  const prendreAdresse = (a: AdresseClient) =>
+    modifierLivraison({ ...(zones.includes(a.zone) && { zone: a.zone }), adresse: [a.libelle, a.repere].filter(Boolean).join(' · ') })
 
   const retrait = l.mode === 'retrait'
 
@@ -105,6 +110,7 @@ export function Livraison() {
               />
               {!retrait && (
                 <>
+                  <ChoixAdresse id="mes-adresses" vide={!l.adresse.trim()} choisir={prendreAdresse} />
                   <Liste label="Zone de livraison" value={l.zone} onChange={(e) => modifierLivraison({ zone: e.target.value })}>
                     {zones.map((z) => (
                       <option key={z}>{z}</option>

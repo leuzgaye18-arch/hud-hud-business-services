@@ -5,12 +5,13 @@ import { Bouton, BoutonExterne } from '../../components/Bouton'
 import { BadgeDispo, BadgePrestataire, FilMessages, PageConsole, Portrait, type Bulle } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { useNotifier } from '../../components/Notifications'
-import { Badge, Carte, Case, Champ, Encart, EtatVide, Filtres, Modale } from '../../components/ui'
+import { Badge, Carte, Case, Champ, Encart, EtatVide, Filtres, Liste, Modale, Zone } from '../../components/ui'
 import {
   autoriserCompte,
   changerPart,
   deciderPrestataire,
   lienWhatsappVers,
+  preparerCandidature,
   supprimerPrestataire,
   useAdmin,
   type CompteGoogle,
@@ -18,7 +19,10 @@ import {
 import { envoyerMessage, experience, type Prestataire } from '../../donnees/console'
 import { heureMessage, useFilAdmin, useNonLusAdmin } from '../../donnees/messagerie'
 import { serveurActif } from '../../serveur'
+import { avisEquipe, type AvisEquipe } from '../../donnees/droits'
+import { dateHeure } from '../../donnees/format'
 import { EnTeteAdmin, useAction } from './commun'
+import { AjoutTechnicien, FicheTechnicien } from './FicheTechnicien'
 
 type Onglet = 'tous' | 'attente' | 'valide' | 'suspendu'
 
@@ -44,6 +48,11 @@ export function Prestataires() {
   return (
     <PageConsole>
       <EnTeteAdmin>Prestataires</EnTeteAdmin>
+      {serveurActif && (
+        <div className={styles.rangee}>
+          <AjoutTechnicien />
+        </div>
+      )}
       <Filtres<Onglet>
         label="Filtrer les prestataires"
         options={[
@@ -114,6 +123,7 @@ export function Prestataires() {
       {ouvert && (
         <Modale key={ouvert.id} large icone={UserCheck} titre="Fiche prestataire" onFermer={() => avecListe({})}>
           <Profil p={ouvert} onSupprime={() => avecListe({})} />
+          {serveurActif && <FicheTechnicien p={ouvert} />}
           {ouvert.statut === 'valide' && <MessagerieDirecte p={ouvert} />}
         </Modale>
       )}
@@ -137,7 +147,8 @@ const memeNumero = (a = '', b = '') => a.replace(/\D/g, '') === b.replace(/\D/g,
 
 /** Connexion Google du prestataire : l'équipe relie le compte au profil validé qui porte le même numéro. */
 function AccesGoogle({ p }: { p: Prestataire }) {
-  const { comptes = [] } = useAdmin()
+  const { comptes = [], role } = useAdmin()
+  const gerant = role !== 'secretaire'
   const agir = useAction()
   const relie = comptes.find((c) => c.prestataire_id === p.id)
   const enAttente = comptes.filter((c) => !c.prestataire_id && c.role === 'prestataire' && memeNumero(c.telephone, p.telephone))
@@ -161,9 +172,11 @@ function AccesGoogle({ p }: { p: Prestataire }) {
           <p>
             Autorisée pour <b>{relie.courriel}</b>
           </p>
-          <Bouton variante="contour" taille="petit" onClick={() => lier(relie, false)}>
-            Retirer l’accès
-          </Bouton>
+          {gerant && (
+            <Bouton variante="contour" taille="petit" onClick={() => lier(relie, false)}>
+              Retirer l’accès
+            </Bouton>
+          )}
         </div>
       ) : (
         enAttente.map((c) => (
@@ -171,13 +184,19 @@ function AccesGoogle({ p }: { p: Prestataire }) {
             <p>
               {c.nom} · <b>{c.courriel}</b> · même numéro ({c.telephone})
             </p>
-            <Bouton variante="succes" taille="petit" onClick={() => lier(c, true)}>
-              Autoriser ce compte
-            </Bouton>
+            {gerant && (
+              <Bouton variante="succes" taille="petit" onClick={() => lier(c, true)}>
+                Autoriser ce compte
+              </Bouton>
+            )}
           </div>
         ))
       )}
-      <p className={styles.petit}>Vérifiez par un appel que ce compte appartient bien au prestataire avant de l’autoriser.</p>
+      <p className={styles.petit}>
+        {gerant
+          ? 'Vérifiez par un appel que ce compte appartient bien au prestataire avant de l’autoriser.'
+          : 'Le gérant autorise ou retire ce compte.'}
+      </p>
     </div>
   )
 }
@@ -259,6 +278,11 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
       {p.statut !== 'refuse' && p.telephone && <Contact p={p} telephone={p.telephone} />}
       {serveurActif && <AccesGoogle p={p} />}
       {(p.statut === 'valide' || p.statut === 'suspendu') && gerant && <PartTechnicien key={p.id} p={p} />}
+      <AvisCandidature key={`avis-${p.id}`} p={p} />
+      {!gerant && (
+        <p className={`${styles.cadre} ${styles.petit}`}>Le gérant décide : valider, refuser, suspendre ou supprimer ce technicien.</p>
+      )}
+      {gerant && (
       <div className={`${styles.cadre} ${styles.groupe}`}>
         {p.statut === 'attente' && (
           <>
@@ -289,12 +313,15 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
           </Bouton>
         )}
       </div>
-      <div className={styles.cadre}>
-        <Bouton variante="contour" className={styles.danger} onClick={() => setSuppression(true)}>
-          <Trash2 size={16} aria-hidden="true" />
-          Supprimer définitivement
-        </Bouton>
-      </div>
+      )}
+      {gerant && (
+        <div className={styles.cadre}>
+          <Bouton variante="contour" className={styles.danger} onClick={() => setSuppression(true)}>
+            <Trash2 size={16} aria-hidden="true" />
+            Supprimer définitivement
+          </Bouton>
+        </div>
+      )}
       {suppression && <SuppressionPrestataire p={p} onFermer={() => setSuppression(false)} onSupprime={onSupprime} />}
       {choix && decision && (
         <Modale
@@ -322,6 +349,48 @@ function Profil({ p, onSupprime }: { p: Prestataire; onSupprime: () => void }) {
         </Modale>
       )}
     </Carte>
+  )
+}
+
+/** Migration 0042 : avis de l'équipe sur le technicien ; la secrétaire prépare, le gérant décide. */
+function AvisCandidature({ p }: { p: Prestataire }) {
+  const agir = useAction()
+  const [avis, setAvis] = useState<AvisEquipe | ''>(p.avisEquipe ?? '')
+  const [note, setNote] = useState(p.noteEquipe ?? '')
+  const change = avis !== (p.avisEquipe ?? '') || note.trim() !== (p.noteEquipe ?? '')
+  return (
+    <div className={styles.gris}>
+      <div className={styles.groupe}>
+        <p className={styles.fort}>Avis de l’équipe</p>
+        {p.avisEquipe && <Badge ton={avisEquipe[p.avisEquipe].ton}>{avisEquipe[p.avisEquipe].nom}</Badge>}
+      </div>
+      {p.noteEquipe && <p>« {p.noteEquipe} »</p>}
+      {p.noteEquipePar && (
+        <p className={styles.petit}>
+          Par {p.noteEquipePar}
+          {p.noteEquipeLe && ` · ${dateHeure(p.noteEquipeLe)}`}
+        </p>
+      )}
+      <div className={styles.champs}>
+        <Liste label="Avis" value={avis} onChange={(e) => setAvis(e.target.value as AvisEquipe | '')}>
+          <option value="">Pas d’avis</option>
+          {(Object.keys(avisEquipe) as AvisEquipe[]).map((a) => (
+            <option key={a} value={a}>
+              {avisEquipe[a].nom}
+            </option>
+          ))}
+        </Liste>
+        <Zone label="Note pour le gérant" maxLength={500} rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Appel fait, justificatifs reçus, points à vérifier…" />
+      </div>
+      <Bouton
+        variante="marine"
+        taille="petit"
+        disabled={!change}
+        onClick={() => void agir(() => preparerCandidature(p, avis || null, note.trim()), 'Avis enregistré', `Le gérant le verra sur la fiche de ${p.nom}.`)}
+      >
+        Enregistrer l’avis
+      </Bouton>
+    </div>
   )
 }
 

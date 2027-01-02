@@ -114,6 +114,7 @@ const erreurs: Record<string, string> = {
   fichier_refuse: 'Fichier refusé : JPEG, PNG ou PDF de 5 Mo au plus.',
   fichier_absent: 'Le fichier n’est pas arrivé. Réessayez.',
   trop_de_documents: 'Limite de 50 documents atteinte pour cet équipement.',
+  document_introuvable: 'Ce document ne peut pas être retiré : seuls les documents que vous avez ajoutés peuvent l’être.',
   trop_d_equipements: 'Limite d’équipements atteinte pour ce compte.',
   acces_refuse: 'Accès refusé.',
   transfert_interdit: 'Ce passeport appartient déjà à un client. Créez un nouveau passeport pour le nouveau propriétaire.',

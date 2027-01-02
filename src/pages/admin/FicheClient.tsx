@@ -1,4 +1,4 @@
-import { FileText, Printer, Wrench } from 'lucide-react'
+import { Building2, FileText, MapPin, Printer, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -10,6 +10,7 @@ import { nomMoisFacture, type FactureMensuelle } from '../../donnees/atelier'
 import { moyensFrais, statutsCommande, statutsDossier, totalCommande, type MoyenFrais } from '../../donnees/console'
 import { dateHeure, fcfa } from '../../donnees/format'
 import { netDe } from '../../donnees/promo'
+import { typesClient, type CompteClient, type Organisation } from '../../donnees/organisations'
 import { statutsReprise } from '../../donnees/reprises'
 import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
@@ -27,7 +28,7 @@ export const lienFicheClient = (telephone: string) => `/admin/clients/${encodeUR
 export function FicheClient() {
   const { telephone: brut = '' } = useParams()
   const telephone = decodeURIComponent(brut)
-  const { dossiers, commandes, reclamations, reprises = [], fidelite = {}, abonnements = [], clientsMensuels = [], facturesMensuelles = [], role } = useAdmin()
+  const { dossiers, commandes, reclamations, reprises = [], fidelite = {}, abonnements = [], clientsMensuels = [], facturesMensuelles = [], comptesClients = [], role } = useAdmin()
   const gerant = role !== 'secretaire'
   const siens = dossiers.filter((d) => d.telephone === telephone).sort((a, b) => (b.creeLe ?? '').localeCompare(a.creeLe ?? ''))
   const achats = commandes.filter((c) => c.telephone === telephone)
@@ -36,7 +37,10 @@ export function FicheClient() {
   const abonnement = abonnements.find((a) => a.telephone === telephone)
   const mensuel = clientsMensuels.find((c) => c.telephone === telephone)
   const factures = facturesMensuelles.filter((f) => f.telephone === telephone)
-  const nom = siens[0]?.client ?? achats[0]?.client ?? rachats[0]?.nom ?? abonnement?.nom ?? mensuel?.entreprise
+  // Migration 0038 : ce que le client a déclaré dans son espace (organisations, adresses).
+  const declares = comptesClients.filter((c) => c.telephone === telephone)
+  const organisations = declares.flatMap((c) => c.organisations)
+  const nom = siens[0]?.client ?? achats[0]?.client ?? rachats[0]?.nom ?? abonnement?.nom ?? declares[0]?.nom ?? mensuel?.entreprise
   if (!nom) return <PageIntrouvable />
 
   const appareils = [...new Set(siens.map((d) => d.appareil))]
@@ -51,7 +55,7 @@ export function FicheClient() {
       <Carte grandTitre titre={nom}>
         <p className={styles.fort}>
           {telephone}
-          {(abonnement?.entreprise || mensuel?.entreprise) && ` · ${abonnement?.entreprise || mensuel?.entreprise}`}
+          {(mensuel?.entreprise || organisations[0]?.nom || abonnement?.entreprise) && ` · ${mensuel?.entreprise || organisations[0]?.nom || abonnement?.entreprise}`}
         </p>
         <div className={styles.groupe}>
           <Badge ton="info">{siens.length} dossier(s)</Badge>
@@ -65,7 +69,15 @@ export function FicheClient() {
         {appareils.length > 0 && <p className={styles.petit}>Appareils confiés : {appareils.join(', ')}</p>}
       </Carte>
 
-      {gerant && <ReglageMensuel telephone={telephone} nom={abonnement?.entreprise || mensuel?.entreprise || ''} actif={Boolean(mensuel?.actif)} />}
+      {declares.length > 0 && <CarteDeclaree comptes={declares} />}
+      {gerant && (
+        <ReglageMensuel
+          telephone={telephone}
+          nom={mensuel?.entreprise || organisations[0]?.nom || abonnement?.entreprise || ''}
+          actif={Boolean(mensuel?.actif)}
+          organisations={organisations}
+        />
+      )}
       {gerant && factures.length > 0 && (
         <Carte grandTitre titre={`Factures mensuelles (${factures.length})`}>
           {factures.map((f) => (
@@ -165,9 +177,10 @@ export function FicheClient() {
 }
 
 /** Gérant : coche l'entreprise pour regrouper ses réparations dans une facture à la fin du mois. */
-function ReglageMensuel({ telephone, nom, actif }: { telephone: string; nom: string; actif: boolean }) {
+function ReglageMensuel({ telephone, nom, actif, organisations }: { telephone: string; nom: string; actif: boolean; organisations: Organisation[] }) {
   const essai = useEssai()
   const [entreprise, setEntreprise] = useState(nom)
+  const choisie = organisations.find((o) => o.nom.toLowerCase() === entreprise.trim().toLowerCase())
   const [coche, setCoche] = useState(actif)
   return (
     <Carte grandTitre titre="Facture mensuelle (entreprise)">
@@ -178,7 +191,18 @@ function ReglageMensuel({ telephone, nom, actif }: { telephone: string; nom: str
       <Case checked={coche} onChange={(e) => setCoche(e.target.checked)}>
         Facturer cette entreprise une fois par mois
       </Case>
-      {coche && <Champ label="Nom de l’entreprise sur la facture" maxLength={120} value={entreprise} onChange={(e) => setEntreprise(e.target.value)} />}
+      {coche && organisations.length > 0 && (
+        <Liste label="Organisation déclarée par le client" value={choisie?.id ?? ''} onChange={(e) => setEntreprise(organisations.find((o) => o.id === e.target.value)?.nom ?? entreprise)}>
+          <option value="">Autre nom, saisi ci-dessous</option>
+          {organisations.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.nom}
+            </option>
+          ))}
+        </Liste>
+      )}
+      {coche && !choisie && <Champ label="Nom de l’entreprise sur la facture" maxLength={120} value={entreprise} onChange={(e) => setEntreprise(e.target.value)} />}
+      {coche && choisie && <p className={styles.petit}>Le nom suit celui que le client donne à son organisation, même s’il le change plus tard.</p>}
       <Bouton
         variante="marine"
         disabled={coche === actif && (entreprise.trim() === nom || !coche)}
@@ -192,6 +216,37 @@ function ReglageMensuel({ telephone, nom, actif }: { telephone: string; nom: str
       >
         Enregistrer
       </Bouton>
+    </Carte>
+  )
+}
+
+/** Migration 0038 : organisations et adresses déclarées par le client dans son espace (lecture seule). */
+function CarteDeclaree({ comptes }: { comptes: CompteClient[] }) {
+  return (
+    <Carte grandTitre titre="Organisation et adresses (déclarées par le client)">
+      {comptes.map((c) => (
+        <div key={c.telephone + c.nom} className={styles.groupe}>
+          <Badge ton={c.type_client === 'entreprise' ? 'info' : 'neutre'}>{typesClient[c.type_client]}</Badge>
+          {c.organisations.map((o) => (
+            <span key={o.id} className={styles.fort}>
+              <Building2 size={14} aria-hidden="true" /> {o.nom}
+              {o.activite ? ` · ${o.activite}` : ''}
+            </span>
+          ))}
+        </div>
+      ))}
+      <ul className={styles.listeCartes}>
+        {comptes
+          .flatMap((c) => c.adresses.map((a) => ({ a, org: c.organisations.find((o) => o.id === a.organisation)?.nom })))
+          .map(({ a, org }) => (
+            <li key={a.id} className={styles.petit}>
+              <MapPin size={14} aria-hidden="true" /> <b>{a.libelle}</b> · {a.zone}
+              {a.repere ? ` · ${a.repere}` : ''}
+              {org ? ` · ${org}` : ''}
+              {a.principale && ' · principale'}
+            </li>
+          ))}
+      </ul>
     </Carte>
   )
 }

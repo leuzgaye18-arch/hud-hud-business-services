@@ -3,6 +3,7 @@ import { agirMission, compteOuvert, enregistrerDisponibilite, prestataireConge, 
 import { etatConsole, tachesDe, useConsole, type Disponibilite, type DossierConsole, type Prestataire } from './console'
 import { dateFr } from './dates'
 import { fcfa } from './format'
+import { statutEquipe } from './statuts'
 import { messagesStock, type ChoixPiece, type PieceAtelier } from './stock'
 import type { ObjectifTechnicien } from './objectifs'
 import { messagesConge, type Conge } from './conges'
@@ -11,6 +12,7 @@ import { messagesAcompte, messagesNote, type NoteDossier, type RoleNote } from '
 import { messagesControle, type PointControle } from './restitution'
 import { messagesRecuperee, type PieceRecuperee } from './diagnostic'
 import { messagesDevis, type PropositionMission } from './devis'
+import type { CreneauMission, DifficulteMission } from './missionExterne'
 
 /** Visite d'entretien confiée au technicien (migration 0024). */
 export type VisiteTechnicien = {
@@ -86,9 +88,12 @@ type Reponse = {
     rdv_le?: string | null
     part_prestataire?: number | null
     retour_garantie?: boolean
-    estimation_min: number
-    estimation_max: number
-    montant_confirme: number | null
+    /** Migration 0042 : plus de prix ni d'estimation ; sa part et « prix confirmé ». Anciens champs gardés avant la note. */
+    estimation_min?: number
+    estimation_max?: number
+    montant_confirme?: number | null
+    prix_confirme?: boolean
+    ma_part?: number | null
     statut: string
     instructions: string
     en_route: boolean
@@ -116,24 +121,20 @@ type Reponse = {
     /** Migration 0032 : pièces récupérables notées par le technicien et décision du gérant. */
     pieces_recuperees?: { id: string; nom: string; quantite: number; note: string; statut: PieceRecuperee['statut']; le: string }[]
     /** Migration 0037 : ses propositions techniques et la réponse de Hud Hud (sans prix). */
+    /** Migration 0039 : numéro du client, seulement quand le contact direct est ouvert. */
+    telephone_client?: string
     propositions?: { id: string; constat: string; materiel: string; statut: PropositionMission['statut']; note: string; le: string; decide_le: string | null }[]
+    /** Migration 0046 : détails du client masqués, contrôle du rapport, difficultés et créneaux. */
+    infos_masquees?: 'avant_acceptation' | 'mission_close' | null
+    rapport_controle?: 'valide' | 'a_completer' | null
+    difficultes?: DifficulteMission[]
+    creneaux?: CreneauMission[]
   }[]
 }
 
 type Contenu = { moi: Prestataire; missions: DossierConsole[]; pieces: PieceAtelier[]; visites: VisiteTechnicien[]; objectif?: ObjectifTechnicien; conges?: Conge[] }
 export type EspacePrestataire = ({ etat: 'chargement' | 'erreur' | 'ferme' } & Contenu) | ({ etat: 'pret' } & Contenu)
 
-const versStatut: Record<string, DossierConsole['statut']> = {
-  recue: 'nouvelle',
-  attente: 'attente',
-  sollicite: 'sollicite',
-  affectee: 'acceptee',
-  diagnostic: 'diagnostic',
-  en_cours: 'cours',
-  suspendue: 'suspendue',
-  terminee: 'terminee',
-  annulee: 'annulee',
-}
 
 const deux = (n: number) => String(n).padStart(2, '0')
 /** Même forme que heure() de console.ts : « 14 h 05 ». */
@@ -183,9 +184,10 @@ function traduire(r: Reponse): Contenu {
   }
   const missions: DossierConsole[] = r.missions.map((m) => ({
     code: m.code,
-    // Le prestataire ne reçoit ni le nom, ni le numéro, ni l'adresse du client : ils passent par l'administration.
+    // Le prestataire ne reçoit ni le nom, ni l'adresse du client. Son numéro seulement avec le contact direct (0039).
     client: 'Client Hud Hud',
-    telephone: '',
+    telephone: m.telephone_client ? m.telephone_client.replace(/^\+221(\d\d)(\d{3})(\d\d)(\d\d)$/, '+221 $1 $2 $3 $4') : '',
+    telephoneAutorise: Boolean(m.telephone_client),
     service: m.service,
     appareil: m.appareil,
     zone: m.zone,
@@ -194,12 +196,17 @@ function traduire(r: Reponse): Contenu {
     rdvLe: m.rdv_le ?? undefined,
     partPrestataire: m.part_prestataire ?? undefined,
     retourDe: m.retour_garantie ? 'intervention précédente' : undefined,
-    description: m.detail || 'Le client n’a pas ajouté de précision.',
-    estimation: `${fcfa(m.estimation_min)} – ${fcfa(m.estimation_max)}`,
-    tarif: m.montant_confirme ?? undefined,
+    description: m.infos_masquees ? '' : m.detail || 'Le client n’a pas ajouté de précision.',
+    infosMasquees: m.infos_masquees ?? undefined,
+    rapportControle: m.rapport_controle ?? undefined,
+    difficultes: m.difficultes ?? [],
+    creneauxProposes: m.creneaux ?? [],
+    estimation: '',
+    prixConfirme: m.prix_confirme ?? m.montant_confirme != null,
+    ...(m.ma_part != null && { maPart: m.ma_part }),
     instructions: m.instructions || undefined,
     prestataire: p.id,
-    statut: versStatut[m.statut] ?? 'attente',
+    statut: statutEquipe(m.statut),
     enRoute: m.en_route,
     mode: m.mode ?? 'sur_place',
     priseEnCharge: m.pris_en_charge_le ? heureDe(m.pris_en_charge_le) : undefined,
@@ -207,6 +214,7 @@ function traduire(r: Reponse): Contenu {
     taches: m.taches.length ? m.taches : tachesDe(m.appareil),
     rapport: m.rapport ?? undefined,
     rapportEnvoye: Boolean(m.rapport_le),
+    rapportLe: m.rapport_le ?? undefined,
     depart: m.rapport_le ? heureDe(m.rapport_le) : undefined,
     reponseDevis:
       m.devis_reponse && m.devis_repondu_le ? { reponse: m.devis_reponse, le: m.devis_repondu_le, motif: '', rappel: false } : undefined,
@@ -309,6 +317,7 @@ const messages: Record<string, string> = {
   mission_introuvable: 'Cette mission ne vous est plus confiée.',
   motif_requis: 'Indiquez le motif de votre refus (5 caractères au moins).',
   rapport_incomplet: 'Décrivez les travaux réalisés et la durée de l’intervention.',
+  complementaire_requis: 'Précisez la réparation complémentaire conseillée (5 caractères au moins).',
   signature_requise: 'Faites signer le client, ou cochez « Client absent ou refus » et écrivez la raison (5 caractères au moins).',
   signature_invalide: 'La signature n’a pas pu être lue. Effacez-la et faites signer de nouveau.',
   acces_refuse: 'Votre accès à l’espace prestataire n’est plus ouvert.',

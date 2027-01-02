@@ -63,7 +63,7 @@
 }
 
 .code {
-  color: var(--texte-orange);
+  color: var(--texte-code);
   font: var(--texte-montant);
 }
 
@@ -364,5 +364,355 @@
 @media (min-width: 900px) {
   .avantages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Note 0047 · Tableau de bord (règle 60/30/10) ---------- */
+
+.salut {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.salut h1 {
+  margin: 0;
+  color: var(--texte-titre);
+  font: var(--titre-page, 700 28px/36px var(--police-titre));
+}
+
+.salut p {
+  margin: 4px 0 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+}
+
+/* La crête de la huppe : trois traits orange, en un seul endroit du site. */
+.crete {
+  display: inline-flex;
+  flex: none;
+  align-items: flex-end;
+  gap: 3px;
+  height: 20px;
+  margin-top: 8px;
+}
+
+.crete i {
+  display: block;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--action-orange);
+}
+
+.crete i:nth-child(1) {
+  height: 10px;
+  opacity: 0.55;
+}
+
+.crete i:nth-child(2) {
+  height: 15px;
+  opacity: 0.8;
+}
+
+.crete i:nth-child(3) {
+  height: 20px;
+}
+
+.decision {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  overflow: hidden;
+  padding: 22px 22px 22px 26px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-carte, 20px);
+  background: var(--fond-carte);
+}
+
+.decision::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 5px;
+  background: var(--action-orange);
+}
+
+.decision > div {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.decision h2 {
+  margin: 4px 0 2px;
+  color: var(--texte-titre);
+  font: 700 20px/28px var(--police-titre);
+}
+
+.decision p {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+}
+
+.decision .surtitre {
+  color: var(--texte-code);
+  font: 600 12px/16px var(--police-titre);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.decision .montant {
+  color: var(--texte-titre);
+  font: 700 20px/28px var(--police-chiffres);
+  white-space: nowrap;
+}
+
+.gestes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px;
+}
+
+@media (min-width: 1024px) {
+  .gestes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.geste {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 132px;
+  padding: 18px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 18px;
+  min-width: 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.geste:hover {
+  border-color: var(--texte-discret);
+  background: var(--fond-carte);
+}
+
+.geste:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 2px;
+}
+
+.geste b {
+  color: var(--texte-titre);
+  font: 700 15px/20px var(--police-titre);
+}
+
+.pic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--fond-marine);
+  color: var(--texte-code);
+}
+
+.deux {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (min-width: 1024px) {
+  .deux {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+}
+
+.chiffre {
+  color: var(--texte-titre);
+  font: 700 24px/32px var(--police-chiffres);
+}
+
+/* Fil du dossier. */
+.fil {
+  display: flex;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fil li {
+  position: relative;
+  flex: 1;
+  padding-top: 18px;
+  color: var(--texte-discret);
+  font: 12px/16px var(--police-corps);
+  text-align: center;
+}
+
+.fil li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border: 2px solid var(--bordure-defaut);
+  border-radius: 50%;
+  background: var(--fond-page);
+}
+
+.fil li + li::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 50%;
+  left: -50%;
+  height: 2px;
+  background: var(--bordure-defaut);
+}
+
+.fil li[data-etat='fait']::before,
+.fil li[data-etat='ici']::before {
+  border-color: var(--fond-marine);
+  background: var(--fond-marine);
+}
+
+.fil li[data-etat='fait'] + li::after,
+.fil li[data-etat='fait'] + li[data-etat='ici']::after {
+  background: var(--fond-marine);
+}
+
+.fil li[data-etat='ici']::before {
+  border-color: var(--action-orange);
+  background: var(--action-orange);
+  box-shadow: 0 0 0 4px rgb(244 121 42 / 0.18);
+}
+
+.fil li[data-etat='ici'] {
+  color: var(--texte-titre);
+  font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .fil li span {
+    display: none;
+  }
+
+  .fil li[data-etat='ici'] span {
+    display: inline;
+    white-space: nowrap;
+  }
+}
+
+/* Documents. */
+.docs {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.doc:first-child {
+  border-top: 0;
+}
+
+.doc .pic {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--texte-titre);
+}
+
+.doc > div {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.doc a {
+  color: var(--texte-titre);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.doc a:hover {
+  text-decoration: underline;
+}
+
+.doc small {
+  color: var(--texte-discret);
+  font: var(--texte-legende);
+  white-space: nowrap;
+}
+
+/* Note 0047 : choisir l'appareil à faire installer. */
+.choix {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choix li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.choix li:first-child {
+  border-top: 0;
+}
+
+.choix li > div {
+  display: grid;
+  flex: 1 1 160px;
+  min-width: 0;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.choix b {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+@media (max-width: 639px) {
+  .geste {
+    min-height: 0;
+    padding: 14px;
+  }
+
+  .geste > span:last-child {
+    display: none;
+  }
+
+  .geste .pic {
+    width: 40px;
+    height: 40px;
   }
 }

@@ -44,6 +44,15 @@ export async function lireEtatAlertes(): Promise<EtatAlertes> {
   return data ? 'actives' : 'inactives'
 }
 
+/** Date de la dernière alerte reçue par cet appareil (migration 0044) ; null si aucune ou si la note n'est pas passée. */
+export async function lireDerniereAlerte(): Promise<string | null> {
+  if (!serveurActif || !prisEnCharge()) return null
+  const abonnement = await (await navigator.serviceWorker.getRegistration('/'))?.pushManager.getSubscription()
+  if (!abonnement) return null
+  const { data, error } = await (await clientAdmin()).rpc('admin_derniere_alerte', { p_endpoint: abonnement.endpoint })
+  return error ? null : ((data as string | null) ?? null)
+}
+
 export class AlertesRefusees extends Error {}
 
 export async function activerAlertes() {

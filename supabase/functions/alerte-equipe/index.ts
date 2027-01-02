@@ -143,6 +143,71 @@ Deno.serve(async (req) => {
       tag: 'essai',
       lignes: [['Envoyée le', new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Dakar' })]],
     }
+  } else if (typeof corps?.difficulte === 'string') {
+    // Migration 0046 : difficulté signalée par un technicien. Marquée d'abord : un second appel ne renvoie rien.
+    const { data: x } = await base
+      .from('difficultes_missions')
+      .update({ alerte_envoyee_le: new Date().toISOString() })
+      .eq('id', corps.difficulte.slice(0, 40))
+      .is('alerte_envoyee_le', null)
+      .gte('cree_le', new Date(Date.now() - 10 * 60_000).toISOString())
+      .select('type, texte, demandes (code, zone, appareils (nom)), candidatures_prestataires (nom)')
+      .maybeSingle()
+    if (!x) return repondre({ envoye: 0, raison: 'difficulte_inconnue_ancienne_ou_deja_signalee' })
+    const un = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v) ?? null
+    const d = un(x.demandes as { code: string; zone: string; appareils: { nom: string } | { nom: string }[] | null } | null)
+    const technicien = un(x.candidatures_prestataires as { nom: string } | { nom: string }[] | null)?.nom ?? 'Technicien'
+    const types: Record<string, string> = {
+      client_absent: 'Client absent',
+      acces_impossible: 'Accès impossible',
+      piece_manquante: 'Pièce manquante',
+      securite: 'Problème de sécurité',
+    }
+    const type = types[x.type] ?? 'Autre difficulté'
+    const code = d?.code ?? ''
+    const { data } = await base.from('abonnements_push').select('endpoint, p256dh, auth')
+    abonnes = data ?? []
+    message = {
+      titre: `Difficulté signalée · ${code}`,
+      texte: `${type} · ${technicien} : ${x.texte}`.slice(0, 300),
+      url: `/admin/missions/${encodeURIComponent(code)}`,
+      tag: `difficulte-${code}`,
+      lignes: [
+        ['Dossier', code],
+        ['Technicien', technicien],
+        ['Difficulté', type],
+        ['Appareil', un(d?.appareils ?? null)?.nom ?? '—'],
+        ['Zone', d?.zone ?? '—'],
+        ['Détail', x.texte],
+      ],
+    }
+  } else if (typeof corps?.reserve === 'string') {
+    // Migration 0047 : réserve du client sur les travaux. Marquée d'abord : un second appel ne renvoie rien.
+    const { data: x } = await base
+      .from('demandes')
+      .update({ reserve_alerte_le: new Date().toISOString() })
+      .eq('code', corps.reserve.slice(0, 40))
+      .eq('validation_client', 'reserve')
+      .is('reserve_alerte_le', null)
+      .gte('validation_client_le', new Date(Date.now() - 10 * 60_000).toISOString())
+      .select('code, zone, reserve_texte, appareils (nom)')
+      .maybeSingle()
+    if (!x) return repondre({ envoye: 0, raison: 'reserve_inconnue_ancienne_ou_deja_signalee' })
+    const un = <T,>(v: T | T[] | null) => (Array.isArray(v) ? v[0] : v) ?? null
+    const { data } = await base.from('abonnements_push').select('endpoint, p256dh, auth')
+    abonnes = data ?? []
+    message = {
+      titre: `Réserve du client · ${x.code}`,
+      texte: (x.reserve_texte ?? '').slice(0, 300),
+      url: `/admin/missions/${encodeURIComponent(x.code)}`,
+      tag: `reserve-${x.code}`,
+      lignes: [
+        ['Dossier', x.code],
+        ['Appareil', un(x.appareils as { nom: string } | { nom: string }[] | null)?.nom ?? '—'],
+        ['Zone', x.zone ?? '—'],
+        ['Réserve', x.reserve_texte ?? ''],
+      ],
+    }
   } else {
     const code = typeof corps?.code === 'string' ? corps.code.slice(0, 40) : ''
     if (!code) return repondre({ erreur: 'code' }, 400)
@@ -190,6 +255,10 @@ Deno.serve(async (req) => {
     return r.status === 'rejected' && [404, 410].includes((r.reason as { statusCode?: number })?.statusCode ?? 0)
   })
   if (perimes.length) await base.from('abonnements_push').delete().in('endpoint', perimes.map((a) => a.endpoint))
+  // Date de la dernière alerte reçue par chaque appareil (migration 0044 ; sans elle, la mise à jour échoue sans gêner l'envoi).
+  const recus = abonnes.filter((_, i) => resultats[i].status === 'fulfilled')
+  if (recus.length)
+    await base.from('abonnements_push').update({ derniere_alerte_le: new Date().toISOString() }).in('endpoint', recus.map((a) => a.endpoint))
 
   return repondre({
     envoye: resultats.filter((r) => r.status === 'fulfilled').length,

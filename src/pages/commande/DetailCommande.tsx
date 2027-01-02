@@ -93,6 +93,19 @@ export function DetailCommande() {
           </Carte>
         </div>
         <div className={styles.cote}>
+          {commande.installation && (
+            <Carte titre="Installation">
+              <Lignes
+                lignes={[
+                  { nom: 'Dossier', valeur: commande.installation, code: true },
+                  { nom: 'Tarif', valeur: 'Confirmé par Hud Hud avant l’intervention' },
+                ]}
+              />
+              <Bouton variante="contour" to={`/client/suivi/${commande.installation}`}>
+                Suivre l’installation
+              </Bouton>
+            </Carte>
+          )}
           <Carte titre={retrait ? 'Retrait' : 'Livraison'}>
             <Lignes
               lignes={[

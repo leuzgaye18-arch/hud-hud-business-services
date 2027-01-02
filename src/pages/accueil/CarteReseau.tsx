@@ -37,7 +37,7 @@ export function CarteReseau() {
           <h2>Pourquoi les particuliers et PME à Dakar choisissent Hud Hud</h2>
           <p className={styles.texte}>
             Hud Hud n’est pas un simple annuaire de techniciens : notre coordination centrale valide
-            chaque prestataire, vérifie chaque diagnostic et reste votre interlocuteur unique du
+            chaque technicien, vérifie chaque diagnostic et reste votre interlocuteur unique du
             premier devis jusqu’à la facture finale.
           </p>
           <ul className={styles.atouts}>

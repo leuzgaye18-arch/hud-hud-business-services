@@ -1,0 +1,34 @@
+/* Migration 0045 : questions de l'équipe et demande de contact direct, sur le suivi du client. */
+.bloc {
+  display: grid;
+  gap: 12px;
+}
+
+.question {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-champ);
+  background: var(--fond-gris);
+}
+
+.titre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--texte-titre);
+  font-weight: 600;
+}
+
+.petit {
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+.boutons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

@@ -130,6 +130,12 @@
   overflow-wrap: anywhere;
 }
 
+.boutonsDocument {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .depot {
   display: grid;
   gap: 8px;
@@ -153,4 +159,43 @@
   object-fit: contain;
   background: #fff;
   border-radius: var(--rayon-puce);
+}
+
+/* Note 0047 : « Faire installer cet équipement ». */
+.etapesInstall {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+}
+
+.etapesInstall li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.etapesInstall li[data-fait] {
+  color: var(--texte-titre);
+}
+
+.etapesInstall li[data-fait] svg {
+  color: var(--texte-succes);
+}
+
+.formInstall {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+}
+
+.rangee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

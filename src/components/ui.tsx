@@ -80,7 +80,11 @@ export function Carte({
 export type Ton = 'succes' | 'attente' | 'orange' | 'neutre' | 'erreur' | 'info'
 
 export function Badge({ ton, children }: { ton: Ton; children: ReactNode }) {
-  return <span className={`${styles.badge} ${styles[ton]}`}>{children}</span>
+  return (
+    <span className={`${styles.badge} ${styles[ton]}`} data-ton={ton}>
+      {children}
+    </span>
+  )
 }
 
 /** Bandeau d'information arrondi. */

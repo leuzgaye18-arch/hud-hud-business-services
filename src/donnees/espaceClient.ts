@@ -3,7 +3,9 @@ import { compteOuvert, lireEspace } from '../serveur'
 import type { FactureContrat, MoyenContrat, Rythme, StatutVisite } from './contrats'
 import type { LigneDevis } from './dossiers'
 import type { StatutReprise } from './reprises'
+import type { Ton } from '../components/ui'
 import { fcfa } from './format'
+import { vueStatut } from './statuts'
 import { numerosMaquette, useMagasin, type Commande, type Mode, type Moyen, type Statut } from './magasin'
 
 /**
@@ -22,7 +24,26 @@ type DemandeLue = {
   estimation_max?: number
   montant?: number | null
   creneau?: string | null
+  /** Migration 0047 : de quoi ranger le dossier et dire ce qui est attendu du client. */
+  type?: TypeDossier
+  equipement?: string | null
+  commande?: string | null
+  compatibilite?: Compatibilite | null
+  devis?: { etat: EtatDevisClient; montant: number | null; jusqu: string | null; repondu_le: string | null } | null
+  rapport_valide?: boolean
+  validation?: EtatValidation | null
+  fil?: EtatFil
+  statut_le?: string
 }
+
+/** Migration 0047. */
+export type TypeDossier = 'installation' | 'entretien' | 'intervention'
+export type Compatibilite = 'a_verifier' | 'compatible' | 'incompatible'
+/** Comme devis_etat (0037), vu du client : le brouillon et la proposition du technicien restent « en préparation ». */
+export type EtatDevisClient = 'preparation' | 'attente_client' | 'accepte' | 'refuse' | 'expire'
+export type EtatValidation = 'attente' | 'confirmee' | 'reserve' | 'auto'
+export type EtatFil = 'aucun' | 'propose' | 'ouvert' | 'refuse' | 'ferme'
+export type DocumentEquipement = { equipementId: string; equipement: string; type: string; nom: string; le: string }
 
 /** Statuts de la migration 0003 ; le site client n'en connaît que quatre. */
 type StatutServeur = Statut | 'a_preparer' | 'prete'
@@ -94,6 +115,9 @@ export type InterventionClient = {
   /** Migration 0029 : détail du prix et points de fidélité déduits. */
   lignes?: LigneDevis[]
   fidelite?: number
+  /** Migration 0047 : rapport validé par Hud Hud, lisible sur le suivi. */
+  rapportValide?: boolean
+  rapportLe?: string
 }
 
 /** Migration 0029 : points de fidélité (1 % des réparations payées, 1 point = 1 FCFA). */
@@ -137,6 +161,8 @@ type InterventionLue = {
   signature?: { le: string; nom: string | null } | null
   lignes?: LigneDevis[]
   fidelite?: number
+  rapport_valide?: boolean
+  rapport_le?: string | null
 }
 
 /** Migration 0026 : code de parrainage du client et avoirs gagnés (2 000 FCFA par filleul). */
@@ -148,8 +174,22 @@ export type DemandeClient = {
   complet: boolean
   groupe: 'attente' | 'cours' | 'termine'
   badge: string
+  /** Couleur du badge : la même que sur la page de suivi (statuts.ts). */
+  ton: Ton
   objet: string
   resume: string
+  /** Migration 0047 (absents en démonstration et pour les demandes faites avant la connexion). */
+  statut?: string
+  type?: TypeDossier
+  equipement?: string
+  commande?: string
+  compatibilite?: Compatibilite
+  devis?: { etat: EtatDevisClient; montant?: number; jusqu?: string; reponduLe?: string }
+  rapportValide?: boolean
+  validation?: EtatValidation
+  fil?: EtatFil
+  creeLe?: string
+  statutLe?: string
 }
 
 export type ResumeCommande = { numero: string; statut: Statut; date: string }
@@ -164,35 +204,55 @@ export type EspaceClient = {
   parrainage?: ParrainageClient
   fidelite?: FideliteClient
   reprises: RepriseClient[]
+  /** Migration 0047. */
+  documentsEquipements: DocumentEquipement[]
+  equipements?: number
 }
 
-/** Statuts de la migration 0003, regroupés comme les filtres de l'espace client. */
-const etats: Record<string, [DemandeClient['groupe'], string]> = {
-  recue: ['attente', 'Demande reçue'],
-  attente: ['attente', 'En attente d’affectation'],
-  sollicite: ['attente', 'Technicien sollicité'],
-  affectee: ['cours', 'Technicien affecté'],
-  diagnostic: ['cours', 'Diagnostic en cours'],
-  en_cours: ['cours', 'En cours'],
-  suspendue: ['cours', 'Suspendue'],
-  terminee: ['termine', 'Terminée'],
-  annulee: ['termine', 'Annulée'],
-}
 
 const jour = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' })
 
 function demande(d: DemandeLue): DemandeClient {
-  const [groupe, badge] = etats[d.statut] ?? ['attente', 'Demande reçue']
+  // Noms communs à l'espace client et à la page de suivi (statuts.ts).
+  const { groupe, client: badge, ton } = vueStatut(d.statut)
   const prix =
     d.montant != null
       ? `Montant confirmé ${fcfa(d.montant)}`
-      : d.estimation_min != null && d.estimation_max != null
+      : d.estimation_max === 0
+        ? 'Tarif à confirmer par Hud Hud'
+        : d.estimation_min != null && d.estimation_max != null
         ? `Estimation ${fcfa(d.estimation_min)} – ${fcfa(d.estimation_max)}`
         : ''
   const resume = d.complet
     ? [d.zone, d.creneau || 'Créneau à confirmer', prix].filter(Boolean).join(' · ')
     : `Demande du ${jour(d.creee_le)}, faite avec votre numéro avant la connexion.`
-  return { code: d.code, complet: d.complet, groupe, badge, objet: d.appareil, resume }
+  return {
+    code: d.code,
+    complet: d.complet,
+    groupe,
+    badge,
+    ton,
+    objet: d.appareil,
+    resume,
+    statut: d.statut,
+    creeLe: d.creee_le,
+    ...(d.type && { type: d.type }),
+    ...(d.equipement && { equipement: d.equipement }),
+    ...(d.commande && { commande: d.commande }),
+    ...(d.compatibilite && { compatibilite: d.compatibilite }),
+    ...(d.devis && {
+      devis: {
+        etat: d.devis.etat,
+        ...(d.devis.montant != null && { montant: d.devis.montant }),
+        ...(d.devis.jusqu && { jusqu: d.devis.jusqu }),
+        ...(d.devis.repondu_le && { reponduLe: d.devis.repondu_le }),
+      },
+    }),
+    ...(d.rapport_valide !== undefined && { rapportValide: d.rapport_valide }),
+    ...(d.validation && { validation: d.validation }),
+    ...(d.fil && { fil: d.fil }),
+    ...(d.statut_le && { statutLe: d.statut_le }),
+  }
 }
 
 function commande(c: Extract<CommandeLue, { complet: true }>): Commande {
@@ -220,11 +280,21 @@ function lire(brut: unknown): EspaceClient {
     parrainage?: { code: string; filleuls: number; gagnes: number; disponible: number; en_cours: number }
     fidelite?: { solde: number; gagnes: number; en_cours: number }
     reprises?: { code: string; modele: string; statut: StatutReprise; offre: number | null; cree_le: string }[]
+    /** Migration 0041 : commande de la boutique → dossier d'installation. */
+    installations?: { numero: string; code: string; statut: string }[]
+    /** Migration 0047. */
+    documents_equipements?: { equipement_id: string; equipement: string; type: string; nom: string; le: string }[]
+    equipements?: number
   }
   const commandes = r.commandes ?? []
+  const installationDe = new Map((r.installations ?? []).map((x) => [x.numero, x.code]))
   return {
     demandes: (r.demandes ?? []).map(demande),
-    commandes: commandes.flatMap((c) => (c.complet ? [commande(c)] : [])),
+    commandes: commandes.flatMap((c) => {
+      if (!c.complet) return []
+      const code = installationDe.get(c.numero)
+      return [{ ...commande(c), ...(code && { installation: code }) }]
+    }),
     anciennesCommandes: commandes.flatMap((c) => (c.complet ? [] : [{ numero: c.numero, statut: statutDe(c.statut), date: c.creee_le }])),
     abonnements: (r.abonnements ?? []).map((b) => ({ ...b, contrat: b.contrat ? contrat(b.contrat) : null })),
     messages: r.messages ?? [],
@@ -242,9 +312,13 @@ function lire(brut: unknown): EspaceClient {
       signature: i.signature ?? undefined,
       lignes: i.lignes,
       fidelite: i.fidelite,
+      ...(i.rapport_valide && { rapportValide: true }),
+      ...(i.rapport_le && { rapportLe: i.rapport_le }),
     })),
     fidelite: r.fidelite ? { solde: r.fidelite.solde, gagnes: r.fidelite.gagnes, enCours: r.fidelite.en_cours } : undefined,
     reprises: (r.reprises ?? []).map((x) => ({ code: x.code, modele: x.modele, statut: x.statut, offre: x.offre, creeLe: x.cree_le })),
+    documentsEquipements: (r.documents_equipements ?? []).map((x) => ({ equipementId: x.equipement_id, equipement: x.equipement, type: x.type, nom: x.nom, le: x.le })),
+    ...(r.equipements !== undefined && { equipements: r.equipements }),
     parrainage: r.parrainage
       ? { code: r.parrainage.code, filleuls: r.parrainage.filleuls, gagnes: r.parrainage.gagnes, disponible: r.parrainage.disponible, enCours: r.parrainage.en_cours }
       : undefined,

@@ -139,6 +139,15 @@ export function DetailCommandeAdmin() {
               ]}
             />
           </Carte>
+          {c.installation && (
+            <Carte titre="Installation">
+              <Lignes lignes={[{ nom: 'Dossier', valeur: c.installation, code: true }]} />
+              <p className={styles.petit}>Un dossier d’intervention a été créé avec la commande : affectez-le à un technicien.</p>
+              <Bouton variante="contour" to={`/admin/dossiers?dossier=${c.installation}`}>
+                Ouvrir le dossier
+              </Bouton>
+            </Carte>
+          )}
           <Carte titre="Facture">
             <Lignes
               lignes={[

@@ -36,6 +36,8 @@ export type Commande = {
   transmise?: boolean
   /** Migration 0026 : code promo appliqué au sous-total. */
   remise?: { code: string; montant: number }
+  /** Migration 0041 : code du dossier d'installation (commande avec installation). */
+  installation?: string
 }
 
 /** Compte local de démonstration : aucun mot de passe n'est enregistré. */
@@ -209,7 +211,7 @@ export const articlesDuPanier = (panier: Etat['panier']) =>
 export function passerCommande(
   moyen: Moyen,
   reference?: string,
-  identifiants?: { numero: string; facture: string; recu: string; remise?: number },
+  identifiants?: { numero: string; facture: string; recu: string; remise?: number; installation?: string },
 ): Commande {
   const articles = articlesDuPanier(etat.panier)
   const montant = identifiants ? (identifiants.remise ?? 0) : remisePanier(articles, etat.codePromo)
@@ -227,6 +229,7 @@ export function passerCommande(
     reference,
     statut: 'preparation',
     transmise: Boolean(identifiants),
+    ...(identifiants?.installation && { installation: identifiants.installation }),
     ...(montant > 0 && etat.codePromo && { remise: { code: etat.codePromo.code, montant } }),
   }
   ecrire({ commandes: [commande, ...etat.commandes], panier: [], codePromo: undefined })

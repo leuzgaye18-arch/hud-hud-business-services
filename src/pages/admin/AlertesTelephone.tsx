@@ -7,10 +7,12 @@ import {
   activerAlertes,
   AlertesRefusees,
   desactiverAlertes,
+  lireDerniereAlerte,
   lireEtatAlertes,
   testerAlertes,
   type EtatAlertes,
 } from '../../donnees/alertesTelephone'
+import { dateFr } from '../../donnees/dates'
 import styles from './AlertesTelephone.module.css'
 
 const explications: Record<EtatAlertes, string> = {
@@ -28,12 +30,17 @@ export function AlertesTelephone() {
   const notifier = useNotifier()
   const [etat, setEtat] = useState<EtatAlertes | 'lecture'>('lecture')
   const [envoi, setEnvoi] = useState(false)
+  const [derniere, setDerniere] = useState<string | null>(null)
 
   useEffect(() => {
     lireEtatAlertes()
       .then(setEtat)
       .catch(() => setEtat('inactives'))
   }, [])
+
+  useEffect(() => {
+    if (etat === 'actives') void lireDerniereAlerte().then(setDerniere)
+  }, [etat])
 
   const agir = async (action: () => Promise<void>) => {
     setEnvoi(true)
@@ -62,6 +69,7 @@ export function AlertesTelephone() {
             <Badge ton={etat === 'actives' ? 'succes' : 'neutre'}>{etat === 'actives' ? 'Activées' : 'Désactivées'}</Badge>
           </h2>
           <p>{explications[etat]}</p>
+          {etat === 'actives' && derniere && <p className={styles.derniere}>Dernière alerte reçue : {dateFr(derniere)}</p>}
         </div>
         <div className={styles.actions}>
           {etat === 'inactives' && (
