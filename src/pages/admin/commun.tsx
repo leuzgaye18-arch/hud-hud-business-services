@@ -10,17 +10,55 @@ import { etatDevis } from '../../donnees/devis'
 import { useNonLusAdmin } from '../../donnees/messagerie'
 import { lirePhotosDossier, serveurActif, type PhotoIntervention } from '../../serveur'
 
-/** Figma : ligne « Administration / Écran » et compteurs, en haut de chaque écran. */
-export function EnTeteAdmin({ children }: { children: ReactNode }) {
+/** Maquette V2 : la phrase qui explique chaque rubrique, sous son titre. */
+const phrases: Record<string, string> = {
+  'Supervision dossiers': 'Tous les dossiers, leur étape et qui s’en occupe. Cliquez une ligne pour ouvrir la mission.',
+  'Propositions à valider': 'Le technicien propose la réparation sans prix. Vous seul fixez le prix et envoyez le devis ; il reste valable 15 jours.',
+  'Planning de l’équipe': 'Le planning prévient le technicien et le client la veille de chaque passage.',
+  'Affectation missions': 'Choisissez un technicien disponible dans la bonne zone. Il reçoit les détails du client seulement après avoir accepté.',
+  Prestataires: 'Techniciens validés et candidatures. La secrétaire prépare les dossiers, le gérant décide.',
+  'Stock de pièces': 'Les pièces en atelier. Le technicien note celles qu’il utilise ; le stock bas déclenche une alerte par pièce.',
+  Devis: 'Les 6 états du devis. Valable 15 jours ; seul le gérant fixe et valide le prix.',
+  'Catalogue services': 'Les prix de base des services. La secrétaire propose un prix, le gérant décide.',
+  'Boutique matériels': 'Les appareils vendus en ligne. Le stock baisse à chaque commande payée.',
+  'Inventaire du stock': 'La secrétaire compte les pièces ; le gérant valide la correction du stock.',
+  Fournisseurs: 'Géré par le gérant seul. Les commandes partent par WhatsApp, message prêt.',
+  'Clients & factures': 'La fiche de chaque client : appareils, dossiers, achats, paiements, fidélité.',
+  'Contrats entreprises': 'Formule mensuelle, trimestrielle ou annuelle. Les visites d’entretien se planifient toutes seules.',
+  Encaissements: 'Tout l’argent reçu : Wave, Orange Money et espèces.',
+  'Caisse du jour': 'Les espèces de l’atelier, du matin à la clôture.',
+  'Reprise d’appareils': 'Rachat d’appareils contre de l’argent. Le gérant fixe l’offre.',
+  Statistiques: 'L’activité du mois : demandes, délais, chiffre d’affaires et bénéfice.',
+  'Paiements prestataires': 'La part de chaque technicien : 70 % par défaut du prix de ses missions.',
+  Dépenses: 'Achats, transport, loyer : tout ce qui sort, pour calculer le bénéfice.',
+  'Codes promo et parrainage': 'Parrainage : 2 000 FCFA pour le parrain et pour l’ami. Fidélité : 1 % du montant payé.',
+  'Avis clients': 'Les avis laissés après chaque intervention. Répondre montre que Hud Hud écoute.',
+  'Contenu & Journal': 'Qui a fait quoi, et quand. Le journal ne se modifie pas.',
+  'Équipe de l’administration': 'Le gérant décide de tout et ajoute les membres ; la secrétaire prépare et propose.',
+}
+
+/** Écrans réservés au gérant : une étiquette le rappelle à côté du titre. */
+const reserves = ['Fournisseurs', 'Encaissements', 'Caisse du jour', 'Statistiques', 'Paiements prestataires', 'Dépenses', 'Équipe de l’administration']
+
+/** Maquette V2 : titre de l’écran, phrase d’explication et action principale. Le fil d’Ariane est dans la barre du haut. */
+export function EnTeteAdmin({ children, sousTitre, actions }: { children: ReactNode; sousTitre?: ReactNode; actions?: ReactNode }) {
   const { dossiers, prestataires } = useAdmin()
   return (
     <div className={styles.haut}>
-      <p>
-        Administration / <h1>{children}</h1>
-      </p>
-      <span>
-        {dossiers.length} dossier{dossiers.length > 1 && 's'} · {prestataires.length} prestataire{prestataires.length > 1 && 's'}
-      </span>
+      <div>
+        <h1>
+          {children}
+          {typeof children === 'string' && reserves.includes(children) && <span className={styles.reserve}>Réservé au gérant</span>}
+        </h1>
+        <p>
+          {sousTitre ?? (typeof children === 'string' && phrases[children]) ?? (
+            <>
+              {dossiers.length} dossier{dossiers.length > 1 && 's'} · {prestataires.length} prestataire{prestataires.length > 1 && 's'}
+            </>
+          )}
+        </p>
+      </div>
+      {actions && <div className={styles.actionsHaut}>{actions}</div>}
     </div>
   )
 }

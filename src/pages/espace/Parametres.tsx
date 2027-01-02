@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { useNotifier } from '../../components/Notifications'
-import { Badge, Carte, Case, EnTetePage, EtatVide, Page } from '../../components/ui'
+import { Badge, Carte, EnTetePage, EtatVide, Interrupteur, Page } from '../../components/ui'
 import { enregistrerContactDirect, useMesParametres } from '../../donnees/contactDirect'
 import { dateLongue } from '../../donnees/format'
 import { connecter, useMagasin } from '../../donnees/magasin'
@@ -85,9 +85,9 @@ export function ParametresEspace() {
           ) : erreur ? (
             <Bouton onClick={() => void relire()}>Réessayer le chargement</Bouton>
           ) : (
-            <Case checked={accord} disabled={!donnees || envoi} onChange={(e) => void changer(e.target.checked)}>
+            <Interrupteur checked={accord} disabled={!donnees || envoi} onChange={(e) => void changer(e.target.checked)}>
               J’accepte qu’un technicien autorisé par Hud Hud m’appelle ou m’écrive sur WhatsApp pendant son intervention
-            </Case>
+            </Interrupteur>
           )}
         </Carte>
 

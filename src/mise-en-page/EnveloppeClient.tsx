@@ -158,6 +158,8 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
   const basse = liensEspace.filter((l) => l.court)
   const autres = liensEspace.filter((l) => !l.court)
   const plusActif = autres.some((l) => allume(pathname, l))
+  // Maquette V2 : « Mon espace / rubrique » à gauche de l’en-tête, sur ordinateur.
+  const rubrique = liensEspace.find((l) => !l.exact && allume(pathname, l))
 
   return (
     <div className={styles.cadre}>
@@ -180,11 +182,22 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
           <Link to="/client/espace" className={styles.logoMobile}>
             <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services, accueil de mon espace" />
           </Link>
+          <nav className={styles.ariane} aria-label="Fil d’Ariane">
+            {rubrique ? (
+              <>
+                <Link to="/client/espace">Mon espace</Link>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{rubrique.nom}</span>
+              </>
+            ) : (
+              <span aria-current="page">Mon espace</span>
+            )}
+          </nav>
+          <span className={styles.ressortLigne} />
           <Link to="/client" className={styles.site}>
             <ExternalLink size={16} aria-hidden="true" />
             Le site Hud Hud
           </Link>
-          <span className={styles.ressortLigne} />
           <BasculeTheme />
           <Link
             to="/client/espace/notifications"

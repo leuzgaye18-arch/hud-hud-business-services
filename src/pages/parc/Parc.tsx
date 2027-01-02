@@ -50,7 +50,7 @@ export function Parc() {
         <>
           {reel && !ajout && (
             <Bouton taille="large" onClick={() => setAjout(true)}>
-              <Plus size={16} aria-hidden="true" /> Ajouter un équipement
+              <Plus size={16} aria-hidden="true" /> Ajouter un appareil
             </Bouton>
           )}
           <Bouton variante="contour" taille="large" to="/client/carnet">
@@ -59,7 +59,7 @@ export function Parc() {
         </>
       }
     >
-      Chaque appareil a son passeport : garantie, interventions, documents et QR code.
+      Le passeport de chaque appareil : garantie, historique et documents, même sans compte pour le technicien grâce au QR code.
     </EnTetePage>
   )
   if (!reel)
@@ -91,6 +91,12 @@ export function Parc() {
       selonEtat(e, filtres.etat),
   )
   const alertes = alertesParc(liste)
+  // Maquette V2 : trois chiffres en tête de page.
+  const suivis = liste.filter((e) => e.statut !== 'archive')
+  const lieux = new Set(suivis.map((e) => e.site).filter(Boolean)).size
+  const aControler = suivis.filter((e) => e.statut === 'a_controler' || e.statut === 'a_verifier')
+  const garanties = suivis.filter(sousGarantie)
+  const prochaineFin = garanties.map((e) => e.garantie_fin!).sort()[0]
   const valeurs = (champ: 'marque' | 'site') => [...new Set(liste.map((e) => e[champ]).filter(Boolean))].sort()
 
   async function enregistrerAchat(p: Proposition) {
@@ -126,8 +132,31 @@ export function Parc() {
         </Encart>
       )}
       {!donnees && !erreur && <p role="status">Chargement de votre parc…</p>}
+      {donnees && (
+        <ul className={styles.chiffres} aria-label="Votre parc en chiffres">
+          <li>
+            <span>Appareils suivis</span>
+            <b>{suivis.length}</b>
+            <small>{lieux > 1 ? `Dans ${lieux} lieux` : lieux === 1 ? 'Dans 1 lieu' : 'Aucun lieu renseigné'}</small>
+          </li>
+          <li data-alerte={aControler.length > 0 || undefined}>
+            <span>À contrôler ou à vérifier</span>
+            <b>{aControler.length}</b>
+            <small>{aControler.length ? aControler[0]!.nom : 'Rien à signaler'}</small>
+          </li>
+          <li>
+            <span>Sous garantie</span>
+            <b>{garanties.length}</b>
+            <small data-ton="succes">{prochaineFin ? `Prochaine fin : ${dateFr(prochaineFin)}` : 'Aucune garantie en cours'}</small>
+          </li>
+        </ul>
+      )}
       {ajout && (
-        <Carte titre="Ajouter un équipement">
+        <Carte titre="Déclarer un appareil">
+          <p className={styles.note}>
+            Hud Hud vérifie chaque appareil déclaré avant de créer son passeport. Après l’envoi, ajoutez une photo de
+            l’appareil et de sa plaque signalétique.
+          </p>
           <Formulaire
             contrats={donnees?.contrats}
             annuler={() => setAjout(false)}

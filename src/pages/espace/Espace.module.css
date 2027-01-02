@@ -616,6 +616,217 @@
   }
 }
 
+/* Tableau de bord V2 : lignes de dossier compactes. */
+.compactes {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.compactes li + li {
+  border-top: 1px solid var(--bordure-defaut);
+}
+
+.compacte {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 12px 4px;
+  color: var(--texte-secondaire);
+  text-decoration: none;
+}
+
+.compacte > svg {
+  flex-shrink: 0;
+  color: var(--texte-secondaire);
+}
+
+.compacte:hover > svg:last-child {
+  color: var(--texte-orange);
+}
+
+.compacteTexte {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  font: var(--texte-legende);
+}
+
+.compacteTexte b {
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.compacteTexte .code {
+  font: var(--texte-reference);
+}
+
+.compacte:hover b {
+  text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  .compacte {
+    flex-wrap: wrap;
+  }
+
+  .compacteTexte {
+    flex-basis: calc(100% - 60px);
+  }
+}
+
+/* Mes interventions V2 : filtres et recherche, tableau, pied. */
+.outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.outils > :last-child {
+  flex: 0 1 280px;
+}
+
+.tableau ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.teteTableau {
+  display: none;
+}
+
+.rangee {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 12px 4px;
+  border-top: 1px solid var(--bordure-defaut);
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
+  text-decoration: none;
+}
+
+.rangee b {
+  grid-column: 1;
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+}
+
+.rangee > svg {
+  grid-row: 1 / span 3;
+  grid-column: 2;
+}
+
+.rangee > span:nth-child(3),
+.rangee > span:nth-child(5) {
+  display: none;
+}
+
+.rangee:hover b {
+  text-decoration: underline;
+}
+
+.rangee:hover > svg {
+  color: var(--texte-orange);
+}
+
+.rangee .code {
+  font: var(--texte-reference);
+}
+
+.piedTableau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+@media (min-width: 768px) {
+  .teteTableau,
+  .rangee {
+    grid-template-columns: 120px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.4fr) 90px 20px;
+  }
+
+  .teteTableau {
+    display: grid;
+    gap: 12px;
+    padding: 0 4px 8px;
+    color: var(--texte-secondaire);
+    font: var(--texte-etiquette);
+    text-transform: uppercase;
+  }
+
+  .rangee {
+    gap: 12px;
+  }
+
+  .rangee b,
+  .rangee > svg {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .rangee > span:nth-child(3),
+  .rangee > span:nth-child(5) {
+    display: block;
+  }
+}
+
+/* Mes devis V2 : cartes avec le prix en grand. */
+.grilleDevis {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.carteDevis {
+  composes: etat-carte from global;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-bloc);
+  background: var(--fond-page);
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.carteDevis .haut {
+  justify-content: space-between;
+}
+
+.carteDevis .objet {
+  font: var(--texte-fort);
+}
+
+.carteDevis > :last-child {
+  justify-self: start;
+}
+
+.prixDevis {
+  color: var(--texte-titre);
+  font: var(--texte-prix);
+}
+
+.noteDevis {
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
 /* Documents. */
 .docs {
   display: grid;
@@ -667,6 +878,21 @@
   white-space: nowrap;
 }
 
+.iconeDoc {
+  flex-shrink: 0;
+  color: var(--texte-secondaire);
+}
+
+.sorteDoc {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .sorteDoc {
+    display: inline-flex;
+  }
+}
+
 /* Note 0047 : choisir l'appareil à faire installer. */
 .choix {
   display: grid;
@@ -714,5 +940,75 @@
   .geste .pic {
     width: 40px;
     height: 40px;
+  }
+}
+
+/* Maquette V2 : les quatre gestes gardent l'orange. */
+.geste .pic {
+  background: var(--fond-orange-doux);
+  color: var(--texte-orange);
+}
+
+/* Assistance V2 : les fils à gauche, le fil choisi à droite. */
+.fils {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+}
+
+.listeFils {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listeFils button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--cible-tactile);
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--rayon-champ);
+  background: transparent;
+  color: var(--texte-secondaire);
+  text-align: left;
+  cursor: pointer;
+}
+
+.listeFils button:hover {
+  background: var(--fond-contour-survol);
+}
+
+.listeFils button[aria-pressed='true'] {
+  background: var(--fond-orange-doux);
+}
+
+.listeFils button > span {
+  display: grid;
+  min-width: 0;
+  font: var(--texte-legende);
+}
+
+.listeFils button > span b {
+  overflow: hidden;
+  color: var(--texte-titre);
+  font: var(--texte-fort);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listeFils .code {
+  flex-shrink: 0;
+  padding-top: 2px;
+  font: var(--texte-reference);
+}
+
+@media (min-width: 1024px) {
+  .fils {
+    grid-template-columns: 300px minmax(0, 1fr);
   }
 }

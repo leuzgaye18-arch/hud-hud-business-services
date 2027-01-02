@@ -199,3 +199,41 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Maquette V2 : les trois chiffres du parc. */
+.chiffres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chiffres li {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: var(--rayon-bloc);
+  background: var(--fond-carte);
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.chiffres li[data-alerte] {
+  border-color: var(--bordure-erreur);
+}
+
+.chiffres li[data-alerte] small {
+  color: var(--texte-erreur);
+}
+
+.chiffres b {
+  color: var(--texte-titre);
+  font: var(--texte-h1);
+}
+
+.chiffres small[data-ton='succes'] {
+  color: var(--texte-succes);
+}

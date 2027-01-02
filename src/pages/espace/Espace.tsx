@@ -1,4 +1,4 @@
-import { Bell, Building2, CalendarCheck, ChevronRight, ClipboardCheck, Settings, Copy, FileText, Gift, MonitorCheck, Receipt, Recycle, RefreshCw, Send, ShieldCheck, ShoppingBag, Star, Wrench } from 'lucide-react'
+import { Bell, Building2, CalendarCheck, ChevronRight, ClipboardCheck, Settings, Copy, Download, FileText, Gift, MonitorCheck, Receipt, Recycle, RefreshCw, Send, ShieldCheck, ShoppingBag, Star, Wrench } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
@@ -62,7 +62,8 @@ export function useDonnees() {
   const actives = commandes.filter((c) => c.statut !== 'annulee')
   const anciennes = reel?.anciennesCommandes ?? []
   const abonnements = reel?.abonnements ?? []
-  const reponses = (reel?.messages ?? []).filter((m) => m.reponse)
+  const messages = reel?.messages ?? []
+  const reponses = messages.filter((m) => m.reponse)
   // Compte de démonstration : un filleul déjà récompensé.
   const parrainage = espace ? reel?.parrainage : { code: CODE_DEMO, filleuls: 1, gagnes: 1, disponible: PARRAINAGE, enCours: 0 }
   // Migration 0029 : points de fidélité et reprises (démo : des points déjà gagnés, une offre à regarder).
@@ -72,7 +73,7 @@ export function useDonnees() {
     : etatConsole()
         .reprises.filter((r) => r.telephone === '+221 77 410 33 90')
         .map((r) => ({ code: r.code, modele: r.modele, statut: r.statut, offre: r.offre ?? null, creeLe: r.creeLe }))
-  return { session, espace, demandes, actives, anciennes, abonnements, reponses, parrainage, fidelite, reprises }
+  return { session, espace, demandes, actives, anciennes, abonnements, messages, reponses, parrainage, fidelite, reprises }
 }
 
 export type Donnees = ReturnType<typeof useDonnees>
@@ -155,21 +156,16 @@ export function Espace() {
       </nav>
 
       <div className={styles.deux}>
-        <Carte titre={`En cours (${enCours.length})`}>
+        <Carte titre={`En cours (${enCours.length})`} lien={{ vers: '/client/espace/interventions', libelle: 'Voir tous les dossiers' }}>
           {chargement ? (
             <p role="status">Chargement de vos dossiers…</p>
           ) : enCours.length ? (
             <>
-              <ul className={styles.liste}>
+              <ul className={styles.compactes}>
                 {enCours.slice(0, 3).map((x) => (
-                  <LigneDossier key={x.code} d={x} />
+                  <LigneCompacte key={x.code} d={x} />
                 ))}
               </ul>
-              {enCours.length > 3 && (
-                <p>
-                  <Link to="/client/espace/interventions">Voir tous les dossiers</Link>
-                </p>
-              )}
             </>
           ) : (
             <EtatVide icone={FileText} titre="Aucun dossier en cours">
@@ -178,7 +174,7 @@ export function Espace() {
           )}
         </Carte>
         <div className={styles.cote}>
-          <Carte titre="Derniers documents">
+          <Carte titre="Derniers documents" lien={{ vers: '/client/espace/documents', libelle: 'Tous', etiquette: 'Tous mes documents' }}>
             {documents.length ? (
               <ul className={styles.docs}>
                 {documents.map((x) => (
@@ -188,11 +184,8 @@ export function Espace() {
             ) : (
               <p>{chargement ? 'Chargement…' : 'Vos factures, reçus et rapports validés apparaîtront ici.'}</p>
             )}
-            <p>
-              <Link to="/client/espace/documents">Tous mes documents</Link>
-            </p>
           </Carte>
-          <Carte titre="Mon parc">
+          <Carte titre="Mon parc" lien={{ vers: '/client/parc', libelle: 'Ouvrir', etiquette: 'Ouvrir mon parc' }}>
             <p>
               {reel?.equipements !== undefined ? (
                 <>
@@ -202,9 +195,7 @@ export function Espace() {
                 'Le passeport de chaque appareil : garantie, historique, documents.'
               )}
             </p>
-            <p>
-              <Link to="/client/parc">Ouvrir mon parc</Link>
-            </p>
+            {reel?.equipements !== undefined && <p>Le passeport de chaque appareil : garantie, historique, documents.</p>}
           </Carte>
         </div>
       </div>
@@ -219,6 +210,31 @@ const gestes = [
   { vers: '/client/espace/abonnements', icone: CalendarCheck, titre: 'Entretenir', texte: 'Une visite, ou un contrat qui s’en charge.' },
 ]
 
+const iconesType = { installation: MonitorCheck, entretien: CalendarCheck, intervention: Wrench }
+
+/** Tableau de bord (maquette V2) : une ligne courte et cliquable par dossier ; le fil d'étapes reste sur le suivi. */
+function LigneCompacte({ d }: { d: DemandeClient }) {
+  const Icone = iconesType[d.type ?? 'intervention']
+  return (
+    <li>
+      <Link to={`/client/suivi/${d.code}`} className={styles.compacte}>
+        <Icone size={18} aria-hidden="true" />
+        <span className={styles.compacteTexte}>
+          <b>{d.objet}</b>
+          <span>
+            <span className={styles.code}>{d.code}</span> · {d.resume}
+          </span>
+        </span>
+        <Badge ton={d.ton}>{badgeDossier(d)}</Badge>
+        <ChevronRight size={18} aria-hidden="true" />
+      </Link>
+    </li>
+  )
+}
+
+const badgeDossier = (d: DemandeClient) =>
+  d.validation === 'attente' ? 'À confirmer' : d.devis?.etat === 'attente_client' ? 'Votre accord est attendu' : d.badge
+
 /** Un dossier et son fil d'étapes : passées en marine, celle du moment en orange, à venir en creux. */
 export function LigneDossier({ d, resume = false }: { d: DemandeClient; resume?: boolean }) {
   const { etapes, ici } = etapesDossier(d)
@@ -227,7 +243,7 @@ export function LigneDossier({ d, resume = false }: { d: DemandeClient; resume?:
       <div>
         <p className={styles.haut}>
           <b className={styles.code}>{d.code}</b>
-          <Badge ton={d.ton}>{d.validation === 'attente' ? 'À confirmer' : d.devis?.etat === 'attente_client' ? 'Votre accord est attendu' : d.badge}</Badge>
+          <Badge ton={d.ton}>{badgeDossier(d)}</Badge>
         </p>
         <p className={styles.objet}>
           {d.objet}
@@ -276,8 +292,35 @@ export function derniersDocuments(d: Donnees): DocumentListe[] {
 
 const iconesDocument = { facture: Receipt, recu: Receipt, rapport: ClipboardCheck, garantie: ShieldCheck, equipement: FileText, contrat: Receipt }
 
-export function LigneDocument({ x }: { x: DocumentListe }) {
+const nomsSorte = { facture: 'Facture', recu: 'Reçu', rapport: 'Rapport', garantie: 'Garantie', equipement: 'Appareil', contrat: 'Facture' }
+/** Ces pages proposent « Télécharger le PDF » ; les autres s'ouvrent simplement. */
+const avecPdf = (x: DocumentListe) => x.sorte === 'facture' || x.sorte === 'recu' || x.sorte === 'contrat'
+
+export function LigneDocument({ x, complet = false }: { x: DocumentListe; complet?: boolean }) {
   const Icone = iconesDocument[x.sorte]
+  if (complet)
+    return (
+      <li className={styles.doc}>
+        <Icone size={18} aria-hidden="true" className={styles.iconeDoc} />
+        <div>
+          <Link to={x.vers}>{x.titre}</Link>
+          <span>{x.detail}</span>
+        </div>
+        <span className={styles.sorteDoc}>
+          <Badge ton="neutre">{nomsSorte[x.sorte]}</Badge>
+        </span>
+        <small>{dateCourte(x.le)}</small>
+        <Bouton variante="contour" taille="petit" to={x.vers} aria-label={`${avecPdf(x) ? 'PDF de' : 'Ouvrir'} ${x.titre}`}>
+          {avecPdf(x) ? (
+            <>
+              PDF <Download size={14} aria-hidden="true" />
+            </>
+          ) : (
+            'Ouvrir'
+          )}
+        </Bouton>
+      </li>
+    )
   return (
     <li className={styles.doc}>
       <span className={styles.pic}>
@@ -543,7 +586,7 @@ export function ResumeContrat({ c }: { c: NonNullable<AbonnementClient['contrat'
   )
 }
 
-export function Assistance({ nom, contact }: { nom: string; contact: string }) {
+export function Assistance({ nom, contact, titre = 'Assistance & réclamations', dossier }: { nom: string; contact: string; titre?: string; dossier?: string }) {
   const notifier = useNotifier()
   const { installe } = useSite()
   const espaceActif = useEspaceClient() !== null
@@ -593,10 +636,10 @@ export function Assistance({ nom, contact }: { nom: string; contact: string }) {
   }
 
   return (
-    <Carte titre="Assistance & réclamations">
+    <Carte titre={titre}>
       <form className={styles.assistance} onSubmit={envoyer} onChange={() => setErreur('')} noValidate>
         <Champ masquerLabel label="Objet de votre demande" placeholder="Objet de votre demande" name="objet" maxLength={120} />
-        <Champ masquerLabel label="Code dossier (optionnel)" placeholder="Code dossier (optionnel)" name="dossier" maxLength={40} />
+        <Champ masquerLabel label="Code dossier (optionnel)" placeholder="Code dossier (optionnel)" name="dossier" maxLength={40} defaultValue={dossier} key={dossier} />
         <Zone
           masquerLabel
           label="Expliquez votre besoin à l’équipe Hud Hud"

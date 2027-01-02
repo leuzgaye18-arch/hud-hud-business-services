@@ -234,24 +234,91 @@
   gap: 10px;
 }
 
+/* Maquette V2 : titre de l’écran, phrase d’explication, action principale à droite. */
 .haut {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--bordure-defaut);
-  font: var(--texte-legende);
+  gap: 12px 24px;
+  color: var(--texte-secondaire);
+  font: var(--texte-corps);
 }
 
 .haut h1 {
-  display: inline;
-  font: inherit;
+  color: var(--texte-titre);
+  font: var(--texte-h1);
 }
 
-.haut span {
-  font-family: var(--police-chiffres);
-  text-align: right;
+.haut h1 + p {
+  margin-top: 4px;
+}
+
+.haut .reserve {
+  display: inline-block;
+  margin-left: 12px;
+  padding: 2px 10px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 50px;
+  color: var(--texte-secondaire);
+  font: 600 12px/18px var(--police-corps);
+  vertical-align: middle;
+}
+
+.actionsHaut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.outilsAdmin {
+  display: none;
+}
+
+@media (min-width: 1104px) {
+  .outilsAdmin {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .outilsAdmin a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 10px;
+    color: var(--texte-secondaire);
+    font: var(--texte-fort);
+  }
+
+  .outilsAdmin a:hover {
+    background: var(--fond-contour-survol);
+    color: var(--texte-titre);
+  }
+
+  .outilsAdmin .cloche {
+    position: relative;
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+    border: 1px solid var(--bordure-defaut);
+    border-radius: 50%;
+  }
+
+  .cloche b {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: var(--action-orange);
+    color: var(--texte-sur-action);
+    font: 700 11px/18px var(--police-chiffres);
+    text-align: center;
+  }
 }
 
 .code {
@@ -472,6 +539,19 @@ a.gris {
   border-radius: var(--rayon-puce);
   background: var(--fond-carte);
   font: 500 13px/18px var(--police-corps);
+}
+
+.stat small {
+  color: var(--texte-discret);
+  font: 500 12px/16px var(--police-corps);
+}
+
+.stat[data-ton='orange'] small {
+  color: var(--texte-orange);
+}
+
+.stat[data-ton='succes'] small {
+  color: var(--texte-succes);
 }
 
 .stat b {
@@ -935,7 +1015,8 @@ a.gris {
 }
 
 .carteTable > h2,
-.carteTable > p {
+.carteTable > p,
+.carteTable > .entre {
   padding: 0 20px;
 }
 
@@ -1076,6 +1157,11 @@ a.gris {
 
   .duo {
     grid-template-columns: 1fr 1fr;
+  }
+
+  .duo[data-large] {
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: start;
   }
 
   .etapes {
@@ -1236,14 +1322,6 @@ a.gris {
 .cadre.groupe,
 .repartition.entre {
   display: flex;
-}
-
-.haut {
-  flex-wrap: wrap;
-}
-
-.haut span {
-  white-space: nowrap;
 }
 
 tr > td.celluleLarge {
@@ -1720,4 +1798,90 @@ tr > td.celluleLarge {
   padding: 12px 0;
   border-top: 1px solid var(--bordure-defaut);
   gap: 10px;
+}
+
+/* Maquette V2 « Supervision dossiers » : un tableau, chaque ligne ouvre la mission. */
+.tableDossiers {
+  display: grid;
+  margin: 0 -8px;
+}
+
+.teteDossiers {
+  display: none;
+}
+
+.rangDossier {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 12px 40px 12px 8px;
+  border-top: 1px solid var(--bordure-defaut);
+  border-radius: 8px;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.rangDossier:first-of-type {
+  border-top: 0;
+}
+
+.rangDossier:hover {
+  background: var(--fond-contour-survol);
+}
+
+.rangDossier:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: -2px;
+}
+
+.rangDossier .chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: var(--texte-secondaire);
+  transform: translateY(-50%);
+}
+
+@media (min-width: 900px) {
+  .teteDossiers,
+  .rangDossier {
+    grid-template-columns: 120px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 150px;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .tableDossiers[data-montant] :is(.teteDossiers, .rangDossier) {
+    grid-template-columns: 120px minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 150px 100px;
+  }
+
+  .teteDossiers {
+    display: grid;
+    padding: 0 40px 8px 8px;
+    color: var(--texte-secondaire);
+    font: 600 11px/16px var(--police-corps);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .rangDossier {
+    min-height: 48px;
+    padding-block: 8px;
+  }
+}
+
+.rangDossier .code {
+  font: var(--texte-reference);
+}
+
+.outilsDossiers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.outilsDossiers > :last-child {
+  flex: 1 1 240px;
+  max-width: 320px;
 }

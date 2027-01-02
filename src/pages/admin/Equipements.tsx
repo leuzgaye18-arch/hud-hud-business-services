@@ -98,6 +98,14 @@ export function Equipements() {
     (f) => appeler('admin', 'admin_operation_equipement', { p_equipement: e!.id, p_valeurs: Object.fromEntries(f) }),
     'Opération ajoutée.',
   )
+  const verifier = (decision: 'valider' | 'refuser', motif = '') =>
+    executer(
+      () => appeler('admin', 'admin_verifier_equipement', { p_id: e!.id, p_decision: decision, p_motif: motif }),
+      decision === 'valider' ? 'Appareil vérifié : son passeport est créé.' : 'Appareil refusé et archivé.',
+    )
+  const refuser = soumettre((f) => appeler('admin', 'admin_verifier_equipement', { p_id: e!.id, p_decision: 'refuser', p_motif: String(f.get('motif')) }), 'Appareil refusé et archivé.')
+  const aVerifier = liste.filter((x) => x.statut === 'a_verifier').length
+
   const lierDossier = soumettre((f) => appeler('admin', 'admin_lier_demande_equipement', { p_code: String(f.get('code')), p_equipement: e!.id }), 'Dossier rattaché.')
 
   return (
@@ -105,6 +113,14 @@ export function Equipements() {
       {entete}
       {erreur && (
         <ErreurLecture relire={relire}>Les passeports n’ont pas pu être chargés (migration 0035 exécutée ?).</ErreurLecture>
+      )}
+      {!e && aVerifier > 0 && etat !== 'a_verifier' && (
+        <Encart ton="info" rond={false}>
+          {aVerifier} appareil{aVerifier > 1 ? 's' : ''} déclaré{aVerifier > 1 ? 's' : ''} par les clients attend{aVerifier > 1 ? 'ent' : ''} votre vérification.{' '}
+          <Bouton variante="contour" taille="petit" onClick={() => setEtat('a_verifier')}>
+            Voir les appareils à vérifier
+          </Bouton>
+        </Encart>
       )}
       {ouvert === 'nouveau' && (
         <Carte titre="Nouveau passeport">
@@ -166,6 +182,23 @@ export function Equipements() {
                   </>
                 )}
               </Carte>
+              {e.statut === 'a_verifier' && (
+                <Carte titre="Vérification Hud Hud">
+                  <p className={styles.note}>
+                    Déclaré par le client. Contrôlez les informations et les photos (appareil et plaque signalétique) dans
+                    Documents avant de créer le passeport.
+                  </p>
+                  <Bouton variante="succes" onClick={() => void verifier('valider')}>
+                    Valider et créer le passeport
+                  </Bouton>
+                  <form className={styles.formulaire} onSubmit={refuser}>
+                    <Zone label="Motif du refus" name="motif" required minLength={5} maxLength={500} />
+                    <Bouton type="submit" variante="contour">
+                      Refuser et archiver
+                    </Bouton>
+                  </form>
+                </Carte>
+              )}
               <Carte titre="Historique technique">
                 <Historique operations={e.operations} />
               </Carte>

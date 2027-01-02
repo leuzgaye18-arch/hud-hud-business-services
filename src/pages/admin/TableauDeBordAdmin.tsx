@@ -2,11 +2,12 @@ import { Hourglass } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { dossiersBloques, duree } from '../../donnees/bloques'
-import { PageConsole } from '../../components/espaces'
+import { BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte } from '../../components/ui'
 import { GraphiqueBarres, Repartition } from '../../components/hh'
 import { useAdmin } from '../../donnees/administration'
+import { aLAtelier } from '../../donnees/console'
 import { serveurActif } from '../../serveur'
 import listes from '../commande/listes.module.css'
 import { AlertesTelephone } from './AlertesTelephone'
@@ -70,6 +71,50 @@ function DossiersBloques() {
   )
 }
 
+/** Figma V2 « Centre de contrôle » : appareils à l’atelier, avec leur étape et leur technicien. */
+function AtelierEnCours() {
+  const { dossiers, prestataires } = useAdmin()
+  const atelier = dossiers.filter((d) => aLAtelier(d) && d.statut !== 'terminee' && d.statut !== 'annulee')
+  if (!atelier.length) return null
+  return (
+    <Carte className={styles.carteTable}>
+      <div className={styles.entre}>
+        <h2 className={styles.fort}>Atelier du jour ({atelier.length})</h2>
+        <Link to="/admin/dossiers" className={styles.orange}>
+          Tout l’atelier
+        </Link>
+      </div>
+      <table className={listes.tableau}>
+        <thead>
+          <tr>
+            {['Dossier', 'Appareil', 'Étape', 'Technicien'].map((c) => (
+              <th key={c}>{c}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {atelier.slice(0, 6).map((d) => (
+            <tr key={d.code}>
+              <td data-nom="Dossier">
+                <Link to={`/admin/dossiers?dossier=${d.code}`} className={styles.code}>
+                  {d.code}
+                </Link>
+              </td>
+              <td data-nom="Appareil">
+                <b>{d.appareil}</b>
+              </td>
+              <td data-nom="Étape">
+                <BadgeDossier statut={d.statut} />
+              </td>
+              <td data-nom="Technicien">{prestataires.find((p) => p.id === d.prestataire)?.nom ?? d.ancienPrestataire ?? 'Pas encore affecté'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Carte>
+  )
+}
+
 /** Figma : « Admin Tableau de bord » (1325:171634) et ses variantes après décision. */
 export function TableauDeBordAdmin() {
   const { dossiers, prestataires } = useAdmin()
@@ -77,19 +122,34 @@ export function TableauDeBordAdmin() {
   const attente = dossiers.filter((d) => d.statut === 'attente' || d.statut === 'nouvelle').length
   const candidats = prestataires.filter((p) => p.statut === 'attente').length
   const valides = prestataires.filter((p) => p.statut === 'valide')
+  const pourcent = (n: number) => `${Math.round((n / Math.max(1, dossiers.length)) * 100)} %`
   const semaines = serveurActif ? parSemaine(dossiers.map((d) => d.creeLe!)) : semainesFictives
-  const stats = [
-    ['Demandes clients', dossiers.length],
-    ['En attente affectation', attente, 'orange'],
-    ['Réparations en cours', dossiers.filter((d) => d.statut === 'cours' || d.statut === 'diagnostic').length],
-    ['Missions terminées', dossiers.filter((d) => d.statut === 'terminee').length, 'succes'],
-    ['Prestataires dispos', valides.filter((p) => p.dispo === 'disponible').length, 'succes'],
-    ['Prestataires occupés', valides.filter((p) => p.dispo === 'occupe' || p.dispo === 'intervention').length, 'orange'],
-  ] as const
+  const enCours = dossiers.filter((d) => d.statut === 'cours' || d.statut === 'diagnostic')
+  const enAttente = dossiers.filter((d) => d.statut === 'attente' || d.statut === 'nouvelle')
+  const plusAncienne = Math.min(...enAttente.map((d) => Date.parse(d.statutLe ?? d.creeLe ?? '')).filter((t) => !Number.isNaN(t)))
+  const occupes = valides.filter((p) => p.dispo === 'occupe' || p.dispo === 'intervention')
+  const stats: [string, number, string, ('orange' | 'succes')?][] = [
+    ['Demandes clients', dossiers.length, 'Tous les dossiers'],
+    [
+      'En attente affectation',
+      attente,
+      Number.isFinite(plusAncienne) ? `Plus ancienne : ${duree(Date.now() - plusAncienne)}` : attente ? 'À affecter' : 'Aucune en attente',
+      'orange',
+    ],
+    ['Réparations en cours', enCours.length, `Dont ${enCours.filter(aLAtelier).length} à l’atelier`],
+    ['Missions terminées', dossiers.filter((d) => d.statut === 'terminee').length, 'Rapport envoyé', 'succes'],
+    ['Prestataires dispos', valides.filter((p) => p.dispo === 'disponible').length, `Sur ${valides.length} validés`, 'succes'],
+    ['Prestataires occupés', occupes.length, 'En intervention', 'orange'],
+  ]
 
   return (
     <PageConsole>
-      <EnTeteAdmin>Tableau de bord</EnTeteAdmin>
+      <EnTeteAdmin
+        sousTitre={`${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (l) => l.toUpperCase())} · l’atelier, les missions et l’équipe en un coup d’œil.`}
+        actions={<Bouton to="/admin/dossiers" variante="marine">Voir les dossiers</Bouton>}
+      >
+        Tableau de bord
+      </EnTeteAdmin>
       {alertes.length > 0 && (
         <div className={styles.alerte}>
           <div>
@@ -110,16 +170,20 @@ export function TableauDeBordAdmin() {
         </div>
       )}
       <div className={styles.stats} data-n="6">
-        {stats.map(([nom, valeur, ton]) => (
+        {stats.map(([nom, valeur, detail, ton]) => (
           <p key={nom} className={styles.stat} data-ton={ton}>
             {nom}
             <b>{valeur}</b>
+            <small>{detail}</small>
           </p>
         ))}
       </div>
+      <div className={styles.duo} data-large="">
+        <AtelierEnCours />
+        <DossiersBloques />
+      </div>
       <AtelierDuJour />
       <Impayes compact />
-      <DossiersBloques />
       <PrevenirDemain />
       <ClientsAPrevenir compact />
       <StockBas compact />
@@ -134,17 +198,10 @@ export function TableauDeBordAdmin() {
           <GraphiqueBarres donnees={semaines} hauteur={120} />
         </Carte>
         <Carte>
-          <h2 className={styles.fort}>Répartition par commune</h2>
+          <h2 className={styles.fort}>Répartition par catégorie</h2>
+          <Repartition donnees={compter(dossiers.map((d) => d.service))} sur={dossiers.length} format={pourcent} />
+          <h2 className={`${styles.fort} ${styles.separe}`}>Répartition par commune</h2>
           <Repartition donnees={compter(dossiers.map((d) => d.zone))} sur={dossiers.length} />
-          <h2 className={`${styles.fort} ${styles.separe}`}>Répartition par catégorie de service</h2>
-          {compter(dossiers.map((d) => d.service)).map(([service, n]) => (
-            <p key={service} className={`${styles.repartition} ${styles.entre}`}>
-              {service}
-              <b>
-                {n} dossier{n > 1 && 's'}
-              </b>
-            </p>
-          ))}
         </Carte>
       </div>
       <Carte className={styles.carteTable}>

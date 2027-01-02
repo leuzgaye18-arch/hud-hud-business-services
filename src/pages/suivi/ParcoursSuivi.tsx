@@ -162,7 +162,7 @@ function Validation({ code, v, apres }: { code: string; v: NonNullable<ParcoursD
   )
 }
 
-function Conversation({ code, etat, apres }: { code: string; etat: ParcoursDossier['fil']; apres: () => Promise<void> }) {
+export function Conversation({ code, etat, apres }: { code: string; etat: ParcoursDossier['fil']; apres: () => Promise<void> }) {
   const lire = etat === 'ouvert' || etat === 'ferme'
   const { donnees: fil, relire } = useAppel<FilClient>('public', 'fil_dossier', { p_code: code }, lire)
   const [erreur, setErreur] = useState('')

@@ -348,3 +348,108 @@
     white-space: nowrap;
   }
 }
+
+/* ---------- Administration V2 : menu sur toute la hauteur, barre du haut dans la colonne du contenu ---------- */
+
+.ariane,
+.logoMenu {
+  display: none;
+}
+
+.marine .profil {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.quitter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.quitter:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.quitter:focus-visible {
+  outline: 2px solid var(--peche);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1104px) {
+  .cadre:has(.marine) {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 256px minmax(0, 1fr);
+  }
+
+  .cadre:has(.marine) > .corps {
+    display: contents;
+  }
+
+  .cadre:has(.marine) .barre {
+    grid-row: 1;
+    grid-column: 2;
+    padding: 0 32px;
+    background: var(--fond-page);
+  }
+
+  .cadre:has(.marine) .barre .logo {
+    display: none;
+  }
+
+  .cadre:has(.marine) .demo {
+    flex: 0 0 auto;
+  }
+
+  .cadre:has(.marine) .ariane {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    color: var(--texte-secondaire);
+    font: var(--texte-legende);
+  }
+
+  .ariane b {
+    color: var(--texte-titre);
+    font: var(--texte-fort);
+  }
+
+  .cadre:has(.marine) .menu {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .logoMenu {
+    display: block;
+  }
+
+  .logoMenu img {
+    width: 120px;
+    height: auto;
+  }
+
+  .cadre:has(.marine) .contenu {
+    grid-row: 2;
+    grid-column: 2;
+  }
+
+  .cadre:has(.marine) .pied {
+    grid-row: 3;
+    grid-column: 2;
+  }
+}
+
+/* Maquette V2 : nom de la console sur une ligne, en petit. */
+.marine .titre {
+  font: 700 14px/20px var(--police-corps);
+}

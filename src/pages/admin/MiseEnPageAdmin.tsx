@@ -26,6 +26,7 @@ import {
   MonitorSmartphone,
   FileText,
   ClipboardPen,
+  ExternalLink,
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
@@ -74,7 +75,8 @@ const liens = [
 
 /** Figma : cadre « Admin ». */
 export function MiseEnPageAdmin() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const dossierOuvert = pathname === '/admin/dossiers' ? new URLSearchParams(search).get('dossier') : null
   const { adminConnecte, acces, nomAdmin, role, propositionsDevis = [] } = useAdmin()
   const { alertes, nonLues } = useAlertes()
   const messagesNonLus = Object.values(useNonLusAdmin()).reduce((a, n) => a + n, 0)
@@ -105,12 +107,41 @@ export function MiseEnPageAdmin() {
     )
   if (!adminConnecte && !publique) return <Navigate to="/admin/connexion" state={{ vers: pathname }} replace />
   const gerant = role !== 'secretaire'
+  const ici = liens.find((l) => (l.exact ? pathname === l.vers : pathname.startsWith(l.vers)))
 
   return (
     <Console
       accueil={adminConnecte ? '/admin' : '/client'}
       pied={['Console d’administration Hud Hud · Accès restreint', 'Chaque action est enregistrée au journal d’audit']}
       reel={serveurActif}
+      ariane={
+        publique ? undefined : (
+          <nav aria-label="Fil d’Ariane">
+            <Link to="/admin">Administration</Link> /{' '}
+            {dossierOuvert ? (
+              <>
+                <Link to="/admin/dossiers">{ici?.nom}</Link> / <b>{dossierOuvert}</b>
+              </>
+            ) : (
+              <b>{ici?.nom ?? 'Console'}</b>
+            )}
+          </nav>
+        )
+      }
+      outils={
+        publique ? undefined : (
+          <span className={styles.outilsAdmin}>
+            <Link to="/client">
+              <ExternalLink size={16} aria-hidden="true" />
+              Le site Hud Hud
+            </Link>
+            <Link to="/admin" aria-label={`Alertes : ${nonLues.length} non lue${nonLues.length > 1 ? 's' : ''}`} className={styles.cloche}>
+              <Bell size={18} aria-hidden="true" />
+              {nonLues.length > 0 && <b>{nonLues.length}</b>}
+            </Link>
+          </span>
+        )
+      }
       menu={
         publique
           ? undefined

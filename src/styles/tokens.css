@@ -96,6 +96,25 @@
   --texte-bouton-petit: 600 12px/16px var(--police-corps);
   --texte-montant: 700 14px/20px var(--police-chiffres);
   --texte-bouton: 600 14px/20px var(--police-corps);
+
+  /* Maquette V2 (Figma « V2 · 08 ») : styles v3 qui n'avaient pas d'équivalent. */
+  --texte-affichage: 800 48px/56px var(--police-titre);
+  --texte-h4: 700 16px/22px var(--police-corps);
+  --texte-surtitre: 700 12px/16px var(--police-titre); /* en capitales, espacement 0.5px */
+  --texte-petit: 400 13px/19px var(--police-corps);
+  --texte-libelle: 700 13px/18px var(--police-corps);
+  --texte-navigation: 500 14px/20px var(--police-corps);
+  --texte-prix: 700 22px/28px var(--police-chiffres);
+  --texte-reference: 700 12px/16px var(--police-chiffres); /* codes de dossier, de devis */
+}
+
+/* V2 : titres réduits sur mobile (styles « · Mobile » de la maquette). */
+@media (max-width: 767px) {
+  :root {
+    --texte-affichage: 800 34px/40px var(--police-titre);
+    --texte-h1: 700 28px/34px var(--police-titre);
+    --texte-h2: 700 22px/28px var(--police-titre);
+  }
 }
 
 :root[data-theme='clair'] {

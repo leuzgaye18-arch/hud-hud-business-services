@@ -1,4 +1,4 @@
-import { Menu, X, type LucideIcon } from 'lucide-react'
+import { LogOut, Menu, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import logoBlanc from '../assets/logo/horizontal-blanc.svg'
@@ -17,6 +17,9 @@ type Props = {
   pied: [string, string]
   /** Vrai quand les données viennent du serveur. */
   reel?: boolean
+  /** Maquette V2 (administration) : fil d’Ariane et raccourcis dans la barre du haut, sur ordinateur. */
+  ariane?: ReactNode
+  outils?: ReactNode
   menu?: {
     marine?: boolean
     surtitre: string
@@ -30,7 +33,7 @@ type Props = {
 }
 
 /** Figma : cadre des sites Prestataire et Administration. Barre latérale sur ordinateur, menu plein écran sur mobile. */
-export function Console({ accueil, pied, reel, menu, children }: Props) {
+export function Console({ accueil, pied, reel, ariane, outils, menu, children }: Props) {
   const [ouvert, setOuvert] = useState(false)
   const { pathname } = useLocation()
 
@@ -57,10 +60,12 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
         <Link to={accueil} className={styles.logo}>
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />
         </Link>
+        {ariane && <div className={styles.ariane}>{ariane}</div>}
         <p className={styles.demo}>
           {reel ? 'Données réelles' : 'Démonstration'}
           <span className={styles.demoSuite}>{reel ? ' · accès réservé' : ' · données fictives'}</span>
         </p>
+        {outils}
         <BasculeTheme />
         {menu && (
           <button
@@ -79,6 +84,11 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
       <div className={menu ? styles.corps : undefined}>
         {menu && (
           <aside id="menu-console" className={`${styles.menu} ${menu.marine ? styles.marine : ''} ${ouvert ? styles.ouvert : ''}`}>
+            {menu.marine && (
+              <Link to={accueil} className={styles.logoMenu}>
+                <img src={logoBlanc} alt="Hud Hud Business Services" />
+              </Link>
+            )}
             <div>
               <p className={styles.surtitre}>{menu.surtitre}</p>
               <p className={styles.titre}>{menu.titre}</p>
@@ -111,9 +121,15 @@ export function Console({ accueil, pied, reel, menu, children }: Props) {
                   {menu.profil.texte}
                 </span>
               </p>
-              <Bouton variante="marine" taille="large" onClick={menu.onQuitter}>
-                Se déconnecter
-              </Bouton>
+              {menu.marine ? (
+                <button type="button" className={styles.quitter} aria-label="Se déconnecter" title="Se déconnecter" onClick={menu.onQuitter}>
+                  <LogOut size={18} aria-hidden="true" />
+                </button>
+              ) : (
+                <Bouton variante="marine" taille="large" onClick={menu.onQuitter}>
+                  Se déconnecter
+                </Bouton>
+              )}
             </div>
           </aside>
         )}

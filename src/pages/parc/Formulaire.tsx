@@ -92,10 +92,10 @@ export function Formulaire({ equipement: e, admin, comptes, contrats, enregistre
       )}
       <fieldset>
         <legend>Suivi</legend>
-        {(admin || e?.statut !== 'en_reparation') && (
+        {(admin ? e?.statut !== 'a_verifier' : e && e.statut !== 'a_verifier' && e.statut !== 'en_reparation') && (
           <Liste label="État" name="statut" defaultValue={e?.statut ?? 'actif'}>
             {Object.entries(statuts)
-              .filter(([v]) => admin || v !== 'en_reparation')
+              .filter(([v]) => v !== 'a_verifier' && (admin || v !== 'en_reparation'))
               .map(([v, nom]) => (
                 <option key={v} value={v}>
                   {nom}

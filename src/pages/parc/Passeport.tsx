@@ -100,6 +100,14 @@ export function Passeport() {
         <Etats e={e} />
       </EnTetePage>
 
+      {e.statut === 'a_verifier' && (
+        <Encart ton="info" rond={false} role="status">
+          <b>Hud Hud vérifie cet appareil.</b> Ajoutez dans Documents une photo de l’appareil et une photo de sa plaque
+          signalétique (marque, modèle, numéro de série). Une fois vérifié, son passeport est créé et son QR code
+          s’active. Le numéro de série n’apparaît jamais sur la page publique du QR code.
+        </Encart>
+      )}
+
       <div className={styles.colonnes}>
         <div className={styles.colonne}>
           <Carte titre="Identification et garantie">
@@ -150,9 +158,11 @@ export function Passeport() {
         </div>
         <div className={styles.colonne}>
           {e.statut !== 'archive' && <FaireInstaller e={e} ouvert={installer} changer={changerInstaller} />}
-          <Carte titre="QR code">
-            <Etiquette e={e} />
-          </Carte>
+          {e.statut !== 'a_verifier' && (
+            <Carte titre="QR code">
+              <Etiquette e={e} />
+            </Carte>
+          )}
           <Carte titre="Documents">
             <Documents e={e} qui="compte" apres={relire} />
           </Carte>

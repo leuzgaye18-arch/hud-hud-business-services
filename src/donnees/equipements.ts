@@ -43,6 +43,7 @@ export const typesDocument = {
 export type TypeDocument = keyof typeof typesDocument
 
 export const statuts = {
+  a_verifier: 'À vérifier par Hud Hud',
   actif: 'Actif',
   a_controler: 'À contrôler',
   en_reparation: 'En réparation',
@@ -109,7 +110,10 @@ const erreurs: Record<string, string> = {
   dossier_introuvable: 'Dossier introuvable, ou déjà rattaché à un équipement.',
   autre_client: 'Ce dossier appartient à un autre client : il ne peut pas rejoindre ce passeport.',
   achat_introuvable: 'Cet achat ne peut pas être enregistré.',
-  statut_reserve: 'Ce statut est géré par l’équipe Hud Hud.',
+  statut_reserve: 'Ce statut est géré par l’équipe Hud Hud. Un appareil déclaré attend d’abord sa vérification.',
+  deja_verifie: 'Cet appareil a déjà été vérifié.',
+  motif_requis: 'Écrivez le motif du refus (5 caractères au moins) : il est noté au journal.',
+  decision_invalide: 'Décision non reconnue.',
   contrat_introuvable: 'Ce contrat n’est pas actif sur votre compte.',
   fichier_refuse: 'Fichier refusé : JPEG, PNG ou PDF de 5 Mo au plus.',
   fichier_absent: 'Le fichier n’est pas arrivé. Réessayez.',
@@ -134,7 +138,7 @@ export const maintenanceAPrevoir = (e: Equipement) =>
 
 /** Pastilles d'état : toujours un libellé, jamais la couleur seule. */
 export function etats(e: Equipement): { libelle: string; ton: Ton }[] {
-  const tons: Record<StatutEquipement, Ton> = { actif: 'succes', a_controler: 'attente', en_reparation: 'orange', hors_service: 'erreur', archive: 'neutre' }
+  const tons: Record<StatutEquipement, Ton> = { a_verifier: 'info', actif: 'succes', a_controler: 'attente', en_reparation: 'orange', hors_service: 'erreur', archive: 'neutre' }
   const liste: { libelle: string; ton: Ton }[] = [{ libelle: statuts[e.statut], ton: tons[e.statut] }]
   if (e.statut === 'archive') return liste
   if (sousGarantie(e)) liste.push({ libelle: e.garantie_source === 'hudhud' ? 'Sous garantie Hud Hud' : 'Sous garantie (déclarée)', ton: 'info' })

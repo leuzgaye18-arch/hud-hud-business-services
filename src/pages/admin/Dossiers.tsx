@@ -1,9 +1,9 @@
-import { Ban, Boxes, Gift, ListOrdered, Plus, Trash2, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Ban, Boxes, Gift, ListOrdered, Plus, Trash2, CalendarClock, CircleCheck, Eye, EyeOff, Inbox, PackageCheck, Phone, Receipt, RotateCcw, Search, ShieldCheck, Truck, UserCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
 import { choixValides, EditeurPieces, piecesChangees } from '../../components/EditeurPieces'
-import { BadgeDispo, BadgeDossier, PageConsole, versDetail } from '../../components/espaces'
+import { BadgeDispo, BadgeDossier, PageConsole } from '../../components/espaces'
 import styles from '../../components/espaces.module.css'
 import { Carte, Champ, Chronologie, EnTetePage, EtatVide, Filtres, Lignes, Liste, Modale, type Jalon } from '../../components/ui'
 import { decouper, Pagination } from '../../components/hh'
@@ -62,9 +62,9 @@ const useNomDe = () => {
 
 /** Figma : « Admin Supervision dossiers » (1325:171699) et ses dix filtres. */
 export function Dossiers() {
-  const { dossiers } = useAdmin()
+  const { dossiers, role } = useAdmin()
   const prestataire = useNomDe()
-  const [params, setParams] = useSearchParams()
+  const [params] = useSearchParams()
   const [recherche, setRecherche] = useState('')
   const [filtre, setFiltre] = useState<'toutes' | StatutDossier>('toutes')
   const [page, setPage] = useState(1)
@@ -74,80 +74,114 @@ export function Dossiers() {
       (filtre === 'toutes' || d.statut === filtre) &&
       mots.every((m) => sansAccent(`${d.code} ${d.client} ${d.telephone} ${d.telephone.replace(/\s/g, '')} ${d.zone} ${d.service} ${d.appareil}`).includes(m)),
   )
-  const choisi = visibles.find((d) => d.code === params.get('dossier')) ?? visibles[0]
+  const ouvert = dossiers.find((d) => d.code === params.get('dossier'))
   const { pages, courante, elements } = decouper(visibles, page, PAR_PAGE)
+  const gerant = role !== 'secretaire'
+
+  // Maquette V2 « Mission » : un dossier ouvert prend toute la page, avec le retour à la liste.
+  if (ouvert)
+    return (
+      <PageConsole>
+        <EnTeteAdmin
+          sousTitre={`${ouvert.appareil} · ${ouvert.service} · ${remiseDe(ouvert).replace('À l’atelier · ', 'à l’atelier, ')} · ${ouvert.zone}`}
+          actions={
+            <>
+              <Bouton variante="contour" to="/admin/dossiers">
+                <ArrowLeft size={16} aria-hidden="true" />
+                Tous les dossiers
+              </Bouton>
+              <AnnulerDemande d={ouvert} />
+            </>
+          }
+        >
+          <span className={styles.groupe}>
+            Mission {ouvert.code} <BadgeDossier statut={ouvert.statut} />
+          </span>
+        </EnTeteAdmin>
+        <Fiche key={`${ouvert.code} ${ouvert.statut}`} d={ouvert} />
+      </PageConsole>
+    )
 
   return (
     <PageConsole>
       <EnTeteAdmin>Supervision dossiers</EnTeteAdmin>
-      <Carte>
-        <div className={`${styles.entre} ${styles.barreRecherche}`}>
-          <Champ
-            label="Rechercher un dossier"
-            masquerLabel
-            icone={Search}
-            type="search"
-            placeholder="Rechercher par code HH-2026, client, commune..."
-            value={recherche}
-            onChange={(e) => {
-              setRecherche(e.target.value)
-              setPage(1)
-            }}
-          />
-          <p className={styles.petit} role="status">
-            {visibles.length} dossier{visibles.length > 1 && 's'} affiché{visibles.length > 1 && 's'}
-          </p>
-        </div>
+      <div className={styles.outilsDossiers}>
         <Filtres
           label="Filtrer par statut"
-          options={[{ valeur: 'toutes' as const, libelle: 'Toutes' }, ...cles.map((c) => ({ valeur: c, libelle: statutsDossier[c].filtre }))]}
+          options={[
+            { valeur: 'toutes' as const, libelle: 'Tous', nombre: dossiers.length },
+            ...cles.map((c) => ({ valeur: c, libelle: statutsDossier[c].filtre, nombre: dossiers.filter((d) => d.statut === c).length })),
+          ]}
           valeur={filtre}
           onChange={(f) => {
             setFiltre(f)
             setPage(1)
           }}
         />
-      </Carte>
-      {!choisi ? (
+        <Champ
+          label="Rechercher un dossier"
+          masquerLabel
+          icone={Search}
+          type="search"
+          placeholder="Code, client, appareil…"
+          value={recherche}
+          onChange={(e) => {
+            setRecherche(e.target.value)
+            setPage(1)
+          }}
+        />
+      </div>
+      {!visibles.length ? (
         <EtatVide icone={Inbox} titre="Aucun dossier">
           Aucun dossier ne correspond à cette recherche.
         </EtatVide>
       ) : (
-        <div className={styles.partage}>
-          <div className={styles.liste}>
-            {elements.map((d) => {
+        <Carte titre={`Dossiers (${visibles.length})`}>
+          <div className={styles.tableDossiers} data-montant={gerant || undefined} role="table" aria-label="Dossiers">
+            <div className={styles.teteDossiers} role="row">
+              {['Dossier', 'Client', 'Appareil', 'Technicien', 'Statut', ...(gerant ? ['Montant'] : [])].map((c) => (
+                <span key={c} role="columnheader">
+                  {c}
+                </span>
+              ))}
+            </div>
+            {elements.map((d, i) => {
               const p = prestataire(d.prestataire)
               return (
-                <button
-                  key={d.code}
-                  type="button"
-                  className={styles.selection}
-                  aria-pressed={d === choisi}
-                  onClick={() => {
-                    setParams({ dossier: d.code }, { replace: true })
-                    versDetail()
-                  }}
-                >
-                  <span className={styles.entre}>
-                    <span className={styles.code}>{d.code}</span>
+                <Link key={`${d.code}-${i}`} to={`/admin/dossiers?dossier=${d.code}`} className={styles.rangDossier} role="row">
+                  <span role="cell" className={styles.code}>
+                    {d.code}
+                  </span>
+                  <span role="cell" className={styles.fort}>
+                    {d.client}
+                    {d.retourDe && <small className={styles.orange}> · retour garantie</small>}
+                  </span>
+                  <span role="cell">
+                    {d.appareil || d.service}
+                    {fraisAEncaisser(d) && <small className={styles.orange}> · livraison à encaisser</small>}
+                    {estDemain(d.rdvLe) && !['terminee', 'annulee'].includes(d.statut) && <small className={styles.vert}> · rendez-vous demain</small>}
+                  </span>
+                  <span role="cell">{p ? p.nom : d.ancienPrestataire ? `${d.ancienPrestataire} (supprimé)` : '—'}</span>
+                  <span role="cell">
                     <BadgeDossier statut={d.statut} />
                   </span>
-                  <span className={styles.fort}>
-                    {d.client} · {d.service}
-                  </span>
-                  <span>
-                    {d.zone} · {p ? `Technicien : ${p.nom}` : d.ancienPrestataire ? `Technicien : ${d.ancienPrestataire} (supprimé)` : 'Non affecté'}
-                    {fraisAEncaisser(d) && <span className={styles.orange}> · frais de livraison à encaisser</span>}
-                    {d.retourDe && <span className={styles.orange}> · retour garantie</span>}
-                    {estDemain(d.rdvLe) && !['terminee', 'annulee'].includes(d.statut) && <span className={styles.vert}> · rendez-vous demain</span>}
-                  </span>
-                </button>
+                  {gerant && (
+                    <span role="cell" className={styles.fort}>
+                      {d.tarif ? fcfa(d.tarif) : 'À fixer'}
+                    </span>
+                  )}
+                  <ChevronRight size={16} aria-hidden="true" className={styles.chevron} />
+                </Link>
               )
             })}
+          </div>
+          <div className={styles.entre}>
+            <p className={styles.petit}>
+              {(courante - 1) * PAR_PAGE + 1} à {Math.min(courante * PAR_PAGE, visibles.length)} sur {visibles.length} dossier{visibles.length > 1 && 's'}
+            </p>
             <Pagination page={courante} pages={pages} onChange={setPage} label="Pages des dossiers" />
           </div>
-          <Fiche key={`${choisi.code} ${choisi.statut}`} d={choisi} />
-        </div>
+        </Carte>
       )}
     </PageConsole>
   )
@@ -436,6 +470,47 @@ function SuiviPaiement({ d }: { d: DossierConsole }) {
   )
 }
 
+/** Maquette V2 « Mission » : les cinq grandes étapes, déduites du dossier. */
+function jalonsMission(d: DossierConsole, technicien?: string): Jalon[] {
+  const apres = (...statuts: StatutDossier[]) => statuts.includes(d.statut)
+  const annule = d.statut === 'annulee'
+  const diagnostique = apres('cours', 'terminee') || Boolean(d.tarif)
+  const accord = apres('cours', 'terminee') || d.reponseDevis?.reponse === 'acceptee'
+  const envoye = Boolean(d.tarif || d.devisEnvoyeLe)
+  const quand = (iso?: string) => (iso ? dateFr(iso.slice(0, 10)) : undefined)
+  return [
+    { titre: 'Demande reçue', texte: remiseDe(d), date: quand(d.creeLe), etat: 'fait' },
+    {
+      titre: technicien ? `Diagnostic · ${technicien}` : 'Diagnostic',
+      texte: diagnostique ? 'Proposition du technicien reçue, sans prix.' : technicien ? 'En cours chez le technicien.' : 'Technicien à affecter.',
+      etat: diagnostique ? 'fait' : !annule && apres('acceptee', 'diagnostic') ? 'cours' : 'attente',
+    },
+    {
+      titre: 'Prix fixé par le gérant',
+      texte: d.tarif ? `${fcfa(d.tarif)}, valable 15 jours.` : 'Seul le gérant fixe et valide le prix.',
+      date: quand(d.devisEnvoyeLe),
+      etat: envoye ? 'fait' : !annule && diagnostique ? 'cours' : 'attente',
+    },
+    {
+      titre: 'Accord du client',
+      texte:
+        d.reponseDevis?.reponse === 'refusee'
+          ? 'Devis refusé : rappel du client, sans frais.'
+          : accord
+            ? 'Devis accepté.'
+            : envoye
+              ? 'Réponse attendue sous 15 jours, rappel la veille.'
+              : undefined,
+      etat: accord ? 'fait' : !annule && envoye ? 'cours' : 'attente',
+    },
+    {
+      titre: 'Réparation et contrôle',
+      texte: d.statut === 'terminee' ? 'Mission terminée.' : 'Contrôle du technicien obligatoire avant restitution.',
+      etat: d.statut === 'terminee' ? 'fait' : d.statut === 'cours' ? 'cours' : 'attente',
+    },
+  ]
+}
+
 function Fiche({ d }: { d: DossierConsole }) {
   const agir = useAction()
   const p = useNomDe()(d.prestataire)
@@ -455,233 +530,244 @@ function Fiche({ d }: { d: DossierConsole }) {
   }
 
   return (
-    <div id="detail" className={styles.detail}>
-      <Carte>
-        <div className={styles.entete}>
-          <div>
-            <p className={styles.groupe}>
-              <span className={styles.grandCode}>{d.code}</span>
-              <BadgeDossier statut={d.statut} />
-            </p>
-            <h2 className={styles.h3}>
-              {d.service} · {d.appareil}
-            </h2>
-            <p className={styles.petit}>
-              Client : {d.client} ({d.telephone}) · {d.zone}
-              {d.adresse && ` (${d.adresse})`}
-            </p>
-            <p className={styles.petit}>
-              Remise : {remiseDe(d)}
-              {aLAtelier(d) && (d.priseEnCharge ? ` · arrivé à l’atelier à ${d.priseEnCharge}` : ' · pas encore arrivé')}
-            </p>
-            <p className={styles.petit}>Le client voit : « {vueClientDe(d.statut).client} »</p>
-            {d.commande && (
-              <p className={styles.petit}>
-                Installation de la commande <Link to={`/admin/commandes/${d.commande}`}>{d.commande}</Link> : tarif d’installation à fixer.
-              </p>
+    <div id="detail" className={styles.principal} data-mission="">
+      <div className={styles.colonne}>
+        <Carte>
+          <h2 className={styles.fort}>Avancement de la mission</h2>
+          <Chronologie jalons={jalonsMission(d, p?.nom)} />
+            {d.retourDe && (
+              <div className={`${styles.cadre} ${styles.cadreOrange}`}>
+                <p className={`${styles.fort} ${styles.avecIcone}`}>
+                  <RotateCcw size={16} aria-hidden="true" /> Garantie · retour sans frais
+                </p>
+                <p className={styles.petit}>Le client signale un problème après l’intervention {d.retourDe}, encore sous garantie.</p>
+                <div className={styles.rangee}>
+                  <Bouton variante="contour" to={`/admin/dossiers?dossier=${d.retourDe}`}>
+                    Voir l’intervention d’origine
+                  </Bouton>
+                </div>
+              </div>
             )}
-          </div>
-        </div>
-        {d.retourDe && (
-          <div className={`${styles.cadre} ${styles.cadreOrange}`}>
-            <p className={`${styles.fort} ${styles.avecIcone}`}>
-              <RotateCcw size={16} aria-hidden="true" /> Garantie · retour sans frais
+            {aLAtelier(d) && !d.priseEnCharge && !['cours', 'terminee', 'annulee'].includes(d.statut) && (
+              <div className={`${styles.cadre} ${styles.cadreOrange}`}>
+                <p className={`${styles.fort} ${styles.avecIcone}`}>
+                  <PackageCheck size={16} aria-hidden="true" /> Étape suivante
+                </p>
+                <p className={styles.petit}>
+                  {d.mode === 'livraison'
+                    ? 'Organisez la course du livreur (2 500 FCFA payés par le client), puis confirmez la récupération.'
+                    : 'Le client apporte l’appareil à l’atelier. Confirmez quand il est déposé.'}
+                </p>
+                <Bouton
+                  variante="succes"
+                  onClick={() =>
+                    void agir(
+                      () => priseEnCharge(d),
+                      'Étape enregistrée',
+                      'Le client et le prestataire voient que l’appareil est à l’atelier.',
+                    )
+                  }
+                >
+                  {d.mode === 'livraison' ? 'Marquer : appareil récupéré par le livreur' : 'Marquer : appareil déposé à l’atelier'}
+                </Bouton>
+              </div>
+            )}
+        </Carte>
+        <Carte>
+          <h2 className={styles.fort}>Atelier, devis et restitution</h2>
+            <DepotAdmin key={`depot-${d.code}`} d={d} />
+            <AcompteAdmin key={`acompte-${d.code}-${d.acompte?.moyen ?? ''}`} d={d} />
+            <AttentePieceAdmin key={`attente-${d.code}-${d.attentePiece?.depuis ?? ''}`} d={d} />
+            {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
+            {d.mode === 'livraison' && <SuiviLivraison d={d} />}
+            <DiagnosticAdmin key={`diagnostic-${d.code}-${d.diagnostic?.moyen ?? ''}`} d={d} />
+            {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
+            {d.garantie && <GarantieAdmin d={d} />}
+            {(d.statut !== 'annulee' || Boolean(d.pieces?.length)) && d.statut !== 'nouvelle' && <PiecesAdmin d={d} />}
+            <RecupereesDossier key={`recuperees-${d.code}`} d={d} />
+              <div className={styles.gris}>
+                <p>Description & Devis</p>
+                <p>{d.description}</p>
+                {d.photo && !d.retourDe && <PhotoDemande nom={d.photo} />}
+                <p className={styles.orange}>
+                  {d.retourDe ? 'Sans frais : intervention sous garantie' : d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}
+                </p>
+                {d.tarif && !d.retourDe && <ReponseDevisAdmin d={d} />}
+              </div>
+            {!d.retourDe && <DevisDossierAdmin key={`devis-${d.code}-${d.devisBrouillon?.montant ?? ''}-${d.devisEnvoyeLe ?? ''}`} d={d} />}
+            {gerant && !d.retourDe && <OptionsDevisAdmin key={`options-${d.code}-${d.tarif}-${d.devisOptions?.length ?? 0}`} d={d} />}
+            {gerant && !d.retourDe && !d.devisOptions?.length && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
+            <ControleAdmin d={d} />
+            <BonRestitution key={`restitution-${d.code}`} d={d} />
+            <div className={styles.section}>
+              <p className={`${styles.etiquette} ${styles.avecIcone}`}>
+                <ShieldCheck size={16} aria-hidden="true" />
+                Contrôles Administration (Statut, Visibilité Client, Restitution)
+              </p>
+              <div className={styles.champs}>
+                <Liste label="Statut de l’intervention" value={statut} onChange={(e) => setStatut(e.target.value as StatutDossier)}>
+                  {cles.map((c) => (
+                    <option key={c} value={c} disabled={!p && !sansPrestataire.includes(c)}>
+                      {statutsDossier[c].nom}
+                    </option>
+                  ))}
+                </Liste>
+                {gerant && (
+                <Champ
+                  label="Tarif confirmé (FCFA)"
+                  inputMode="numeric"
+                  placeholder="Ex : 25000"
+                  value={prix}
+                  erreur={erreur}
+                  onChange={(e) => {
+                    setPrix(e.target.value)
+                    setErreur('')
+                  }}
+                />
+                )}
+              </div>
+              <div className={styles.rangee}>
+                <Bouton
+                  variante="marine"
+                  disabled={statut === d.statut}
+                  onClick={() =>
+                    enregistrer(
+                      statut === 'attente' || statut === 'nouvelle' ? { statut, prestataire: undefined } : { statut },
+                      `Statut changé : ${statutsDossier[statut].nom}.`,
+                    )
+                  }
+                >
+                  Appliquer le statut
+                </Bouton>
+                {gerant && (
+                  <Bouton variante="marine" onClick={fixerPrix}>
+                    Envoyer ce prix au client
+                  </Bouton>
+                )}
+              </div>
+              <div className={styles.rangee}>
+                <Bouton
+                  variante="contour"
+                  onClick={() =>
+                    enregistrer(
+                      { publicationBloquee: !d.publicationBloquee },
+                      d.publicationBloquee ? 'Dossier de nouveau visible par le client.' : 'Publication bloquée pour le client.',
+                    )
+                  }
+                >
+                  {d.publicationBloquee ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+                  {d.publicationBloquee ? 'Rétablir la publication' : 'Bloquer publication client'}
+                </Bouton>
+                {!serveurActif && (
+                  <Bouton
+                    variante="contour"
+                    onClick={() =>
+                      enregistrer(
+                        { telephoneAutorise: !d.telephoneAutorise },
+                        d.telephoneAutorise ? 'Téléphone du client masqué au prestataire.' : 'Téléphone du client visible par le prestataire.',
+                      )
+                    }
+                  >
+                    <Phone size={14} aria-hidden="true" />
+                    {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
+                  </Bouton>
+                )}
+                {/* Migration 0031 : appareil déposé ou livré, rendu avec le bon de restitution (plus haut). */}
+                {!bonRestitutionRequis(d) && (
+                <Bouton
+                  variante="succes"
+                  disabled={d.statut !== 'terminee' || d.restitue}
+                  onClick={() => enregistrer({ restitue: true }, 'Restitution finale au client validée.')}
+                >
+                  <CircleCheck size={14} aria-hidden="true" />
+                  {d.restitue
+                    ? 'Restitution validée'
+                    : d.mode === 'livraison'
+                      ? 'Valider : appareil livré au client'
+                      : d.mode === 'depot'
+                        ? 'Valider : appareil récupéré par le client'
+                        : 'Valider restitution finale au client'}
+                </Bouton>
+                )}
+              </div>
+            </div>
+        </Carte>
+        <Carte>
+            <NotesDossier d={d} />
+            {/* Migration 0040 : le même historique que celui du technicien et du client, avec qui voit chaque ligne. */}
+            <HistoriqueDossier
+              code={d.code}
+              qui="equipe"
+              cle={`${d.historique.length}-${d.statut}-${d.tarif ?? ''}-${d.prestataire ?? ''}`}
+              secours={d.historique}
+              titre="Historique commun du dossier"
+            />
+        </Carte>
+      </div>
+      <div className={styles.colonne}>
+        <Carte>
+          <h2 className={styles.fort}>Client</h2>
+          <Lignes
+            lignes={[
+              { nom: 'Nom', valeur: d.client },
+              { nom: 'Téléphone', valeur: d.telephone },
+              { nom: 'Commune', valeur: d.zone },
+              ...(d.adresse ? [{ nom: 'Adresse', valeur: d.adresse }] : []),
+              { nom: 'Remise', valeur: remiseDe(d).replace('À l’atelier · ', '') },
+            ]}
+          />
+          <p className={styles.petit}>Le client voit : « {vueClientDe(d.statut).client} »</p>
+          {aLAtelier(d) && <p className={styles.petit}>{d.priseEnCharge ? `Arrivé à l’atelier à ${d.priseEnCharge}` : 'Pas encore arrivé à l’atelier'}</p>}
+          {d.commande && (
+            <p className={styles.petit}>
+              Installation de la commande <Link to={`/admin/commandes/${d.commande}`}>{d.commande}</Link> : tarif d’installation à fixer.
             </p>
-            <p className={styles.petit}>Le client signale un problème après l’intervention {d.retourDe}, encore sous garantie.</p>
+          )}
+          {serveurActif && d.statut !== 'terminee' && d.statut !== 'annulee' && <ContactDirectAdmin d={d} />}
+        </Carte>
+        <Carte>
+          <h2 className={styles.fort}>Prestataire</h2>
+              {p ? (
+                <Lignes
+                  lignes={[
+                    { nom: 'Technicien', valeur: p.nom },
+                    { nom: 'Spécialité', valeur: p.specialite },
+                    { nom: 'Disponibilité', valeur: <BadgeDispo dispo={p.dispo} /> },
+                  ]}
+                />
+              ) : (
+              <div className={styles.colonne}>
+                {d.ancienPrestataire ? (
+                  <p>{d.ancienPrestataire} · prestataire supprimé depuis</p>
+                ) : (
+                  <p>{serveurActif ? 'Aucun prestataire affecté.' : 'En attente de sélection par le Super Administrateur.'}</p>
+                )}
+              </div>
+              )}
             <div className={styles.rangee}>
-              <Bouton variante="contour" to={`/admin/dossiers?dossier=${d.retourDe}`}>
-                Voir l’intervention d’origine
+              {d.statut !== 'terminee' && d.statut !== 'annulee' && (
+                <Bouton to={`/admin/affectations?dossier=${d.code}`}>
+                  <UserCheck size={14} aria-hidden="true" />
+                  {p ? 'Réaffecter la mission' : 'Affecter un prestataire'}
+                </Bouton>
+              )}
+              <Bouton to={`/admin/missions/${d.code}`} variante="contour">
+                Voir le détail
               </Bouton>
             </div>
-          </div>
-        )}
-        <div className={styles.rangee}>
-          {d.statut !== 'terminee' && d.statut !== 'annulee' && (
-            <Bouton to={`/admin/affectations?dossier=${d.code}`}>
-              <UserCheck size={14} aria-hidden="true" />
-              {p ? 'Réaffecter la mission' : 'Affecter un prestataire'}
-            </Bouton>
-          )}
-          <Bouton to={`/admin/missions/${d.code}`} variante="contour">
-            Voir le détail
-          </Bouton>
-          <AnnulerDemande d={d} />
-        </div>
-        {aLAtelier(d) && !d.priseEnCharge && !['cours', 'terminee', 'annulee'].includes(d.statut) && (
-          <div className={`${styles.cadre} ${styles.cadreOrange}`}>
-            <p className={`${styles.fort} ${styles.avecIcone}`}>
-              <PackageCheck size={16} aria-hidden="true" /> Étape suivante
-            </p>
-            <p className={styles.petit}>
-              {d.mode === 'livraison'
-                ? 'Organisez la course du livreur (2 500 FCFA payés par le client), puis confirmez la récupération.'
-                : 'Le client apporte l’appareil à l’atelier. Confirmez quand il est déposé.'}
-            </p>
-            <Bouton
-              variante="succes"
-              onClick={() =>
-                void agir(
-                  () => priseEnCharge(d),
-                  'Étape enregistrée',
-                  'Le client et le prestataire voient que l’appareil est à l’atelier.',
-                )
-              }
-            >
-              {d.mode === 'livraison' ? 'Marquer : appareil récupéré par le livreur' : 'Marquer : appareil déposé à l’atelier'}
-            </Bouton>
-          </div>
-        )}
-        <DepotAdmin key={`depot-${d.code}`} d={d} />
-        <AcompteAdmin key={`acompte-${d.code}-${d.acompte?.moyen ?? ''}`} d={d} />
-        <AttentePieceAdmin key={`attente-${d.code}-${d.attentePiece?.depuis ?? ''}`} d={d} />
-        {d.mode !== 'depot' && d.statut !== 'terminee' && d.statut !== 'annulee' && <RendezVous d={d} />}
-        {serveurActif && d.statut !== 'terminee' && d.statut !== 'annulee' && <ContactDirectAdmin d={d} />}
-        {serveurActif && <PrecisionsAdmin key={`precisions-${d.code}`} d={d} />}
-        {serveurActif && d.prestataire && <DifficultesDossier key={`difficultes-${d.code}`} d={d} />}
-        {serveurActif && d.prestataire && <CreneauxDossier key={`creneaux-${d.code}`} d={d} />}
-        {serveurActif && d.rapportEnvoye && <ControleRapport key={`rapport-${d.code}`} d={d} />}
-        {serveurActif && <CompatibiliteAdmin key={`compat-${d.code}`} d={d} />}
-        {serveurActif && <ReserveAdmin key={`reserve-${d.code}`} d={d} />}
-        {serveurActif && <FilAdminDossier key={`fil-${d.code}`} d={d} />}
-        {d.mode === 'livraison' && <SuiviLivraison d={d} />}
-        <DiagnosticAdmin key={`diagnostic-${d.code}-${d.diagnostic?.moyen ?? ''}`} d={d} />
-        {d.statut === 'terminee' && !d.retourDe && <SuiviPaiement d={d} />}
-        {d.garantie && <GarantieAdmin d={d} />}
-        {(d.statut !== 'annulee' || Boolean(d.pieces?.length)) && d.statut !== 'nouvelle' && <PiecesAdmin d={d} />}
-        <RecupereesDossier key={`recuperees-${d.code}`} d={d} />
-        <div className={styles.champs}>
-          <div className={styles.gris}>
-            <p>Description & Devis</p>
-            <p>{d.description}</p>
-            {d.photo && !d.retourDe && <PhotoDemande nom={d.photo} />}
-            <p className={styles.orange}>
-              {d.retourDe ? 'Sans frais : intervention sous garantie' : d.tarif ? `Tarif confirmé : ${fcfa(d.tarif)}` : `Estimé : ${d.estimation}`}
-            </p>
-            {d.tarif && !d.retourDe && <ReponseDevisAdmin d={d} />}
-          </div>
-          <div className={styles.gris}>
-            <p>Prestataire & Disponibilité</p>
-            {p ? (
-              <>
-                <p>
-                  {p.nom} · {p.specialite}
-                </p>
-                <BadgeDispo dispo={p.dispo} />
-              </>
-            ) : d.ancienPrestataire ? (
-              <p>{d.ancienPrestataire} · prestataire supprimé depuis</p>
-            ) : (
-              <p>{serveurActif ? 'Aucun prestataire affecté.' : 'En attente de sélection par le Super Administrateur.'}</p>
-            )}
-          </div>
-        </div>
-        {!d.retourDe && <DevisDossierAdmin key={`devis-${d.code}-${d.devisBrouillon?.montant ?? ''}-${d.devisEnvoyeLe ?? ''}`} d={d} />}
-        {gerant && !d.retourDe && <OptionsDevisAdmin key={`options-${d.code}-${d.tarif}-${d.devisOptions?.length ?? 0}`} d={d} />}
-        {gerant && !d.retourDe && !d.devisOptions?.length && (d.lignes?.length || (d.statut !== 'terminee' && d.statut !== 'annulee' && !d.paiement)) && <DevisDetaille key={`${d.code}-${d.tarif}`} d={d} />}
-        <ControleAdmin d={d} />
-        <BonRestitution key={`restitution-${d.code}`} d={d} />
-        <div className={styles.section}>
-          <p className={`${styles.etiquette} ${styles.avecIcone}`}>
-            <ShieldCheck size={16} aria-hidden="true" />
-            Contrôles Administration (Statut, Visibilité Client, Restitution)
-          </p>
-          <div className={styles.champs}>
-            <Liste label="Statut de l’intervention" value={statut} onChange={(e) => setStatut(e.target.value as StatutDossier)}>
-              {cles.map((c) => (
-                <option key={c} value={c} disabled={!p && !sansPrestataire.includes(c)}>
-                  {statutsDossier[c].nom}
-                </option>
-              ))}
-            </Liste>
-            {gerant && (
-            <Champ
-              label="Tarif confirmé (FCFA)"
-              inputMode="numeric"
-              placeholder="Ex : 25000"
-              value={prix}
-              erreur={erreur}
-              onChange={(e) => {
-                setPrix(e.target.value)
-                setErreur('')
-              }}
-            />
-            )}
-          </div>
-          <div className={styles.rangee}>
-            <Bouton
-              variante="marine"
-              disabled={statut === d.statut}
-              onClick={() =>
-                enregistrer(
-                  statut === 'attente' || statut === 'nouvelle' ? { statut, prestataire: undefined } : { statut },
-                  `Statut changé : ${statutsDossier[statut].nom}.`,
-                )
-              }
-            >
-              Appliquer le statut
-            </Bouton>
-            {gerant && (
-              <Bouton variante="marine" onClick={fixerPrix}>
-                Envoyer ce prix au client
-              </Bouton>
-            )}
-          </div>
-          <div className={styles.rangee}>
-            <Bouton
-              variante="contour"
-              onClick={() =>
-                enregistrer(
-                  { publicationBloquee: !d.publicationBloquee },
-                  d.publicationBloquee ? 'Dossier de nouveau visible par le client.' : 'Publication bloquée pour le client.',
-                )
-              }
-            >
-              {d.publicationBloquee ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
-              {d.publicationBloquee ? 'Rétablir la publication' : 'Bloquer publication client'}
-            </Bouton>
-            {!serveurActif && (
-              <Bouton
-                variante="contour"
-                onClick={() =>
-                  enregistrer(
-                    { telephoneAutorise: !d.telephoneAutorise },
-                    d.telephoneAutorise ? 'Téléphone du client masqué au prestataire.' : 'Téléphone du client visible par le prestataire.',
-                  )
-                }
-              >
-                <Phone size={14} aria-hidden="true" />
-                {d.telephoneAutorise ? 'Masquer tél. au prestataire' : 'Autoriser tél. au prestataire'}
-              </Bouton>
-            )}
-            {/* Migration 0031 : appareil déposé ou livré, rendu avec le bon de restitution (plus haut). */}
-            {!bonRestitutionRequis(d) && (
-            <Bouton
-              variante="succes"
-              disabled={d.statut !== 'terminee' || d.restitue}
-              onClick={() => enregistrer({ restitue: true }, 'Restitution finale au client validée.')}
-            >
-              <CircleCheck size={14} aria-hidden="true" />
-              {d.restitue
-                ? 'Restitution validée'
-                : d.mode === 'livraison'
-                  ? 'Valider : appareil livré au client'
-                  : d.mode === 'depot'
-                    ? 'Valider : appareil récupéré par le client'
-                    : 'Valider restitution finale au client'}
-            </Bouton>
-            )}
-          </div>
-        </div>
-        <NotesDossier d={d} />
-        {/* Migration 0040 : le même historique que celui du technicien et du client, avec qui voit chaque ligne. */}
-        <HistoriqueDossier
-          code={d.code}
-          qui="equipe"
-          cle={`${d.historique.length}-${d.statut}-${d.tarif ?? ''}-${d.prestataire ?? ''}`}
-          secours={d.historique}
-          titre="Historique commun du dossier"
-        />
-      </Carte>
+        </Carte>
+        <Carte>
+          <h2 className={styles.fort}>Rapport d’intervention</h2>
+          {!serveurActif && <p className={styles.petit}>Le rapport est contrôlé par le gérant avant d’être montré au client. Le contrôle ne bloque pas la mission.</p>}
+            {serveurActif && <PrecisionsAdmin key={`precisions-${d.code}`} d={d} />}
+            {serveurActif && d.prestataire && <DifficultesDossier key={`difficultes-${d.code}`} d={d} />}
+            {serveurActif && d.prestataire && <CreneauxDossier key={`creneaux-${d.code}`} d={d} />}
+            {serveurActif && d.rapportEnvoye && <ControleRapport key={`rapport-${d.code}`} d={d} />}
+            {serveurActif && <CompatibiliteAdmin key={`compat-${d.code}`} d={d} />}
+            {serveurActif && <ReserveAdmin key={`reserve-${d.code}`} d={d} />}
+            {serveurActif && <FilAdminDossier key={`fil-${d.code}`} d={d} />}
+        </Carte>
+      </div>
     </div>
   )
 }

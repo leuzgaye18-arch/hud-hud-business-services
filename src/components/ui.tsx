@@ -62,16 +62,29 @@ export function Carte({
   titre,
   grandTitre,
   className = '',
+  lien,
   children,
 }: {
   titre?: ReactNode
   grandTitre?: boolean
   className?: string
+  /** Maquette V2 : lien orange à droite du titre (« Voir tout », « Ouvrir »). */
+  lien?: { vers: string; libelle: string; etiquette?: string }
   children: ReactNode
 }) {
+  const h2 = titre && <h2 className={grandTitre ? styles.titreCarteGrand : styles.titreCarte}>{titre}</h2>
   return (
     <section className={`${styles.carte} ${className}`}>
-      {titre && <h2 className={grandTitre ? styles.titreCarteGrand : styles.titreCarte}>{titre}</h2>}
+      {lien ? (
+        <div className={styles.teteCarte}>
+          {h2}
+          <Link to={lien.vers} aria-label={lien.etiquette}>
+            {lien.libelle}
+          </Link>
+        </div>
+      ) : (
+        h2
+      )}
       {children}
     </section>
   )
@@ -246,6 +259,19 @@ export function Case({ children, ...props }: InputHTMLAttributes<HTMLInputElemen
   )
 }
 
+/**
+ * Interrupteur (Figma V2 « Interrupteur », 2061:214769) : réglage appliqué tout de suite, sans bouton Enregistrer.
+ * Rail de 40 × 24, pastille de 18, orange quand il est activé ; zone cliquable de 44 px de haut.
+ */
+export function Interrupteur({ children, ...props }: InputHTMLAttributes<HTMLInputElement> & { children: ReactNode }) {
+  return (
+    <label className={styles.interrupteur}>
+      <input type="checkbox" role="switch" {...props} />
+      <span>{children}</span>
+    </label>
+  )
+}
+
 /* ---------- Filtres et étapes ---------- */
 
 export function Filtres<T extends string>({
@@ -255,7 +281,8 @@ export function Filtres<T extends string>({
   onChange,
 }: {
   label: string
-  options: readonly (T | { valeur: T; libelle: string })[]
+  /** nombre : compteur affiché après le libellé (maquette V2). */
+  options: readonly (T | { valeur: T; libelle: string; nombre?: number })[]
   valeur: T
   onChange: (valeur: T) => void
 }) {
@@ -266,6 +293,7 @@ export function Filtres<T extends string>({
         return (
           <button key={v} type="button" aria-pressed={v === valeur} onClick={() => onChange(v)}>
             {typeof o === 'string' ? o : o.libelle}
+            {typeof o !== 'string' && o.nombre !== undefined && <span className={styles.compte}>{o.nombre}</span>}
           </button>
         )
       })}

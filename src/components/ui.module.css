@@ -73,6 +73,24 @@
   font: 700 16px/22px var(--police-corps);
 }
 
+.teteCarte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.teteCarte a {
+  color: var(--texte-orange);
+  font: var(--texte-fort);
+  text-decoration: none;
+}
+
+.teteCarte a:hover {
+  text-decoration: underline;
+}
+
 .titreCarteGrand {
   color: var(--texte-titre);
   font: var(--texte-h3);
@@ -399,6 +417,66 @@
   accent-color: var(--action-orange);
 }
 
+.interrupteur {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--cible-tactile);
+  font: var(--texte-corps);
+  color: var(--texte-courant);
+  cursor: pointer;
+}
+
+.interrupteur input {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--bordure-forte);
+  cursor: pointer;
+  transition: background var(--duree-etat);
+}
+
+.interrupteur input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--fond-carte);
+  transition: transform var(--duree-etat);
+}
+
+.interrupteur input:checked {
+  background: var(--action-orange);
+}
+
+.interrupteur input:checked::after {
+  transform: translateX(16px);
+}
+
+.interrupteur input:focus-visible {
+  outline: 2px solid var(--action-orange);
+  outline-offset: 2px;
+}
+
+.interrupteur input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .interrupteur input,
+  .interrupteur input::after {
+    transition: none;
+  }
+}
+
 /* ---------- Filtres et étapes ---------- */
 
 .filtres {
@@ -416,6 +494,17 @@
   background: var(--fond-carte);
   color: var(--texte-titre);
   font: 700 13px/18px var(--police-corps);
+}
+
+.filtres .compte {
+  margin-left: 6px;
+  color: var(--texte-secondaire);
+  font: var(--texte-legende);
+}
+
+.filtres [aria-pressed='true'] .compte {
+  color: inherit;
+  opacity: 0.8;
 }
 
 .filtres button:hover {

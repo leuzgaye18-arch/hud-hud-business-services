@@ -1,9 +1,9 @@
-import { CalendarClock, FileText, PenLine, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
+import { AlertTriangle, CalendarClock, FileText, MessageCircle, PenLine, Printer, Receipt, Search, ShieldCheck, Star } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Bouton, BoutonExterne } from '../../components/Bouton'
-import { Badge, Carte, Case, Champ, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
+import { Badge, Carte, Case, Champ, Encart, EnTetePage, Etoiles, Page, Zone } from '../../components/ui'
 import { dateFr } from '../../donnees/dates'
 import { dateLongue, fcfa } from '../../donnees/format'
 import { deplacementDevis } from '../../donnees/deplacement'
@@ -85,6 +85,30 @@ export function Suivi() {
     if (saisi) naviguer(`/client/suivi/${encodeURIComponent(saisi)}`)
   }
 
+  // Maquette V2 : un dossier ouvert prend tout l'en-tête (code, étape, appareil) ; la recherche revient avec « Suivi ».
+  if (dossier)
+    return (
+      <Page>
+        <EnTetePage
+          fil={[{ libelle: 'Suivi', vers: '/client/suivi' }, { libelle: dossier.code }]}
+          titre={dossier.objet}
+          actions={
+            <BoutonExterne variante="contour" href={lienWhatsapp(`Bonjour Hud Hud, au sujet du dossier ${dossier.code} : `)}>
+              <MessageCircle size={16} aria-hidden="true" /> Écrire à l’équipe
+            </BoutonExterne>
+          }
+        >
+          <span className={styles.codeLigne}>
+            <b className={styles.codeTexte}>{dossier.code}</b>
+            <Badge ton={dossier.ton ?? tonDuGroupe[dossier.statut]}>{dossier.badge}</Badge>
+            {dossier.retourGarantie && <Badge ton="orange">Retour garantie · sans frais</Badge>}
+          </span>
+          {dossier.lieu}
+        </EnTetePage>
+        <Detail dossier={dossier} estServeur={estServeur} />
+      </Page>
+    )
+
   return (
     <Page>
       <EnTetePage titre="Suivi d’intervention en 4 étapes">
@@ -131,8 +155,6 @@ export function Suivi() {
           ))}
         </div>
       </Carte>
-
-      {dossier && <Detail dossier={dossier} estServeur={estServeur} />}
     </Page>
   )
 }
@@ -143,17 +165,10 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
   // Migration 0046 : le rapport du technicien, seulement une fois validé par l'équipe.
   const { donnees: rapportValide } = useAppel<RapportClient | null>('public', 'rapport_dossier', { p_code: dossier.code }, estServeur && dossier.statut === 'termine')
   const rapport = dossier.rapport ?? (estServeur && rapportValide ? lignesRapport(rapportValide) : undefined)
-  return (
-    <>
-      <Carte className={styles.resume}>
+  const devisEnAttente = Boolean(dossier.reponseDevis && dossier.reponseDevis.reponse === null && dossier.statut !== 'termine' && !dossier.annule && !dossier.retourGarantie)
+  const resume = (
+      <Carte className={styles.resume} titre="Votre dossier">
         <div className={styles.informations}>
-          <div className={styles.code}>
-            <h2>{dossier.code}</h2>
-            <Badge ton={dossier.ton ?? tonDuGroupe[dossier.statut]}>{dossier.badge}</Badge>
-            {dossier.retourGarantie && <Badge ton="orange">Retour garantie · sans frais</Badge>}
-            <p>{dossier.lieu}</p>
-          </div>
-          <p className={styles.objet}>{dossier.objet}</p>
           {dossier.rdv && dossier.statut !== 'termine' && (
             <p className={styles.rdv}>
               <CalendarClock size={18} aria-hidden="true" />
@@ -224,21 +239,22 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
           <p>{dossier.code}</p>
         </div>
       </Carte>
-
-      {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.annule && !dossier.retourGarantie && (
-        <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
+  )
+  return (
+    <>
+      {devisEnAttente && (
+        <Encart ton="attente" rond={false} role="status">
+          <AlertTriangle size={16} aria-hidden="true" />{' '}
+          <b>Votre accord est attendu{dossier.devisValableJusqu ? ` avant le ${dateLongue(dossier.devisValableJusqu)}` : ''}.</b> Aucune
+          réparation ne commence sans lui ; sans réponse à cette date, le devis expire.
+        </Encart>
       )}
 
-      {/* Note 0047 : compatibilité, validation des travaux, conversation à trois. */}
-      {estServeur && <ParcoursSuivi key={`p-${dossier.code}`} code={dossier.code} />}
-
-      {estServeur && !dossier.annule && <EchangesSuivi key={dossier.code} code={dossier.code} />}
-
-      <AtelierSuivi dossier={dossier} estServeur={estServeur} />
-
+      <div className={styles.grilleSuivi}>
+      <div className={styles.colonne}>
       <Carte
         className={styles.progression}
-        titre={dossier.annule ? 'Demande annulée' : nouveau ? 'Étape 1/4 · 25 %' : 'Progression certifiée en 4 étapes'}
+        titre={dossier.annule ? 'Demande annulée' : nouveau ? 'Suivi · étape 1 sur 4' : 'Suivi'}
       >
         {dossier.annule && (
           <p className={styles.annule}>
@@ -285,6 +301,22 @@ function Detail({ dossier, estServeur }: { dossier: Dossier; estServeur: boolean
           </ul>
         </div>
       </Carte>
+
+      {/* Note 0047 : compatibilité, validation des travaux, conversation à trois. */}
+      {estServeur && <ParcoursSuivi key={`p-${dossier.code}`} code={dossier.code} />}
+
+      {estServeur && !dossier.annule && <EchangesSuivi key={dossier.code} code={dossier.code} />}
+
+      <AtelierSuivi dossier={dossier} estServeur={estServeur} />
+      </div>
+
+      <div className={styles.colonne}>
+      {dossier.reponseDevis && dossier.statut !== 'termine' && !dossier.annule && !dossier.retourGarantie && (
+        <DevisEnLigne key={dossier.code + dossier.reponseDevis.montant} dossier={dossier} devis={dossier.reponseDevis} estServeur={estServeur} />
+      )}
+      {resume}
+      </div>
+      </div>
 
       {dossier.statut === 'termine' && (
         <div className={styles.fin}>
