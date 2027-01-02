@@ -712,3 +712,10 @@
   color: var(--texte-erreur);
   font: 700 13px/18px var(--police-corps);
 }
+
+.outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

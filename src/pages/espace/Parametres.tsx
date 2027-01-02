@@ -1,4 +1,4 @@
-import { Bell, Languages, LogOut, MoonStar, PhoneCall, ShieldCheck } from 'lucide-react'
+import { Bell, Languages, LogOut, MoonStar, MousePointer2, PhoneCall, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { Bouton } from '../../components/Bouton'
@@ -9,6 +9,7 @@ import { dateLongue } from '../../donnees/format'
 import { connecter, useMagasin } from '../../donnees/magasin'
 import { oublierEspace } from '../../donnees/espaceClient'
 import { deconnecterCompte } from '../../serveur'
+import { useRepereCurseur } from '../../experience/Experience'
 import styles from './Organisations.module.css'
 
 /** Figma : « Phase 3 · Paramètres du compte » (bureau 1983:27111, mobile 1983:29298). */
@@ -17,6 +18,7 @@ export function ParametresEspace() {
   const { reel, donnees, erreur, relire } = useMesParametres()
   const notifier = useNotifier()
   const [envoi, setEnvoi] = useState(false)
+  const [repere, basculerRepere] = useRepereCurseur()
   if (!session) return <Navigate to="/client/connexion" replace />
 
   async function changer(accord: boolean) {
@@ -118,6 +120,18 @@ export function ParametresEspace() {
               <div className={styles.texte}>
                 <b>Notifications</b>
                 <span>WhatsApp et dans votre espace.</span>
+              </div>
+            </li>
+            <li className={styles.ligne}>
+              <span className={styles.icone} aria-hidden="true">
+                <MousePointer2 size={18} />
+              </span>
+              <div className={styles.texte}>
+                <b>Repère de souris</b>
+                <span>Un contour noir et blanc suit la souris et change de forme sur les liens et les champs. Utile si vous distinguez mal les couleurs. Sur ordinateur seulement.</span>
+                <Interrupteur checked={repere} onChange={basculerRepere}>
+                  Afficher le repère de souris
+                </Interrupteur>
               </div>
             </li>
           </ul>

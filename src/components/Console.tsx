@@ -56,7 +56,7 @@ export function Console({ accueil, pied, reel, ariane, outils, menu, children }:
 
   return (
     <div className={styles.cadre}>
-      <header className={styles.barre}>
+      <header className={`${styles.barre} hh-entete-collante`}>
         <Link to={accueil} className={styles.logo}>
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />
         </Link>

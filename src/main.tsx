@@ -12,6 +12,7 @@ import './styles/base.css'
 import './styles/etats.css'
 import { Chargement } from './components/Chargement'
 import { Notifications } from './components/Notifications'
+import { Experience } from './experience/Experience'
 import { MiseEnPageClient } from './mise-en-page/MiseEnPageClient'
 import { Accueil } from './pages/accueil/Accueil'
 import { ChoixDuSite } from './pages/ChoixDuSite'
@@ -139,6 +140,7 @@ const routeur = createBrowserRouter([
     element: (
       <Notifications>
         <ScrollRestoration />
+        <Experience />
         <Referencement />
         <Outlet />
       </Notifications>

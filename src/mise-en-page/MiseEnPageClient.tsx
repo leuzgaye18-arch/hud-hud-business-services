@@ -19,7 +19,7 @@ export function MiseEnPageClient() {
   return (
     <>
       <EnTeteClient />
-      <main className={styles.contenu}>
+      <main className={styles.contenu} data-experience="site">
         <Outlet />
       </main>
       <PiedDePage />

@@ -1,0 +1,90 @@
+.menu {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  border: 1.5px solid var(--bordure-defaut);
+  border-radius: var(--rayon-puce);
+  background: var(--fond-carte);
+  color: var(--texte-titre);
+  font: var(--texte-bouton-petit);
+  cursor: pointer;
+  transition: border-color var(--duree-etat, 0.15s);
+}
+
+.bouton:hover,
+.bouton[aria-expanded='true'] {
+  border-color: var(--action-orange);
+}
+
+.libelle {
+  color: var(--texte-secondaire);
+  font-weight: 500;
+}
+
+.chevron {
+  transition: rotate var(--duree-etat, 0.15s);
+}
+
+[aria-expanded='true'] > .chevron {
+  rotate: 180deg;
+}
+
+.liste {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 14px;
+  background: var(--fond-carte);
+  box-shadow: 0 16px 32px -16px light-dark(rgb(10 38 69 / 0.35), rgb(0 0 0 / 0.8));
+  animation: apparaitre 0.14s ease-out;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--texte-titre);
+  font: 500 14px/20px var(--police-corps);
+  text-align: left;
+  cursor: pointer;
+}
+
+.option:hover,
+.option:focus-visible {
+  outline: none;
+  background: var(--fond-gris);
+}
+
+.option[aria-checked='true'] {
+  color: var(--texte-orange);
+  font-weight: 700;
+}
+
+@keyframes apparaitre {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liste {
+    animation: none;
+  }
+}

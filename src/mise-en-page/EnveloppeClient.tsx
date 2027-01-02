@@ -178,7 +178,7 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
       </aside>
 
       <div className={styles.principal}>
-        <header className={styles.entete}>
+        <header className={`${styles.entete} hh-entete-collante`}>
           <Link to="/client/espace" className={styles.logoMobile}>
             <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services, accueil de mon espace" />
           </Link>
@@ -217,7 +217,7 @@ export function EnveloppeClient({ children }: { children: ReactNode }) {
           </Link>
         </header>
 
-        <main className={styles.contenu}>{children}</main>
+        <main className={styles.contenu} data-experience="espace">{children}</main>
       </div>
 
       <nav aria-label="Mon espace client, raccourcis" className={styles.basse}>

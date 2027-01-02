@@ -51,7 +51,7 @@ const formules = [
       'Technicien référent dédié et astreinte 6j/7',
       'Intervention d’urgence sous 2h + support téléphonique',
       'Rapport trimestriel d’état du parc et sécurité',
-      'Gestion centralisée des caméras et contrôle d’accès',
+      'Caméras et contrôle d’accès gérés au même endroit',
     ],
   },
 ]

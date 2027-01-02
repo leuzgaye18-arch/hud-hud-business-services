@@ -51,10 +51,10 @@ export function Accueil() {
       </section>
 
       <section>
-        <h2 className={styles.titre}>Nos pôles d’intervention certifiés</h2>
+        <h2 className={styles.titre}>Ce que nous réparons et installons</h2>
         <p className={styles.intro}>
-          Tarifs transparents en FCFA avant déplacement, pièces garanties et coordination centrale
-          par Hud Hud.
+          Le prix en FCFA est annoncé avant le déplacement. Les pièces sont garanties et Hud Hud
+          suit chaque intervention.
         </p>
         <ul className={styles.services}>
           {cartes.map((service) => (

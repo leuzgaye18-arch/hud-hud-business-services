@@ -181,7 +181,7 @@ export function SuiviReprise() {
   return (
     <Page serre>
       <EnTetePage fil={[...fil.slice(0, 1), { libelle: 'Reprise', vers: '/client/reprise' }, { libelle: r.code }]} titre="Suivi de ma reprise">
-        Gardez ce lien : il vous permet de revenir voir l’offre à tout moment.
+        Gardez ce lien pour revoir l’offre quand vous voulez.
       </EnTetePage>
       <Carte titre={<span className={styles.titre}><Recycle size={16} aria-hidden="true" /> {r.modele}</span>}>
         <Lignes

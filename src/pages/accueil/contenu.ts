@@ -21,7 +21,7 @@ export const diapos = [
     surtitre: 'DÉPANNAGE & MAINTENANCE',
     titre: ['Réparé à ', 'prix connu', 'suivi en direct.'],
     texte:
-      'Diagnostic transparent en FCFA avant intervention, puis 4 étapes validées par Hud Hud et suivies par code QR.',
+      'On vous donne le prix en FCFA avant de toucher à l’appareil. Ensuite, vous suivez la réparation étape par étape avec votre code QR.',
     points: ['Diagnostic offert dès 25 000 FCFA', 'Garantie 3 à 12 mois'],
     photo: depannage,
     photoMobile: depannageMobile,
@@ -43,12 +43,12 @@ export const diapos = [
     surtitre: 'RÉSEAU & ABONNEMENTS ENTREPRISES',
     titre: ['Votre réseau ', 'suivi', 'toute l’année.'],
     texte:
-      'Câblage, baies de brassage et maintenance planifiée, avec un interlocuteur unique pour les TPE et PME de Dakar.',
+      'Câblage, baies de brassage et visites d’entretien prévues à l’avance. Une seule personne à appeler pour votre entreprise.',
     points: ['Intervention prioritaire', '11 zones couvertes'],
     photo: reseauBanniere,
     photoMobile: reseauBanniereMobile,
     progression: { libelle: 'Maintenance planifiée', valeur: 'J-3', part: 65 },
-    validation: { titre: 'Support prioritaire', texte: 'Interlocuteur dédié' },
+    validation: { titre: 'Réponse en priorité', texte: 'Une seule personne à appeler' },
   },
 ]
 
@@ -56,22 +56,22 @@ export const engagements = [
   {
     chiffre: '100%',
     titre: 'Prix estimé avant intervention',
-    texte: 'Fourchette claire en FCFA sans frais cachés.',
+    texte: 'Vous connaissez la fourchette en FCFA. Pas de surprise sur la facture.',
   },
   {
     chiffre: '4 étapes',
     titre: 'Suivi validé par code QR',
-    texte: 'Progression vérifiée sans appeler le technicien.',
+    texte: 'Vous voyez où en est l’appareil, sans avoir à appeler.',
   },
   {
     chiffre: '3 à 12 mois',
     titre: 'Garantie écrite Hud Hud',
-    texte: 'Pièces certifiées et rapport technique final remis.',
+    texte: 'Pièces garanties et compte rendu de la réparation remis à la fin.',
   },
   {
     chiffre: '11 zones',
     titre: 'Dakar, Pikine, Guédiawaye, Rufisque',
-    texte: 'Intervention sur site ou dépôt atelier sécurisé.',
+    texte: 'On vient chez vous, ou vous déposez l’appareil à l’atelier.',
   },
 ]
 
@@ -112,7 +112,7 @@ export const services: Service[] = [
     titre: 'Maintenance informatique',
     devis: 'maintenance-tpe',
     texte:
-      'Nettoyage interne, optimisation système, sauvegarde sécurisée et protection antivirus PME.',
+      'Nettoyage intérieur, remise en forme du système, sauvegarde de vos fichiers et antivirus pour les PME.',
     prix: '12 000 FCFA',
   },
   {
@@ -136,11 +136,11 @@ export const services: Service[] = [
   },
   {
     photo: maintenanceTpe,
-    meta: '07. Sous 4h · Garantie Contrat continu',
+    meta: '07. Sous 4h · Garantie tant que le contrat court',
     titre: 'Maintenance préventive TPE',
     devis: 'maintenance-tpe',
     texte:
-      'Visites planifiées mensuelles, contrôle matériel et assistance prioritaire pour commerces et PME.',
+      'Une visite par mois, contrôle du matériel et réponse en priorité pour les commerces et PME.',
     prix: '45 000 FCFA',
   },
   // Migration 0033.

@@ -56,7 +56,7 @@ export function EnTeteClient() {
   }, [ouvert])
 
   return (
-    <header className={styles.entete}>
+    <header className={`${styles.entete} hh-entete-collante`}>
       <div className={styles.barre}>
         <Link to="/client" className={styles.logo}>
           <ImageTheme clair={logoCouleur} sombre={logoBlanc} alt="Hud Hud Business Services" />

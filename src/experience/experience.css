@@ -1,0 +1,223 @@
+/* Couche d'expérience : voir Experience.tsx. Chaque effet a son garde-fou (souris, mode sombre, animations réduites). */
+
+/* Les ancres ne passent jamais sous la barre collante. */
+html {
+  scroll-padding-top: calc(var(--hauteur-entete) + 16px);
+}
+
+/* ---------- Barre collante ---------- */
+
+.hh-entete-collante {
+  transition: box-shadow var(--duree-etat, 0.15s) ease-out;
+}
+
+html[data-defile] .hh-entete-collante {
+  box-shadow: 0 6px 18px -12px light-dark(rgb(10 38 69 / 0.35), rgb(0 0 0 / 0.7));
+}
+
+/* ---------- Apparition au défilement ---------- */
+/* « translate » plutôt que « transform » : l'inclinaison des cartes garde « transform » pour elle. */
+
+[data-revele='attente'] {
+  opacity: 0;
+  translate: 0 12px;
+}
+
+[data-revele='oui'] {
+  transition:
+    opacity 0.4s ease-out,
+    translate 0.4s ease-out;
+}
+
+/* ---------- Cartes inclinables ---------- */
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-experience] :is(article, [data-tilt]) {
+    transition: transform 0.2s ease-out;
+    transform-style: preserve-3d;
+  }
+
+  [data-experience] [data-incline] {
+    position: relative;
+    transform: perspective(900px) rotateX(var(--incl-x, 0deg)) rotateY(var(--incl-y, 0deg));
+    transition: transform 0.08s linear;
+  }
+
+  /* Reflet discret qui suit la souris : donne le relief sans toucher au contraste du texte. */
+  [data-experience] [data-incline]::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle at var(--reflet-x, 50%) var(--reflet-y, 50%), rgb(255 255 255 / 0.12), transparent 55%);
+    content: '';
+    pointer-events: none;
+  }
+}
+
+/* ---------- Projecteur du mode sombre ---------- */
+
+.hh-projecteur {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme='sombre'] .hh-projecteur {
+    display: block;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='clair']) .hh-projecteur {
+      display: block;
+    }
+  }
+}
+
+.hh-projecteur {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  background: radial-gradient(
+    560px circle at var(--souris-x, -1000px) var(--souris-y, -1000px),
+    rgb(255 159 67 / 0.07),
+    rgb(120 160 220 / 0.03) 35%,
+    transparent 62%
+  );
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+/* ---------- Repère de curseur ----------
+ * Pensé pour les personnes daltoniennes : il change de FORME, pas de couleur.
+ * Double contour blanc et noir, visible sur n'importe quel fond. Le curseur du système reste affiché.
+ */
+
+.hh-repere {
+  position: fixed;
+  z-index: 2147483000;
+  top: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #0b1220,
+    inset 0 0 0 2px #0b1220;
+  opacity: 0;
+  translate: calc(var(--souris-x, -100px) - 50%) calc(var(--souris-y, -100px) - 50%);
+  pointer-events: none;
+  transition:
+    width 0.12s ease-out,
+    height 0.12s ease-out,
+    border-radius 0.12s ease-out,
+    opacity 0.12s ease-out;
+}
+
+.hh-repere[data-visible='oui'] {
+  opacity: 1;
+}
+
+/* Sur un lien ou un bouton : carré arrondi plus grand, avec un point au centre. */
+.hh-repere[data-forme='lien'] {
+  width: 44px;
+  height: 44px;
+  border-width: 3px;
+  border-radius: 12px;
+}
+
+.hh-repere[data-forme='lien']::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 2px #0b1220;
+  content: '';
+  translate: -50% -50%;
+}
+
+/* Dans un champ de saisie : barre verticale, comme un curseur de texte bien visible. */
+.hh-repere[data-forme='saisie'] {
+  width: 8px;
+  height: 34px;
+  border-radius: 4px;
+}
+
+.hh-repere[data-appui='oui'] {
+  scale: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-repere {
+    transition: none;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hh-repere {
+    display: none;
+  }
+}
+
+/* ---------- Revenir en haut ---------- */
+
+.hh-haut {
+  position: fixed;
+  z-index: 30;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  left: 20px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--bordure-defaut);
+  border-radius: 50%;
+  background: var(--fond-carte);
+  box-shadow: 0 6px 18px -8px light-dark(rgb(10 38 69 / 0.45), rgb(0 0 0 / 0.8));
+  color: var(--texte-titre);
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease-out,
+    translate 0.2s ease-out,
+    background-color var(--duree-etat, 0.15s);
+}
+
+.hh-haut[data-visible='non'] {
+  opacity: 0;
+  translate: 0 12px;
+  pointer-events: none;
+}
+
+.hh-haut:hover {
+  background: var(--fond-contour-survol, var(--fond-carte));
+}
+
+.hh-haut:focus-visible {
+  outline: 3px solid var(--action-orange);
+  outline-offset: 3px;
+}
+
+/* Au-dessus des barres basses de l'espace client et des consoles sur téléphone. */
+@media (max-width: 767px) {
+  .hh-haut {
+    bottom: calc(84px + env(safe-area-inset-bottom));
+    left: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hh-haut,
+  [data-revele='oui'] {
+    transition: none;
+  }
+}
+
+@media print {
+  .hh-haut,
+  .hh-projecteur,
+  .hh-repere {
+    display: none !important;
+  }
+}
